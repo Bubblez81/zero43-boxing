@@ -139,9 +139,14 @@ main {padding:30px 5% 80px}
 
 /* VIDEO PLAYER */
 #player {display:none;background:#111;padding:20px;margin:20px 0;border:1px solid var(--gold);border-radius:6px}
-#player iframe {width:100%;aspect-ratio:16/9;border:0;background:#000}
+#player iframe,#player video {width:100%;aspect-ratio:16/9;border:0;background:#000}
+#player video {height:auto;max-height:75vh}
 #player h2 {margin:15px 0;color:var(--gold)}
 .close-player {background:#333;color:white;border:0;padding:10px 20px;margin-bottom:12px;border-radius:3px}
+.open-original {
+  display:inline-block;margin-top:14px;background:var(--gold);color:#080808;
+  padding:11px 17px;text-decoration:none;font-weight:bold;border-radius:3px;
+}
 .empty-message {color:#999;padding:20px 0;font-size:14px}
 
 /* ADMIN */
@@ -161,6 +166,10 @@ main {padding:30px 5% 80px}
   padding:12px 20px;background:var(--gold);color:black;border:0;
   font-weight:bold;margin:5px 5px 5px 0;border-radius:3px;
 }
+.admin-note {
+  color:#aaa;font-size:12px;line-height:1.5;margin-top:7px;
+}
+#publishStatus {font-size:13px;line-height:1.5;margin:12px 0;color:var(--gold)}
 
 /* LOGIN AND PASSWORD RESET */
 .auth-panel {
@@ -345,11 +354,16 @@ footer strong {color:var(--gold)}
     <div class="field">
       <label>UPLOAD YOUR ZERO43 LOGO</label>
       <input type="file" accept="image/*" id="logoUpload">
+      <p class="admin-note">Your logo will be saved online and displayed to everyone using the app.</p>
     </div>
+
+    <hr style="border-color:#444;margin:25px 0">
+
+    <h3 style="color:var(--gold);margin-bottom:16px">PUBLISH NEW CONTENT</h3>
 
     <div class="field">
       <label>CONTENT TITLE</label>
-      <input id="videoTitle" placeholder="Enter video title">
+      <input id="videoTitle" placeholder="Enter video or content title">
     </div>
 
     <div class="field">
@@ -367,20 +381,30 @@ footer strong {color:var(--gold)}
     <div class="field">
       <label>VIDEO PLATFORM</label>
       <select id="videoPlatform">
+        <option value="auto">Automatically detect platform</option>
         <option value="youtube">YouTube</option>
         <option value="facebook">Facebook</option>
+        <option value="tiktok">TikTok</option>
+        <option value="direct">Direct video link (MP4 / WebM)</option>
         <option value="embed">Other supported embed link</option>
       </select>
     </div>
 
     <div class="field">
       <label>PASTE VIDEO / LIVE STREAM LINK</label>
-      <input id="videoLink" placeholder="Paste your video URL here">
+      <input id="videoLink" type="url" placeholder="Paste YouTube, Facebook, TikTok or video URL">
+      <p class="admin-note">Use this field for online video links. You can also upload a video file below.</p>
+    </div>
+
+    <div class="field">
+      <label>OR UPLOAD A VIDEO FILE</label>
+      <input type="file" id="videoFile" accept="video/*">
+      <p class="admin-note">Uploaded video files will be stored in the ZERO43 online media bucket. Large files may be limited by your Supabase storage plan.</p>
     </div>
 
     <div class="field">
       <label>THUMBNAIL IMAGE URL (OPTIONAL)</label>
-      <input id="videoImage" placeholder="Paste thumbnail image link">
+      <input id="videoImage" type="url" placeholder="Paste thumbnail image link">
     </div>
 
     <div class="field">
@@ -388,7 +412,9 @@ footer strong {color:var(--gold)}
       <textarea id="videoDescription" placeholder="Write a description"></textarea>
     </div>
 
-    <button class="admin-btn" onclick="publishVideo()">PUBLISH CONTENT</button>
+    <p id="publishStatus" role="status"></p>
+
+    <button class="admin-btn" id="publishButton" onclick="publishVideo()">PUBLISH CONTENT</button>
     <button class="admin-btn" onclick="logout()">LOG OUT</button>
 
     <hr style="border-color:#444;margin:25px 0">
@@ -410,36 +436,166 @@ footer strong {color:var(--gold)}
 /* SUPABASE CONNECTION */
 const SUPABASE_URL = "https://oyjxrnwewqryzakyxmmj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nKMinSO_vUTUKQFDcNPdBw_qz_aH7_b";
+const STORAGE_BUCKET = "zero43-media";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY,
   {
     auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true
+      persistSession:true,
+      autoRefreshToken:true,
+      detectSessionInUrl:true
     }
   }
 );
 
-/* DATA */
+/* SHARED APP DATA */
 let videos = [];
-
-try {
-  videos = JSON.parse(localStorage.getItem("z43videos") || "[]");
-  if(!Array.isArray(videos)) videos = [];
-} catch(e) {
-  videos = [];
-}
-
-let logo = localStorage.getItem("z43logo") || "";
+let logo = "";
 let activePage = "HOME";
 let isAdmin = false;
-let recoveryMode = window.location.hash.includes("type=recovery") ||
-                   window.location.search.includes("type=recovery");
+let currentAdminId = null;
 
-/* DISPLAY HELPERS */
+let recoveryMode =
+  window.location.hash.includes("type=recovery") ||
+  window.location.search.includes("type=recovery");
+
+/* BASIC HELPERS */
+function safeText(value) {
+  return String(value || "");
+}
+
+function makeSlug(title) {
+  const base = safeText(title)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g,"-")
+    .replace(/^-|-$/g,"")
+    .slice(0,70);
+
+  return (base || "zero43-content") + "-" + Date.now();
+}
+
+function getContentType(category) {
+  if(category === "LIVE") return "live";
+  if(category === "TRAINING") return "training";
+  if(category === "LIFESTYLE") return "lifestyle";
+  if(category === "NEWS") return "news";
+  return "video";
+}
+
+function getCategoryFromRow(row) {
+  const metadata = row.metadata || {};
+
+  if(metadata.category) return metadata.category;
+
+  if(row.content_type === "live") return "LIVE";
+  if(row.content_type === "training") return "TRAINING";
+  if(row.content_type === "lifestyle") return "LIFESTYLE";
+  if(row.content_type === "news") return "NEWS";
+
+  return "VIDEOS";
+}
+
+function detectPlatform(link,selectedPlatform) {
+  const selected = selectedPlatform || "auto";
+
+  if(selected !== "auto" && selected !== "embed") {
+    return selected;
+  }
+
+  try {
+    const url = new URL(link);
+    const host = url.hostname.toLowerCase();
+
+    if(host.includes("youtube.com") || host.includes("youtu.be")) {
+      return "youtube";
+    }
+
+    if(host.includes("facebook.com") || host.includes("fb.watch")) {
+      return "facebook";
+    }
+
+    if(host.includes("tiktok.com")) {
+      return "tiktok";
+    }
+
+    if(/\.(mp4|webm|ogg)(\?|$)/i.test(url.pathname + url.search)) {
+      return "direct";
+    }
+
+    return "embed";
+  } catch(e) {
+    return selected === "auto" ? "embed" : selected;
+  }
+}
+
+/* DATABASE CONTENT MAPPING */
+function mapDatabaseVideo(row) {
+  const metadata = row.metadata || {};
+  const platform = metadata.platform || detectPlatform(row.media_url || "","auto");
+
+  return {
+    id:row.id,
+    title:row.title || "ZERO43 BOXING",
+    category:getCategoryFromRow(row),
+    platform:platform,
+    link:row.media_url || "",
+    embed:getEmbed(row.media_url || "",platform),
+    image:row.thumbnail_url || "",
+    description:row.body || row.excerpt || "",
+    uploaded:metadata.uploaded === true,
+    createdAt:row.published_at || row.created_at || ""
+  };
+}
+
+/* LOAD PUBLIC CONTENT FROM SUPABASE */
+async function fetchPublicContent() {
+  const grid = document.getElementById("videoGrid");
+
+  try {
+    const {data,error} = await supabaseClient
+      .from("zero43_content")
+      .select("*")
+      .eq("status","published")
+      .order("published_at",{ascending:false});
+
+    if(error) {
+      console.error("Could not load shared content:",error.message);
+      if(videos.length === 0 && grid) {
+        grid.innerHTML = '<p class="empty-message">Unable to load boxing content. Please refresh the app.</p>';
+      }
+      return;
+    }
+
+    videos = (data || []).map(mapDatabaseVideo);
+    renderVideos();
+
+    if(activePage !== "HOME") {
+      showPage(activePage);
+    }
+
+    if(isAdmin) {
+      renderAdmin();
+    }
+
+  } catch(error) {
+    console.error("Content loading error:",error);
+  }
+}
+
+/* LOAD SHARED LOGO FROM STORAGE */
+function loadSharedLogo() {
+  const {data} = supabaseClient
+    .storage
+    .from(STORAGE_BUCKET)
+    .getPublicUrl("branding/zero43-logo");
+
+  logo = data.publicUrl + "?v=" + Date.now();
+  applyLogo();
+}
+
+/* AUTH PANELS */
 function hideAllAuthPanels() {
   document.getElementById("login").style.display = "none";
   document.getElementById("passwordReset").style.display = "none";
@@ -450,65 +606,92 @@ function showPasswordReset() {
   document.getElementById("hero").style.display = "none";
   document.getElementById("content").style.display = "none";
   document.getElementById("player").style.display = "none";
+
   hideAllAuthPanels();
+
   document.getElementById("passwordReset").style.display = "block";
   document.getElementById("resetMessage").textContent = "";
 }
 
 function showAdminPanel() {
   hideAllAuthPanels();
+
   document.getElementById("hero").style.display = "none";
   document.getElementById("content").style.display = "none";
   document.getElementById("player").style.display = "none";
+
   document.getElementById("admin").style.display = "block";
+
   renderAdmin();
 }
 
-/* LOGO */
+/* LOGO DISPLAY */
 function applyLogo() {
   const headerLogo = document.getElementById("headerLogo");
   const introLogo = document.getElementById("introLogo");
 
   if(!logo) {
+    if(headerLogo) headerLogo.style.display = "none";
     if(introLogo) introLogo.style.display = "none";
     return;
   }
 
   if(headerLogo) {
+    headerLogo.onerror = function() {
+      this.style.display = "none";
+    };
     headerLogo.src = logo;
     headerLogo.style.display = "block";
   }
 
   if(introLogo) {
+    introLogo.onerror = function() {
+      this.style.display = "none";
+    };
     introLogo.src = logo;
     introLogo.style.display = "none";
   }
 }
 
-function uploadLogo() {
+/* UPLOAD SHARED LOGO */
+async function uploadLogo() {
+  if(!isAdmin) {
+    alert("Only authorised administrators can upload the logo.");
+    return;
+  }
+
   const file = document.getElementById("logoUpload").files[0];
   if(!file) return;
 
-  const reader = new FileReader();
+  if(!file.type.startsWith("image/")) {
+    alert("Please choose an image file.");
+    return;
+  }
 
-  reader.onload = function(e) {
-    logo = e.target.result;
+  alert("Uploading your logo online. Please wait.");
 
-    try {
-      localStorage.setItem("z43logo",logo);
-    } catch(error) {
-      alert("The logo file is too large for local browser storage.");
+  try {
+    const {error} = await supabaseClient
+      .storage
+      .from(STORAGE_BUCKET)
+      .upload("branding/zero43-logo",file,{
+        upsert:true,
+        contentType:file.type,
+        cacheControl:"0"
+      });
+
+    if(error) {
+      alert("Logo upload failed: " + error.message);
       return;
     }
 
-    applyLogo();
-    alert("Zero43 logo updated!");
-  };
+    loadSharedLogo();
+    alert("ZERO43 logo uploaded online. It is now shared with app users.");
 
-  reader.readAsDataURL(file);
+  } catch(error) {
+    alert("Logo upload failed: " + error.message);
+  }
 }
-
-document.getElementById("logoUpload").addEventListener("change",uploadLogo);
 
 /* VOICE INTRO */
 function startVoice() {
@@ -536,8 +719,8 @@ function startVoice() {
 
 /* INTRO AND INITIAL LOAD */
 window.addEventListener("load",async function() {
-  applyLogo();
-  renderVideos();
+  loadSharedLogo();
+  await fetchPublicContent();
 
   if(!recoveryMode) {
     startVoice();
@@ -551,13 +734,12 @@ window.addEventListener("load",async function() {
 
       if(window.speechSynthesis) speechSynthesis.cancel();
     },3000);
+
+    await restoreAdminSession();
+
   } else {
     document.getElementById("intro").classList.add("hide");
     showPasswordReset();
-  }
-
-  if(!recoveryMode) {
-    await restoreAdminSession();
   }
 });
 
@@ -576,6 +758,7 @@ async function restoreAdminSession() {
   if(error || !data.session) return;
 
   const user = data.session.user;
+
   const {data:adminRecord,error:adminError} = await supabaseClient
     .from("zero43_admins")
     .select("user_id")
@@ -584,7 +767,10 @@ async function restoreAdminSession() {
 
   if(!adminError && adminRecord) {
     isAdmin = true;
+    currentAdminId = user.id;
     showAdminPanel();
+  } else {
+    await supabaseClient.auth.signOut();
   }
 }
 
@@ -619,63 +805,198 @@ function getEmbed(link,platform) {
         encodeURIComponent(link) + "&show_text=false&width=1280";
     }
 
+    if(platform === "tiktok") {
+      const match = url.pathname.match(/\/video\/(\d+)/);
+
+      if(match && match[1]) {
+        return "https://www.tiktok.com/player/v1/" +
+          encodeURIComponent(match[1]) + "?music_info=1&description=1";
+      }
+
+      return "";
+    }
+
+    if(platform === "direct") {
+      return link;
+    }
+
     return link;
+
   } catch(e) {
     return "";
   }
 }
 
-/* CONTENT PUBLISHING - CURRENTLY SAVED ON THIS DEVICE */
-function publishVideo() {
-  if(!isAdmin) return;
+/* UPLOAD VIDEO FILE TO SUPABASE STORAGE */
+async function uploadVideoFile(file) {
+  const cleanName = file.name
+    .replace(/[^a-zA-Z0-9._-]/g,"-")
+    .slice(-100);
+
+  const filePath = "videos/" + Date.now() + "-" + cleanName;
+
+  const {error} = await supabaseClient
+    .storage
+    .from(STORAGE_BUCKET)
+    .upload(filePath,file,{
+      upsert:false,
+      contentType:file.type || "video/mp4",
+      cacheControl:"3600"
+    });
+
+  if(error) {
+    throw new Error("Video upload failed: " + error.message);
+  }
+
+  const {data} = supabaseClient
+    .storage
+    .from(STORAGE_BUCKET)
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
+}
+
+/* SAVE CONTENT TO SHARED DATABASE */
+async function publishVideo() {
+  if(!isAdmin || !currentAdminId) {
+    alert("Please sign in as an authorised ZERO43 administrator.");
+    return;
+  }
 
   const title = document.getElementById("videoTitle").value.trim();
   const category = document.getElementById("videoCategory").value;
-  const platform = document.getElementById("videoPlatform").value;
+  const selectedPlatform = document.getElementById("videoPlatform").value;
   const link = document.getElementById("videoLink").value.trim();
   const image = document.getElementById("videoImage").value.trim();
   const description = document.getElementById("videoDescription").value.trim();
+  const file = document.getElementById("videoFile").files[0];
 
-  if(!title || !link) {
-    alert("Please enter a title and video link.");
+  const status = document.getElementById("publishStatus");
+  const button = document.getElementById("publishButton");
+
+  status.style.color = "#d6ad55";
+  status.textContent = "";
+
+  if(!title) {
+    status.textContent = "Please enter a content title.";
     return;
   }
 
-  const embed = getEmbed(link,platform);
-
-  if(!embed) {
-    alert("Please check your video URL.");
+  if(!file && !link) {
+    status.textContent = "Please paste a video link or choose a video file to upload.";
     return;
   }
 
-  videos.unshift({
-    id:Date.now(),
-    title,
-    category,
-    platform,
-    link,
-    embed,
-    image,
-    description
-  });
+  if(link) {
+    try {
+      const checkUrl = new URL(link);
+      if(checkUrl.protocol !== "https:" && checkUrl.protocol !== "http:") {
+        status.textContent = "Please enter a valid web link.";
+        return;
+      }
+    } catch(e) {
+      status.textContent = "Please enter a valid video URL.";
+      return;
+    }
+  }
 
-  saveVideos();
+  if(image) {
+    try {
+      const imageUrl = new URL(image);
+      if(imageUrl.protocol !== "https:" && imageUrl.protocol !== "http:") {
+        status.textContent = "Please enter a valid thumbnail image URL.";
+        return;
+      }
+    } catch(e) {
+      status.textContent = "Please check the thumbnail image URL.";
+      return;
+    }
+  }
 
-  document.getElementById("videoTitle").value = "";
-  document.getElementById("videoLink").value = "";
-  document.getElementById("videoImage").value = "";
-  document.getElementById("videoDescription").value = "";
+  button.disabled = true;
+  button.textContent = "PUBLISHING...";
+  status.textContent = "Preparing your content...";
 
-  renderVideos();
-  renderAdmin();
-  alert("Content published on this device.");
-}
-
-function saveVideos() {
   try {
-    localStorage.setItem("z43videos",JSON.stringify(videos));
-  } catch(e) {
-    alert("Unable to save. Your browser storage may be full.");
+    let mediaUrl = link;
+    let platform = detectPlatform(link,selectedPlatform);
+    let uploaded = false;
+
+    if(file) {
+      if(!file.type.startsWith("video/")) {
+        throw new Error("Please choose a valid video file.");
+      }
+
+      status.textContent = "Uploading video file to online storage. Please wait...";
+      mediaUrl = await uploadVideoFile(file);
+      platform = "direct";
+      uploaded = true;
+    }
+
+    const embed = getEmbed(mediaUrl,platform);
+
+    if(!embed) {
+      throw new Error("The video link could not be prepared. Check that it is a supported YouTube, Facebook, TikTok or direct video link.");
+    }
+
+    const contentType = getContentType(category);
+
+    const record = {
+      title:title,
+      slug:makeSlug(title),
+      content_type:contentType,
+      excerpt:description.slice(0,300),
+      body:description,
+      media_url:mediaUrl,
+      thumbnail_url:image || null,
+      status:"published",
+      published_at:new Date().toISOString(),
+      created_by:currentAdminId,
+      metadata:{
+        category:category,
+        platform:platform,
+        uploaded:uploaded,
+        original_link:uploaded ? "" : link
+      }
+    };
+
+    status.textContent = "Saving content to the shared ZERO43 database...";
+
+    const {data,error} = await supabaseClient
+      .from("zero43_content")
+      .insert(record)
+      .select()
+      .single();
+
+    if(error) {
+      throw new Error("Database publishing failed: " + error.message);
+    }
+
+    videos.unshift(mapDatabaseVideo(data));
+
+    document.getElementById("videoTitle").value = "";
+    document.getElementById("videoLink").value = "";
+    document.getElementById("videoImage").value = "";
+    document.getElementById("videoDescription").value = "";
+    document.getElementById("videoFile").value = "";
+
+    renderVideos();
+    renderAdmin();
+
+    status.style.color = "#75d68b";
+    status.textContent = "SUCCESS! Your content is published online and available to everyone using ZERO43 BOXING.";
+
+    if(activePage !== "HOME") {
+      showPage(activePage);
+    }
+
+  } catch(error) {
+    console.error(error);
+    status.style.color = "#ff7777";
+    status.textContent = error.message || "Something went wrong while publishing.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "PUBLISH CONTENT";
   }
 }
 
@@ -691,7 +1012,9 @@ function makeCard(video) {
     const img = document.createElement("img");
     img.src = video.image;
     img.alt = video.title;
-    img.onerror = function() {this.style.display = "none";};
+    img.onerror = function() {
+      this.style.display = "none";
+    };
     thumb.appendChild(img);
   }
 
@@ -723,7 +1046,10 @@ function makeCard(video) {
   info.append(tag,heading,desc);
   card.append(thumb,info);
 
-  card.onclick = function() {openPlayer(video);};
+  card.onclick = function() {
+    openPlayer(video);
+  };
+
   return card;
 }
 
@@ -792,7 +1118,12 @@ function showPage(page,button) {
     page === "LIFESTYLE" ? "BOXING LIFESTYLE ON ZERO43" :
     "BOXING NEWS ON ZERO43";
 
-  const filtered = videos.filter(v => v.category === page);
+  const filtered = videos.filter(v => {
+    if(page === "VIDEOS") {
+      return v.category === "VIDEOS" || v.category === "FEATURED";
+    }
+    return v.category === page;
+  });
 
   if(filtered.length === 0) {
     const empty = document.createElement("p");
@@ -811,14 +1142,39 @@ function openPlayer(video) {
 
   frame.innerHTML = "";
 
-  const iframe = document.createElement("iframe");
-  iframe.src = video.embed;
-  iframe.title = video.title;
-  iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-  iframe.allowFullscreen = true;
-  iframe.referrerPolicy = "strict-origin-when-cross-origin";
+  const isDirect =
+    video.platform === "direct" ||
+    /\.(mp4|webm|ogg)(\?|$)/i.test(video.link || "");
 
-  frame.appendChild(iframe);
+  if(isDirect) {
+    const playerVideo = document.createElement("video");
+    playerVideo.src = video.link;
+    playerVideo.controls = true;
+    playerVideo.autoplay = true;
+    playerVideo.playsInline = true;
+    playerVideo.preload = "metadata";
+    frame.appendChild(playerVideo);
+
+  } else {
+    const iframe = document.createElement("iframe");
+    iframe.src = video.embed || getEmbed(video.link,video.platform);
+    iframe.title = video.title;
+    iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.appendChild(iframe);
+  }
+
+  if(video.link) {
+    const original = document.createElement("a");
+    original.className = "open-original";
+    original.href = video.link;
+    original.target = "_blank";
+    original.rel = "noopener noreferrer";
+    original.textContent = "OPEN ORIGINAL VIDEO";
+    frame.appendChild(original);
+  }
+
   document.getElementById("playerTitle").textContent = video.title;
   document.getElementById("playerDescription").textContent = video.description || "";
 
@@ -827,7 +1183,15 @@ function openPlayer(video) {
 }
 
 function closePlayer() {
-  document.getElementById("playerFrame").innerHTML = "";
+  const frame = document.getElementById("playerFrame");
+
+  frame.querySelectorAll("video").forEach(video => {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  });
+
+  frame.innerHTML = "";
   document.getElementById("player").style.display = "none";
 }
 
@@ -836,6 +1200,7 @@ function openLogin() {
   document.getElementById("hero").style.display = "none";
   document.getElementById("content").style.display = "none";
   document.getElementById("player").style.display = "none";
+
   hideAllAuthPanels();
 
   document.getElementById("login").style.display = "block";
@@ -892,7 +1257,10 @@ async function login() {
   }
 
   isAdmin = true;
+  currentAdminId = user.id;
+
   showAdminPanel();
+  await fetchPublicContent();
 }
 
 /* REQUEST A PASSWORD RESET EMAIL */
@@ -948,7 +1316,7 @@ async function saveNewPassword() {
   message.style.color = "#d6ad55";
   message.textContent = "Updating your password...";
 
-  const {data,error} = await supabaseClient.auth.updateUser({
+  const {error} = await supabaseClient.auth.updateUser({
     password:password
   });
 
@@ -983,45 +1351,91 @@ async function saveNewPassword() {
 /* LOG OUT */
 async function logout() {
   isAdmin = false;
+  currentAdminId = null;
+
   await supabaseClient.auth.signOut();
+
   document.getElementById("admin").style.display = "none";
   showPage("HOME");
 }
 
 /* ADMIN CONTENT MANAGEMENT */
-function renderAdmin() {
+async function renderAdmin() {
   const list = document.getElementById("adminList");
+  list.innerHTML = '<p class="empty-message">Loading shared content...</p>';
+
+  if(!isAdmin) return;
+
+  const {data,error} = await supabaseClient
+    .from("zero43_content")
+    .select("id,title,content_type,metadata,status")
+    .eq("status","published")
+    .order("published_at",{ascending:false});
+
+  if(error) {
+    list.innerHTML = '<p class="empty-message">Could not load published content: ' +
+      safeText(error.message) + '</p>';
+    return;
+  }
+
   list.innerHTML = "";
 
-  videos.forEach(video => {
+  (data || []).forEach(itemData => {
     const item = document.createElement("div");
     item.style.padding = "12px";
     item.style.borderBottom = "1px solid #444";
 
     const name = document.createElement("strong");
-    name.textContent = video.title + " – " + video.category;
+    const category = (itemData.metadata || {}).category || itemData.content_type;
+    name.textContent = itemData.title + " – " + category;
 
     const remove = document.createElement("button");
     remove.className = "admin-btn";
     remove.textContent = "DELETE";
 
-    remove.onclick = function() {
-      if(confirm("Delete this content?")) {
-        videos = videos.filter(v => v.id !== video.id);
-        saveVideos();
-        renderVideos();
-        renderAdmin();
+    remove.onclick = async function() {
+      if(!confirm("Delete this content for everyone using ZERO43 BOXING?")) {
+        return;
       }
+
+      remove.disabled = true;
+      remove.textContent = "DELETING...";
+
+      const {error:deleteError} = await supabaseClient
+        .from("zero43_content")
+        .delete()
+        .eq("id",itemData.id);
+
+      if(deleteError) {
+        alert("Could not delete content: " + deleteError.message);
+        remove.disabled = false;
+        remove.textContent = "DELETE";
+        return;
+      }
+
+      await fetchPublicContent();
+      await renderAdmin();
     };
 
     item.append(name,remove);
     list.appendChild(item);
   });
 
-  if(videos.length === 0) {
+  if(!data || data.length === 0) {
     list.innerHTML = '<p class="empty-message">No content published yet.</p>';
   }
 }
+
+/* LOGO UPLOAD BUTTON */
+document.getElementById("logoUpload").addEventListener("change",uploadLogo);
+
+/* REFRESH SHARED CONTENT WHEN THE APP RETURNS TO THE FOREGROUND */
+document.addEventListener("visibilitychange",function() {
+  if(document.visibilityState === "visible") {
+    fetchPublicContent();
+    loadSharedLogo();
+  }
+});
 </script>
 
 </body>
