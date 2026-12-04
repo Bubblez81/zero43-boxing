@@ -1188,9 +1188,14 @@ function showPage(page,button) {
 
 
 /* VIDEO PLAYER */
+
 function openPlayer(video) {
+  currentVideoId = video.id;
+
   const frame = document.getElementById("playerFrame");
   const player = document.getElementById("player");
+
+  document.getElementById("articleReader").style.display = "none";
 
   frame.innerHTML = "";
 
@@ -1231,6 +1236,9 @@ function openPlayer(video) {
   document.getElementById("playerDescription").textContent = video.description || "";
 
   player.style.display = "block";
+
+  loadComments(video.id,"video");
+
   player.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
