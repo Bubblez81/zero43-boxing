@@ -66,9 +66,16 @@ nav button.active .live-icon {color:var(--red)}
 }
 .intro-subtitle {letter-spacing:6px;font-size:13px;margin-top:8px}
 .intro-fight {
-  position:absolute;bottom:4%;left:50%;transform:translateX(-50%);
-  width:min(92vw,760px);max-height:58vh;object-fit:contain;
-  z-index:1;filter:drop-shadow(0 0 18px #d6ad5544);
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-height:none;
+  object-fit:cover;
+  object-position:center center;
+  z-index:1;
+  filter:none;
+  background:#000;
 }
 @keyframes logoReveal {
   from {opacity:0;transform:scale(.6)}
