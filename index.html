@@ -3,26 +3,17 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-
 <meta name="theme-color" content="#080808">
-
 <link rel="manifest" href="manifest.json">
-
 <link rel="apple-touch-icon" href="zero43-icon-192.png">
-
 <meta name="description" content="ZERO43 BOXING - Your home for boxing news, fighters, videos and live action.">
-
 <meta name="mobile-web-app-capable" content="yes">
-
 <meta name="apple-mobile-web-app-capable" content="yes">
-
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-
 <meta name="apple-mobile-web-app-title" content="ZERO43 BOXING">
-
 <title>ZERO43 BOXING</title>
+
 <style>
 :root {
   --gold:#d6ad55;
@@ -33,584 +24,213 @@
 }
 
 * {box-sizing:border-box;margin:0;padding:0}
-
-body {
-  background:var(--black);
-  color:white;
-  font-family:Arial,Helvetica,sans-serif;
-}
-
+body {background:var(--black);color:white;font-family:Arial,Helvetica,sans-serif}
 button,input,textarea,select {font:inherit}
 button {cursor:pointer}
 
-/* SVG ICONS */
-
 .nav-icon {
-  width:23px;
-  height:23px;
-  display:block;
-  margin:0 auto 5px;
-  fill:none;
-  stroke:currentColor;
-  stroke-width:1.8;
-  stroke-linecap:round;
-  stroke-linejoin:round;
+  width:23px;height:23px;display:block;margin:0 auto 5px;
+  fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;
 }
-
-nav button {
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:3px;
-}
-
-nav button.active {color:var(--gold)}
-nav button:hover {color:var(--gold)}
-
+nav button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button.active,nav button:hover {color:var(--gold)}
 .live-icon {color:var(--red)}
 nav button.active .live-icon {color:var(--red)}
-
-.nav-label {
-  font-size:10px;
-  font-weight:800;
-  letter-spacing:.5px;
-}
+.nav-label {font-size:10px;font-weight:800;letter-spacing:.5px}
 
 /* OPENING INTRO */
-
 #intro {
-  position:fixed;
-  inset:0;
-  z-index:10000;
+  position:fixed;inset:0;z-index:10000;
   background:radial-gradient(circle,#292929,#050505 75%);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex-direction:column;
-  overflow:hidden;
-  transition:opacity 1s ease;
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;overflow:hidden;transition:opacity 1s ease;
 }
-
-#intro.hide {
-  opacity:0;
-  visibility:hidden;
-  pointer-events:none;
-}
-
+#intro.hide {opacity:0;visibility:hidden;pointer-events:none}
 .arena-lights {
-  position:absolute;
-  inset:0;
-  background:
-    radial-gradient(ellipse at 20% 0%,#ffffff22,transparent 35%),
-    radial-gradient(ellipse at 80% 0%,#d6ad5530,transparent 35%);
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 20% 0%,#ffffff22,transparent 35%),
+             radial-gradient(ellipse at 80% 0%,#d6ad5530,transparent 35%);
   z-index:0;
 }
-
-.intro-content {
-  position:absolute;
-  top:5%;
-  left:0;
-  width:100%;
-  text-align:center;
-  z-index:3;
-  padding:0 15px;
-}
-
+.intro-content {position:absolute;top:5%;left:0;width:100%;text-align:center;z-index:3;padding:0 15px}
 .intro-logo {
-  width:min(180px,32vw);
-  height:min(140px,22vh);
-  object-fit:contain;
-  display:none;
-  margin:0 auto 10px;
+  position:absolute;top:12%;left:50%;transform:translateX(-50%);
+  width:min(35vw,220px);max-height:150px;object-fit:contain;
+  z-index:5;display:none;filter:drop-shadow(0 0 18px #d6ad55);
 }
-
 .intro-title {
-  color:var(--gold);
-  font-size:clamp(38px,8vw,85px);
-  font-weight:1000;
-  letter-spacing:5px;
-  text-shadow:0 0 25px #d6ad5566;
+  color:var(--gold);font-size:clamp(38px,8vw,85px);
+  font-weight:1000;letter-spacing:5px;text-shadow:0 0 25px #d6ad5566;
   animation:logoReveal 1.5s ease;
 }
-
-.intro-subtitle {
-  letter-spacing:6px;
-  font-size:13px;
-  margin-top:8px;
-}
-
+.intro-subtitle {letter-spacing:6px;font-size:13px;margin-top:8px}
 .intro-fight {
-  position:absolute;
-  left:50%;
-  bottom:85px;
-  transform:translateX(-50%);
-  width:min(90vw,650px);
-  height:48vh;
-  max-height:430px;
-  object-fit:contain;
-  z-index:1;
-  filter:drop-shadow(0 0 18px #d6ad5544);
+  position:absolute;bottom:4%;left:50%;transform:translateX(-50%);
+  width:min(92vw,760px);max-height:58vh;object-fit:contain;
+  z-index:1;filter:drop-shadow(0 0 18px #d6ad5544);
 }
-
 @keyframes logoReveal {
   from {opacity:0;transform:scale(.6)}
   to {opacity:1;transform:scale(1)}
 }
-
 #soundButton {
-  position:absolute;
-  bottom:20px;
-  left:50%;
-  transform:translateX(-50%);
-  background:var(--gold);
-  border:0;
-  color:black;
-  padding:13px 22px;
-  border-radius:30px;
-  font-weight:bold;
-  z-index:5;
-  white-space:nowrap;
+  position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--gold);border:0;color:black;padding:13px 22px;
+  border-radius:30px;font-weight:bold;z-index:5;white-space:nowrap;
 }
-
 @media(max-width:700px) {
-  .intro-content {
-    top:7%;
-  }
-
-  .intro-logo {
-    width:min(145px,38vw);
-    height:min(115px,18vh);
-  }
-
-  .intro-subtitle {
-    font-size:10px;
-    letter-spacing:4px;
-  }
-
-  .intro-fight {
-    width:96vw;
-    height:42vh;
-    max-height:330px;
-    bottom:85px;
-  }
+  .intro-content {top:7%}
+  .intro-logo {width:min(145px,38vw);max-height:115px}
+  .intro-subtitle {font-size:10px;letter-spacing:4px}
+  .intro-fight {width:96vw;max-height:48vh;bottom:85px}
 }
+
 /* HEADER */
-
 header {
-  background:#101010;
-  border-bottom:2px solid var(--gold);
-  padding:12px 5%;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:15px;
-  position:sticky;
-  top:0;
-  z-index:100;
+  background:#101010;border-bottom:2px solid var(--gold);
+  padding:12px 5%;display:flex;align-items:center;
+  justify-content:space-between;gap:15px;
+  position:sticky;top:0;z-index:100;
 }
-
-.brand {
-  display:flex;
-  align-items:center;
-  gap:10px;
-  color:var(--gold);
-  font-size:23px;
-  font-weight:1000;
-  flex-shrink:0;
-}
-
-.brand img {
-  width:48px;
-  height:48px;
-  object-fit:contain;
-}
-
-.brand small {
-  display:block;
-  font-size:9px;
-  letter-spacing:4px;
-  color:white;
-}
-
-nav {
-  display:flex;
-  gap:7px;
-  flex-wrap:wrap;
-  justify-content:center;
-}
-
+.brand {display:flex;align-items:center;gap:10px;color:var(--gold);font-size:23px;font-weight:1000;flex-shrink:0}
+.brand img {width:48px;height:48px;object-fit:contain}
+.brand small {display:block;font-size:9px;letter-spacing:4px;color:white}
+nav {display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
 nav button {
-  background:none;
-  border:0;
-  color:#ddd;
-  padding:8px 12px;
-  font-size:11px;
-  font-weight:bold;
-  min-width:65px;
-  transition:.2s;
+  background:none;border:0;color:#ddd;padding:8px 12px;
+  font-size:11px;font-weight:bold;min-width:65px;transition:.2s;
 }
 
 /* HERO */
-
 .hero {
-  min-height:390px;
-  padding:65px 7%;
-  display:flex;
-  align-items:center;
-  background:
-  linear-gradient(90deg,#050505 5%,#050505bb 55%,transparent),
-  url("https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=1800&q=85")
-  center/cover;
+  min-height:390px;padding:65px 7%;display:flex;align-items:center;
+  background:linear-gradient(90deg,#050505 5%,#050505bb 55%,transparent),
+  url("https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=1800&q=85") center/cover;
 }
-
 .hero-content {max-width:650px}
-
-.hero h1 {
-  font-size:clamp(36px,6vw,70px);
-  font-weight:1000;
-  line-height:1;
-}
-
+.hero h1 {font-size:clamp(36px,6vw,70px);font-weight:1000;line-height:1}
 .hero h1 span {color:var(--gold)}
-
-.hero p {
-  margin:20px 0;
-  color:#ddd;
-  line-height:1.7;
-}
-
-.gold-btn {
-  background:var(--gold);
-  color:black;
-  border:0;
-  padding:14px 24px;
-  font-weight:900;
-  border-radius:3px;
-}
+.hero p {margin:20px 0;color:#ddd;line-height:1.7}
+.gold-btn {background:var(--gold);color:black;border:0;padding:14px 24px;font-weight:900;border-radius:3px}
 
 /* CONTENT */
-
 main {padding:30px 5% 80px}
-
 .section-title {
-  font-size:22px;
-  font-weight:900;
-  margin:25px 0 17px;
-  border-left:4px solid var(--gold);
-  padding-left:12px;
+  font-size:22px;font-weight:900;margin:25px 0 17px;
+  border-left:4px solid var(--gold);padding-left:12px;
 }
-
 .section-title span {color:var(--gold)}
-
-.video-grid {
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(230px,1fr));
-  gap:20px;
-}
-
-.video-card {
-  background:var(--panel);
-  border:1px solid #292929;
-  border-radius:6px;
-  overflow:hidden;
-  cursor:pointer;
-  transition:.3s;
-}
-
-.video-card:hover {
-  transform:translateY(-5px);
-  border-color:var(--gold);
-}
-
-.video-thumb {
-  height:150px;
-  position:relative;
-  background:linear-gradient(135deg,#292929,#080808);
-}
-
-.video-thumb img {
-  width:100%;
-  height:100%;
-  object-fit:cover;
-}
-
+.video-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
+.video-card {background:var(--panel);border:1px solid #292929;border-radius:6px;overflow:hidden;cursor:pointer;transition:.3s}
+.video-card:hover {transform:translateY(-5px);border-color:var(--gold)}
+.video-thumb {height:150px;position:relative;background:linear-gradient(135deg,#292929,#080808)}
+.video-thumb img {width:100%;height:100%;object-fit:cover}
 .play-icon {
-  position:absolute;
-  top:50%;
-  left:50%;
-  transform:translate(-50%,-50%);
-  width:52px;
-  height:52px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:#000b;
-  border:2px solid #ffffffbb;
-  border-radius:50%;
-  color:white;
-  font-size:21px;
-  padding-left:4px;
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:52px;height:52px;display:flex;align-items:center;justify-content:center;
+  background:#000b;border:2px solid #ffffffbb;border-radius:50%;color:white;font-size:21px;padding-left:4px;
 }
-
-.live-label {
-  position:absolute;
-  top:10px;
-  left:10px;
-  background:var(--red);
-  padding:5px 9px;
-  font-size:11px;
-  font-weight:bold;
-}
-
+.live-label {position:absolute;top:10px;left:10px;background:var(--red);padding:5px 9px;font-size:11px;font-weight:bold}
 .video-info {padding:15px}
 .video-info h3 {font-size:16px;margin-bottom:8px}
 .video-info p {font-size:12px;color:#aaa;line-height:1.5}
-
-.tag {
-  color:var(--gold);
-  font-size:10px;
-  font-weight:bold;
-  margin-bottom:8px;
-  display:block;
-}
+.tag {color:var(--gold);font-size:10px;font-weight:bold;margin-bottom:8px;display:block}
 
 /* VIDEO PLAYER */
-
-#player {
-  display:none;
-  background:#111;
-  padding:20px;
-  margin:20px 0;
-  border:1px solid var(--gold);
-  border-radius:6px;
-}
-
-#player iframe {
-  width:100%;
-  aspect-ratio:16/9;
-  border:0;
-  background:#000;
-}
-
+#player {display:none;background:#111;padding:20px;margin:20px 0;border:1px solid var(--gold);border-radius:6px}
+#player iframe {width:100%;aspect-ratio:16/9;border:0;background:#000}
 #player h2 {margin:15px 0;color:var(--gold)}
-
-.close-player {
-  background:#333;
-  color:white;
-  border:0;
-  padding:10px 20px;
-  margin-bottom:12px;
-  border-radius:3px;
-}
-
-/* EMPTY CONTENT */
-
-.empty-message {
-  color:#999;
-  padding:20px 0;
-  font-size:14px;
-}
+.close-player {background:#333;color:white;border:0;padding:10px 20px;margin-bottom:12px;border-radius:3px}
+.empty-message {color:#999;padding:20px 0;font-size:14px}
 
 /* ADMIN */
-
 #admin {
-  display:none;
-  max-width:850px;
-  margin:35px auto;
-  background:#151515;
-  border:1px solid var(--gold);
-  padding:25px;
-  border-radius:8px;
+  display:none;max-width:850px;margin:35px auto;
+  background:#151515;border:1px solid var(--gold);padding:25px;border-radius:8px;
 }
-
 #admin h2 {color:var(--gold);margin-bottom:20px}
-
 .field {margin-bottom:16px}
-
-.field label {
-  display:block;
-  font-size:12px;
-  margin-bottom:7px;
-  color:var(--gold);
-}
-
+.field label {display:block;font-size:12px;margin-bottom:7px;color:var(--gold)}
 .field input,.field textarea,.field select {
-  width:100%;
-  background:#080808;
-  color:white;
-  border:1px solid #444;
-  padding:13px;
-  border-radius:4px;
+  width:100%;background:#080808;color:white;border:1px solid #444;
+  padding:13px;border-radius:4px;
 }
-
 .field textarea {min-height:85px}
-
 .admin-btn {
-  padding:12px 20px;
-  background:var(--gold);
-  color:black;
-  border:0;
-  font-weight:bold;
-  margin:5px 5px 5px 0;
-  border-radius:3px;
+  padding:12px 20px;background:var(--gold);color:black;border:0;
+  font-weight:bold;margin:5px 5px 5px 0;border-radius:3px;
 }
 
-#login {
-  display:none;
-  max-width:400px;
-  margin:50px auto;
-  padding:25px;
-  background:#151515;
-  border:1px solid var(--gold);
+/* LOGIN AND PASSWORD RESET */
+.auth-panel {
+  display:none;max-width:430px;margin:45px auto;padding:25px;
+  background:#151515;border:1px solid var(--gold);border-radius:6px;
 }
-
-#login input {
-  width:100%;
-  padding:13px;
-  background:#080808;
-  color:white;
-  border:1px solid #444;
-  margin:15px 0;
+.auth-panel h2 {color:var(--gold);margin-bottom:12px}
+.auth-panel p {color:#ccc;line-height:1.5;font-size:13px}
+.auth-panel input {
+  width:100%;padding:13px;background:#080808;color:white;
+  border:1px solid #444;margin:12px 0;border-radius:4px;
+}
+.auth-message {margin-top:12px;font-size:13px;line-height:1.5}
+.auth-help {color:#aaa;font-size:12px;margin-top:12px}
+.auth-link {
+  display:inline-block;background:none;border:0;color:var(--gold);
+  text-decoration:underline;padding:10px 0;font-size:13px;
 }
 
 /* FOOTER */
-
-footer {
-  padding:35px;
-  background:#111;
-  text-align:center;
-  border-top:1px solid #333;
-  color:#aaa;
-}
-
+footer {padding:35px;background:#111;text-align:center;border-top:1px solid #333;color:#aaa}
 footer strong {color:var(--gold)}
 
-/* MOBILE APP NAVIGATION */
-
 @media(max-width:700px) {
-
-  header {
-    flex-direction:column;
-    padding:10px 8px;
-    gap:8px;
-  }
-
+  header {flex-direction:column;padding:10px 8px;gap:8px}
   .brand {font-size:21px}
   .brand img {width:40px;height:40px}
-
-  nav {
-    width:100%;
-    display:flex;
-    flex-wrap:nowrap;
-    justify-content:space-between;
-    gap:0;
-  }
-
-  nav button {
-    flex:1;
-    min-width:0;
-    padding:7px 2px;
-  }
-
-  .nav-icon {
-    width:22px;
-    height:22px;
-    margin-bottom:4px;
-  }
-
-  .nav-label {
-    font-size:8px;
-    letter-spacing:0;
-  }
-
+  nav {width:100%;display:flex;flex-wrap:nowrap;justify-content:space-between;gap:0}
+  nav button {flex:1;min-width:0;padding:7px 2px}
+  .nav-icon {width:22px;height:22px;margin-bottom:4px}
+  .nav-label {font-size:8px;letter-spacing:0}
   .hero {min-height:330px;padding:40px 6%}
-
   main {padding:20px 4% 45px}
-
-  .video-grid {
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:10px;
-  }
-
+  .video-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .video-thumb {height:120px}
   .video-info {padding:10px}
   .video-info h3 {font-size:13px}
   .video-info p {font-size:11px}
   .section-title {font-size:19px}
-
   #player {padding:10px}
 }
-
 @media(max-width:360px) {
   .nav-label {font-size:7px}
   .nav-icon {width:19px;height:19px}
   .video-grid {grid-template-columns:1fr}
 }
-.intro-fight {
-  position:absolute;
-  bottom:4%;
-  left:50%;
-  transform:translateX(-50%);
-  width:min(92vw,760px);
-  max-height:58vh;
-  object-fit:contain;
-  z-index:1;
-  filter:drop-shadow(0 0 18px #d6ad5544);
-}
-
-.intro-logo {
-  position:absolute;
-  top:12%;
-  left:50%;
-  transform:translateX(-50%);
-  width:min(35vw,220px);
-  max-height:150px;
-  object-fit:contain;
-  z-index:5;
-  display:none;
-  filter:drop-shadow(0 0 18px #d6ad55);
-}</style>
+</style>
 </head>
 
 <body>
 
 <!-- OPENING INTRO -->
-
 <div id="intro">
-
-  <video
-    id="introFight"
-    class="intro-fight"
-    autoplay
-    muted
-    playsinline
-    preload="auto"
-  >
+  <video id="introFight" class="intro-fight" autoplay muted playsinline preload="auto">
     <source src="zero43_glove_knuckle_bump.mp4" type="video/mp4">
   </video>
 
-  <!-- UPLOADED ZERO43 LOGO -->
-  <img
-    id="introLogo"
-    class="intro-logo"
-    alt="ZERO43 Media Logo"
-  >
+  <img id="introLogo" class="intro-logo" alt="ZERO43 Media Logo">
 
   <audio id="crowdAudio" preload="auto">
     <source src="zero43-crowd-cheer.mp3" type="audio/mpeg">
   </audio>
 
-  <button id="soundButton" onclick="startVoice()">
-    🔊 ENABLE SOUND
-  </button>
+  <button id="soundButton" onclick="startVoice()">🔊 ENABLE SOUND</button>
+</div>
 
-</div><!-- HEADER -->
-
+<!-- HEADER -->
 <header>
-
   <div class="brand">
-    <img id="headerLogo" style="display:none">
+    <img id="headerLogo" style="display:none" alt="ZERO43 Logo">
     <div>
       <span id="brandName">ZERO43</span>
       <small>BOXING NETWORK</small>
@@ -618,100 +238,55 @@ footer strong {color:var(--gold)}
   </div>
 
   <nav id="mainNavigation">
-
     <button class="active" onclick="showPage('HOME',this)">
-      <svg class="nav-icon" viewBox="0 0 24 24">
-        <path d="M3 10.5L12 3l9 7.5"/>
-        <path d="M5 9.5V21h14V9.5"/>
-        <path d="M9 21v-7h6v7"/>
-      </svg>
+      <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/></svg>
       <span class="nav-label">HOME</span>
     </button>
 
     <button onclick="showPage('LIVE',this)">
-      <svg class="nav-icon live-icon" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="2.5"/>
-        <path d="M7.5 7.5a6.4 6.4 0 0 0 0 9"/>
-        <path d="M16.5 7.5a6.4 6.4 0 0 1 0 9"/>
-        <path d="M4.5 4.5a10.6 10.6 0 0 0 0 15"/>
-        <path d="M19.5 4.5a10.6 10.6 0 0 1 0 15"/>
-      </svg>
+      <svg class="nav-icon live-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9"/><path d="M16.5 7.5a6.4 6.4 0 0 1 0 9"/><path d="M4.5 4.5a10.6 10.6 0 0 0 0 15"/><path d="M19.5 4.5a10.6 10.6 0 0 1 0 15"/></svg>
       <span class="nav-label">LIVE</span>
     </button>
 
     <button onclick="showPage('VIDEOS',this)">
-      <svg class="nav-icon" viewBox="0 0 24 24">
-        <rect x="3" y="5" width="18" height="14" rx="2"/>
-        <path d="M10 9l5 3-5 3z"/>
-      </svg>
+      <svg class="nav-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>
       <span class="nav-label">VIDEOS</span>
     </button>
 
     <button onclick="showPage('TRAINING',this)">
-      <svg class="nav-icon" viewBox="0 0 24 24">
-        <path d="M6 9v6M3.5 10v4M18 9v6M20.5 10v4"/>
-        <path d="M6 12h12"/>
-        <path d="M8 7v10M16 7v10"/>
-      </svg>
+      <svg class="nav-icon" viewBox="0 0 24 24"><path d="M6 9v6M3.5 10v4M18 9v6M20.5 10v4"/><path d="M6 12h12"/><path d="M8 7v10M16 7v10"/></svg>
       <span class="nav-label">TRAINING</span>
     </button>
 
     <button onclick="showPage('LIFESTYLE',this)">
-      <svg class="nav-icon" viewBox="0 0 24 24">
-        <path d="M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.5-8 11-8 11z"/>
-        <path d="M8 12h2l1.2-2.5 2 5 1.1-2.5H17"/>
-      </svg>
+      <svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 21s-8-4.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.5-8 11-8 11z"/><path d="M8 12h2l1.2-2.5 2 5 1.1-2.5H17"/></svg>
       <span class="nav-label">LIFESTYLE</span>
     </button>
 
     <button onclick="showPage('NEWS',this)">
-      <svg class="nav-icon" viewBox="0 0 24 24">
-        <path d="M5 3h14v18H5z"/>
-        <path d="M8 7h8M8 11h8M8 15h4M8 18h8"/>
-      </svg>
+      <svg class="nav-icon" viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 7h8M8 11h8M8 15h4M8 18h8"/></svg>
       <span class="nav-label">NEWS</span>
     </button>
 
     <button onclick="openLogin()">
-      <svg class="nav-icon" viewBox="0 0 24 24">
-        <circle cx="12" cy="8" r="3"/>
-        <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
-        <path d="M19 8h2M20 7v2"/>
-      </svg>
+      <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/><path d="M19 8h2M20 7v2"/></svg>
       <span class="nav-label">ADMIN</span>
     </button>
-
   </nav>
 </header>
 
 <!-- HERO -->
-
 <section class="hero" id="hero">
   <div class="hero-content">
-
-    <p style="color:var(--gold);font-weight:bold;letter-spacing:4px">
-      ZERO43 MEDIA PRESENTS
-    </p>
-
+    <p style="color:var(--gold);font-weight:bold;letter-spacing:4px">ZERO43 MEDIA PRESENTS</p>
     <h1>THE HOME OF <span>BOXING.</span></h1>
-
-    <p>
-      Live fights. Exclusive videos. Training.
-      Boxing culture. Real fighters. Real stories.
-      Experience the world of boxing with Zero43.
-    </p>
-
-    <button class="gold-btn" onclick="showPage('VIDEOS')">
-      EXPLORE BOXING →
-    </button>
-
+    <p>Live fights. Exclusive videos. Training. Boxing culture. Real fighters. Real stories. Experience the world of boxing with Zero43.</p>
+    <button class="gold-btn" onclick="showPage('VIDEOS')">EXPLORE BOXING →</button>
   </div>
 </section>
 
 <main>
-
   <!-- VIDEO PLAYER -->
-
   <div id="player">
     <button class="close-player" onclick="closePlayer()">✕ CLOSE VIDEO</button>
     <div id="playerFrame"></div>
@@ -720,46 +295,51 @@ footer strong {color:var(--gold)}
   </div>
 
   <!-- CONTENT -->
-
   <div id="content">
-
     <div id="homeSections">
-
       <h2 class="section-title">FEATURED <span>BOXING</span></h2>
       <div class="video-grid" id="featuredGrid"></div>
-
       <h2 class="section-title">LATEST <span>VIDEOS</span></h2>
       <div class="video-grid" id="videoGrid"></div>
-
     </div>
 
     <div id="categorySection" style="display:none">
       <h2 class="section-title" id="categoryTitle"></h2>
       <div class="video-grid" id="categoryGrid"></div>
     </div>
-
   </div>
 
-  <!-- LOGIN -->
+  <!-- ADMIN LOGIN -->
+  <div id="login" class="auth-panel">
+    <h2>ADMIN LOGIN</h2>
+    <p>Sign in with your ZERO43 administrator email and password.</p>
 
-  <div id="login">
-
-    <h2 style="color:var(--gold)">ADMIN LOGIN</h2>
-    <p>Enter the administrator password.</p>
-
-    <input type="password" id="adminPassword" placeholder="Password">
+    <input type="email" id="adminEmail" placeholder="Administrator email" autocomplete="username">
+    <input type="password" id="adminPassword" placeholder="Password" autocomplete="current-password">
 
     <button class="admin-btn" onclick="login()">LOGIN</button>
     <button class="admin-btn" onclick="closeLogin()">CANCEL</button>
 
-    <p id="loginMessage" style="color:red"></p>
+    <button class="auth-link" onclick="sendPasswordReset()">Forgot your password?</button>
+    <p id="loginMessage" class="auth-message" role="status"></p>
+  </div>
 
+  <!-- PASSWORD RESET SCREEN -->
+  <div id="passwordReset" class="auth-panel">
+    <h2>RESET YOUR PASSWORD</h2>
+    <p>Choose a new password for your ZERO43 administrator account.</p>
+
+    <input type="password" id="newPassword" placeholder="New password" autocomplete="new-password">
+    <input type="password" id="confirmPassword" placeholder="Confirm new password" autocomplete="new-password">
+
+    <button class="admin-btn" onclick="saveNewPassword()">SAVE NEW PASSWORD</button>
+
+    <p id="resetMessage" class="auth-message" role="status"></p>
+    <p class="auth-help">Use at least 8 characters. Keep your password private.</p>
   </div>
 
   <!-- ADMIN PANEL -->
-
   <div id="admin">
-
     <h2>ZERO43 CONTENT MANAGER</h2>
 
     <div class="field">
@@ -812,12 +392,9 @@ footer strong {color:var(--gold)}
     <button class="admin-btn" onclick="logout()">LOG OUT</button>
 
     <hr style="border-color:#444;margin:25px 0">
-
     <h3 style="color:var(--gold)">PUBLISHED CONTENT</h3>
     <div id="adminList"></div>
-
   </div>
-
 </main>
 
 <footer>
@@ -826,10 +403,27 @@ footer strong {color:var(--gold)}
   <p style="margin-top:8px;font-size:11px">THE HOME OF BOXING</p>
 </footer>
 
+<!-- SUPABASE LIBRARY -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+/* SUPABASE CONNECTION */
+const SUPABASE_URL = "https://oyjxrnwewqryzakyxmmj.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nKMinSO_vUTUKQFDcNPdBw_qz_aH7_b";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true
+    }
+  }
+);
 
 /* DATA */
-
 let videos = [];
 
 try {
@@ -842,11 +436,36 @@ try {
 let logo = localStorage.getItem("z43logo") || "";
 let activePage = "HOME";
 let isAdmin = false;
+let recoveryMode = window.location.hash.includes("type=recovery") ||
+                   window.location.search.includes("type=recovery");
+
+/* DISPLAY HELPERS */
+function hideAllAuthPanels() {
+  document.getElementById("login").style.display = "none";
+  document.getElementById("passwordReset").style.display = "none";
+  document.getElementById("admin").style.display = "none";
+}
+
+function showPasswordReset() {
+  document.getElementById("hero").style.display = "none";
+  document.getElementById("content").style.display = "none";
+  document.getElementById("player").style.display = "none";
+  hideAllAuthPanels();
+  document.getElementById("passwordReset").style.display = "block";
+  document.getElementById("resetMessage").textContent = "";
+}
+
+function showAdminPanel() {
+  hideAllAuthPanels();
+  document.getElementById("hero").style.display = "none";
+  document.getElementById("content").style.display = "none";
+  document.getElementById("player").style.display = "none";
+  document.getElementById("admin").style.display = "block";
+  renderAdmin();
+}
 
 /* LOGO */
-
 function applyLogo() {
-
   const headerLogo = document.getElementById("headerLogo");
   const introLogo = document.getElementById("introLogo");
 
@@ -864,16 +483,15 @@ function applyLogo() {
     introLogo.src = logo;
     introLogo.style.display = "none";
   }
+}
 
-}function uploadLogo() {
-
+function uploadLogo() {
   const file = document.getElementById("logoUpload").files[0];
   if(!file) return;
 
   const reader = new FileReader();
 
   reader.onload = function(e) {
-
     logo = e.target.result;
 
     try {
@@ -885,7 +503,6 @@ function applyLogo() {
 
     applyLogo();
     alert("Zero43 logo updated!");
-
   };
 
   reader.readAsDataURL(file);
@@ -894,83 +511,91 @@ function applyLogo() {
 document.getElementById("logoUpload").addEventListener("change",uploadLogo);
 
 /* VOICE INTRO */
-
 function startVoice() {
-
-  const intro = document.getElementById("intro");
   const soundButton = document.getElementById("soundButton");
   const crowdAudio = document.getElementById("crowdAudio");
 
   if(window.speechSynthesis) {
-
     speechSynthesis.cancel();
 
-    const speech = new SpeechSynthesisUtterance(
-      "Zero. Four. Three. Media!"
-    );
-
+    const speech = new SpeechSynthesisUtterance("Zero forty-three Media!");
     speech.lang = "en-US";
     speech.rate = 0.85;
     speech.pitch = 0.85;
     speech.volume = 1;
-
-   speech.onend = function() {
-  // The 3-second opening timer controls when the intro closes.
-};
-
     speechSynthesis.speak(speech);
   }
 
   crowdAudio.currentTime = 0;
-
   crowdAudio.play().catch(function() {
     console.log("Crowd audio needs user permission.");
   });
 
   soundButton.textContent = "ZERO43 MEDIA!";
 }
-/* INTRO AUTOMATION */
 
-window.addEventListener("load",function() {
-
+/* INTRO AND INITIAL LOAD */
+window.addEventListener("load",async function() {
   applyLogo();
   renderVideos();
 
-  const intro = document.getElementById("intro");
+  if(!recoveryMode) {
+    startVoice();
 
-  // Start the voice and crowd sound
-  startVoice();
+    setTimeout(function() {
+      document.getElementById("intro").classList.add("hide");
 
-  // Close the opening after exactly 3 seconds
-  setTimeout(function() {
+      const crowdAudio = document.getElementById("crowdAudio");
+      crowdAudio.pause();
+      crowdAudio.currentTime = 0;
 
-    intro.classList.add("hide");
+      if(window.speechSynthesis) speechSynthesis.cancel();
+    },3000);
+  } else {
+    document.getElementById("intro").classList.add("hide");
+    showPasswordReset();
+  }
 
-    const crowdAudio = document.getElementById("crowdAudio");
+  if(!recoveryMode) {
+    await restoreAdminSession();
+  }
+});
 
-    crowdAudio.pause();
-    crowdAudio.currentTime = 0;
+/* SUPABASE AUTH EVENTS */
+supabaseClient.auth.onAuthStateChange(function(event,session) {
+  if(event === "PASSWORD_RECOVERY") {
+    recoveryMode = true;
+    showPasswordReset();
+  }
+});
 
-    if(window.speechSynthesis) {
-      speechSynthesis.cancel();
-    }
+/* RESTORE AN EXISTING ADMIN SESSION */
+async function restoreAdminSession() {
+  const {data,error} = await supabaseClient.auth.getSession();
 
-  },3000);
+  if(error || !data.session) return;
 
-});/* VIDEO EMBEDDING */
+  const user = data.session.user;
+  const {data:adminRecord,error:adminError} = await supabaseClient
+    .from("zero43_admins")
+    .select("user_id")
+    .eq("user_id",user.id)
+    .maybeSingle();
 
+  if(!adminError && adminRecord) {
+    isAdmin = true;
+    showAdminPanel();
+  }
+}
+
+/* VIDEO EMBEDDING */
 function getEmbed(link,platform) {
-
   try {
-
     const url = new URL(link);
 
-    if(url.protocol !== "https:" && url.protocol !== "http:") {
-      return "";
-    }
+    if(url.protocol !== "https:" && url.protocol !== "http:") return "";
 
     if(platform === "youtube") {
-
       let id = "";
 
       if(url.hostname.includes("youtu.be")) {
@@ -986,30 +611,22 @@ function getEmbed(link,platform) {
       if(!id) return "";
 
       return "https://www.youtube.com/embed/" +
-        encodeURIComponent(id) +
-        "?autoplay=1&rel=0";
-
+        encodeURIComponent(id) + "?autoplay=1&rel=0";
     }
 
     if(platform === "facebook") {
-
       return "https://www.facebook.com/plugins/video.php?href=" +
-        encodeURIComponent(link) +
-        "&show_text=false&width=1280";
-
+        encodeURIComponent(link) + "&show_text=false&width=1280";
     }
 
     return link;
-
   } catch(e) {
     return "";
   }
 }
 
-/* CONTENT PUBLISHING */
-
+/* CONTENT PUBLISHING - CURRENTLY SAVED ON THIS DEVICE */
 function publishVideo() {
-
   if(!isAdmin) return;
 
   const title = document.getElementById("videoTitle").value.trim();
@@ -1051,27 +668,19 @@ function publishVideo() {
 
   renderVideos();
   renderAdmin();
-
-  alert("Content published!");
-
+  alert("Content published on this device.");
 }
 
-/* SAVE CONTENT */
-
 function saveVideos() {
-
   try {
     localStorage.setItem("z43videos",JSON.stringify(videos));
   } catch(e) {
     alert("Unable to save. Your browser storage may be full.");
   }
-
 }
 
 /* VIDEO CARDS */
-
 function makeCard(video) {
-
   const card = document.createElement("div");
   card.className = "video-card";
 
@@ -1079,17 +688,11 @@ function makeCard(video) {
   thumb.className = "video-thumb";
 
   if(video.image) {
-
     const img = document.createElement("img");
     img.src = video.image;
     img.alt = video.title;
-
-    img.onerror = function() {
-      this.style.display = "none";
-    };
-
+    img.onerror = function() {this.style.display = "none";};
     thumb.appendChild(img);
-
   }
 
   const play = document.createElement("div");
@@ -1098,12 +701,10 @@ function makeCard(video) {
   thumb.appendChild(play);
 
   if(video.category === "LIVE") {
-
     const badge = document.createElement("div");
     badge.className = "live-label";
     badge.textContent = "● LIVE";
     thumb.appendChild(badge);
-
   }
 
   const info = document.createElement("div");
@@ -1122,17 +723,12 @@ function makeCard(video) {
   info.append(tag,heading,desc);
   card.append(thumb,info);
 
-  card.onclick = function() {
-    openPlayer(video);
-  };
-
+  card.onclick = function() {openPlayer(video);};
   return card;
 }
 
 /* RENDER HOME */
-
 function renderVideos() {
-
   const grid = document.getElementById("videoGrid");
   const featured = document.getElementById("featuredGrid");
 
@@ -1140,38 +736,24 @@ function renderVideos() {
   featured.innerHTML = "";
 
   videos.forEach(video => {
-
     grid.appendChild(makeCard(video));
 
-    if(video.category === "FEATURED" ||
-       video.category === "LIVE") {
-
+    if(video.category === "FEATURED" || video.category === "LIVE") {
       featured.appendChild(makeCard(video));
-
     }
-
   });
 
   if(videos.length === 0) {
-
-    grid.innerHTML =
-      '<p class="empty-message">Boxing content will appear here once published by Zero43 Media.</p>';
-
+    grid.innerHTML = '<p class="empty-message">Boxing content will appear here once published by Zero43 Media.</p>';
   }
 
   if(featured.children.length === 0) {
-
-    featured.innerHTML =
-      '<p class="empty-message">Featured fights coming soon.</p>';
-
+    featured.innerHTML = '<p class="empty-message">Featured fights coming soon.</p>';
   }
-
 }
 
 /* CATEGORY PAGES */
-
 function showPage(page,button) {
-
   activePage = page;
 
   document.querySelectorAll("#mainNavigation button").forEach(btn => {
@@ -1181,42 +763,26 @@ function showPage(page,button) {
   if(button) {
     button.classList.add("active");
   } else {
-
     document.querySelectorAll("#mainNavigation button").forEach(btn => {
-
       const label = btn.querySelector(".nav-label");
-
-      if(label && label.textContent === page) {
-        btn.classList.add("active");
-      }
-
+      if(label && label.textContent === page) btn.classList.add("active");
     });
-
   }
 
-  document.getElementById("hero").style.display =
-    page === "HOME" ? "flex" : "none";
-
+  document.getElementById("hero").style.display = page === "HOME" ? "flex" : "none";
   document.getElementById("player").style.display = "none";
-  document.getElementById("admin").style.display = "none";
-  document.getElementById("login").style.display = "none";
+  hideAllAuthPanels();
+
   document.getElementById("content").style.display = "block";
-
-  document.getElementById("homeSections").style.display =
-    page === "HOME" ? "block" : "none";
-
-  document.getElementById("categorySection").style.display =
-    page === "HOME" ? "none" : "block";
+  document.getElementById("homeSections").style.display = page === "HOME" ? "block" : "none";
+  document.getElementById("categorySection").style.display = page === "HOME" ? "none" : "block";
 
   if(page === "HOME") {
-
     renderVideos();
     return;
-
   }
 
   const categoryGrid = document.getElementById("categoryGrid");
-
   categoryGrid.innerHTML = "";
 
   document.getElementById("categoryTitle").textContent =
@@ -1229,34 +795,23 @@ function showPage(page,button) {
   const filtered = videos.filter(v => v.category === page);
 
   if(filtered.length === 0) {
-
     const empty = document.createElement("p");
     empty.className = "empty-message";
     empty.textContent = "New boxing content coming soon.";
-
     categoryGrid.appendChild(empty);
-
   } else {
-
-    filtered.forEach(v => {
-      categoryGrid.appendChild(makeCard(v));
-    });
-
+    filtered.forEach(v => categoryGrid.appendChild(makeCard(v)));
   }
-
 }
 
 /* VIDEO PLAYER */
-
 function openPlayer(video) {
-
   const frame = document.getElementById("playerFrame");
   const player = document.getElementById("player");
 
   frame.innerHTML = "";
 
   const iframe = document.createElement("iframe");
-
   iframe.src = video.embed;
   iframe.title = video.title;
   iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
@@ -1264,137 +819,209 @@ function openPlayer(video) {
   iframe.referrerPolicy = "strict-origin-when-cross-origin";
 
   frame.appendChild(iframe);
-
   document.getElementById("playerTitle").textContent = video.title;
-
-  document.getElementById("playerDescription").textContent =
-    video.description || "";
+  document.getElementById("playerDescription").textContent = video.description || "";
 
   player.style.display = "block";
-
   player.scrollIntoView({behavior:"smooth",block:"start"});
-
 }
 
 function closePlayer() {
-
   document.getElementById("playerFrame").innerHTML = "";
-
   document.getElementById("player").style.display = "none";
-
 }
 
-/* ADMIN LOGIN */
-
+/* OPEN ADMIN LOGIN */
 function openLogin() {
-
   document.getElementById("hero").style.display = "none";
   document.getElementById("content").style.display = "none";
-  document.getElementById("admin").style.display = "none";
-  document.getElementById("login").style.display = "block";
+  document.getElementById("player").style.display = "none";
+  hideAllAuthPanels();
 
+  document.getElementById("login").style.display = "block";
   document.getElementById("loginMessage").textContent = "";
   document.getElementById("adminPassword").value = "";
-
 }
 
 function closeLogin() {
-
   document.getElementById("login").style.display = "none";
-
   showPage("HOME");
-
 }
 
-function login() {
+/* SECURE SUPABASE ADMIN LOGIN */
+async function login() {
+  const email = document.getElementById("adminEmail").value.trim();
+  const password = document.getElementById("adminPassword").value;
+  const message = document.getElementById("loginMessage");
 
-  // DEMO PASSWORD ONLY.
-  // Replace with secure Supabase authentication
-  // before publishing the app online.
+  message.style.color = "#ff7777";
+  message.textContent = "";
 
-  if(document.getElementById("adminPassword").value === "change-me") {
-
-    isAdmin = true;
-
-    document.getElementById("login").style.display = "none";
-    document.getElementById("hero").style.display = "none";
-    document.getElementById("content").style.display = "none";
-    document.getElementById("admin").style.display = "block";
-
-    renderAdmin();
-
-  } else {
-
-    document.getElementById("loginMessage").textContent =
-      "Incorrect password.";
-
+  if(!email || !password) {
+    message.textContent = "Please enter your email address and password.";
+    return;
   }
 
+  message.style.color = "#d6ad55";
+  message.textContent = "Signing in...";
+
+  const {data,error} = await supabaseClient.auth.signInWithPassword({
+    email:email,
+    password:password
+  });
+
+  if(error) {
+    message.style.color = "#ff7777";
+    message.textContent = "Login failed: " + error.message;
+    return;
+  }
+
+  const user = data.user;
+
+  const {data:adminRecord,error:adminError} = await supabaseClient
+    .from("zero43_admins")
+    .select("user_id")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  if(adminError || !adminRecord) {
+    await supabaseClient.auth.signOut();
+    message.style.color = "#ff7777";
+    message.textContent = "This account is not authorised as a ZERO43 administrator.";
+    return;
+  }
+
+  isAdmin = true;
+  showAdminPanel();
 }
 
-function logout() {
+/* REQUEST A PASSWORD RESET EMAIL */
+async function sendPasswordReset() {
+  const email = document.getElementById("adminEmail").value.trim();
+  const message = document.getElementById("loginMessage");
 
+  message.style.color = "#ff7777";
+
+  if(!email) {
+    message.textContent = "Enter your administrator email address first.";
+    return;
+  }
+
+  message.style.color = "#d6ad55";
+  message.textContent = "Sending password-reset email...";
+
+  const redirectTo = window.location.origin + window.location.pathname;
+
+  const {error} = await supabaseClient.auth.resetPasswordForEmail(email,{
+    redirectTo:redirectTo
+  });
+
+  if(error) {
+    message.style.color = "#ff7777";
+    message.textContent = "Could not send email: " + error.message;
+    return;
+  }
+
+  message.style.color = "#d6ad55";
+  message.textContent = "Password-reset email sent. Check your inbox.";
+}
+
+/* SAVE NEW PASSWORD */
+async function saveNewPassword() {
+  const password = document.getElementById("newPassword").value;
+  const confirm = document.getElementById("confirmPassword").value;
+  const message = document.getElementById("resetMessage");
+
+  message.style.color = "#ff7777";
+  message.textContent = "";
+
+  if(password.length < 8) {
+    message.textContent = "Your password must contain at least 8 characters.";
+    return;
+  }
+
+  if(password !== confirm) {
+    message.textContent = "The two passwords do not match.";
+    return;
+  }
+
+  message.style.color = "#d6ad55";
+  message.textContent = "Updating your password...";
+
+  const {data,error} = await supabaseClient.auth.updateUser({
+    password:password
+  });
+
+  if(error) {
+    message.style.color = "#ff7777";
+    message.textContent = "Password update failed: " + error.message;
+    return;
+  }
+
+  message.style.color = "#d6ad55";
+  message.textContent = "Your password has been updated successfully. Please sign in.";
+
+  document.getElementById("newPassword").value = "";
+  document.getElementById("confirmPassword").value = "";
+
+  await supabaseClient.auth.signOut();
+
+  recoveryMode = false;
+
+  if(window.history && window.history.replaceState) {
+    window.history.replaceState({},document.title,window.location.pathname);
+  }
+
+  setTimeout(function() {
+    showPage("HOME");
+    openLogin();
+    document.getElementById("loginMessage").style.color = "#d6ad55";
+    document.getElementById("loginMessage").textContent = "Password updated. You can now sign in.";
+  },1800);
+}
+
+/* LOG OUT */
+async function logout() {
   isAdmin = false;
-
+  await supabaseClient.auth.signOut();
   document.getElementById("admin").style.display = "none";
-
   showPage("HOME");
-
 }
 
 /* ADMIN CONTENT MANAGEMENT */
-
 function renderAdmin() {
-
   const list = document.getElementById("adminList");
-
   list.innerHTML = "";
 
   videos.forEach(video => {
-
     const item = document.createElement("div");
-
     item.style.padding = "12px";
     item.style.borderBottom = "1px solid #444";
 
     const name = document.createElement("strong");
-
     name.textContent = video.title + " – " + video.category;
 
     const remove = document.createElement("button");
-
     remove.className = "admin-btn";
     remove.textContent = "DELETE";
 
     remove.onclick = function() {
-
       if(confirm("Delete this content?")) {
-
         videos = videos.filter(v => v.id !== video.id);
-
         saveVideos();
         renderVideos();
         renderAdmin();
-
       }
-
     };
 
     item.append(name,remove);
-
     list.appendChild(item);
-
   });
 
   if(videos.length === 0) {
-
-    list.innerHTML =
-      '<p class="empty-message">No content published yet.</p>';
-
+    list.innerHTML = '<p class="empty-message">No content published yet.</p>';
   }
-
 }
-
 </script>
 
 </body>
