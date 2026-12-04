@@ -353,6 +353,25 @@ main {padding:30px 5% 80px}
   <!-- ADMIN PANEL -->
   <div id="admin">
     <h2>ZERO43 CONTENT MANAGER</h2>
+    <hr style="border-color:#444;margin:25px 0">
+
+<h3 style="color:var(--gold);margin-bottom:16px">
+  ZERO43 VISITOR ANALYTICS
+</h3>
+
+<p class="admin-note">
+  See how many people are visiting ZERO43 BOXING.
+</p>
+
+<div id="zero43Analytics">
+  <p class="empty-message">Loading visitor statistics...</p>
+</div>
+
+<button class="admin-btn" onclick="renderAnalytics()">
+  REFRESH ANALYTICS
+</button>
+
+<hr style="border-color:#444;margin:25px 0">
 
     <div class="field">
       <label>UPLOAD YOUR ZERO43 LOGO</label>
@@ -451,6 +470,41 @@ const supabaseClient = window.supabase.createClient(
     }
   }
 );
+  /* ZERO43 VISITOR ANALYTICS */
+
+let lastTrackedPage = "";
+
+function getZero43VisitorId() {
+  let visitorId = localStorage.getItem("zero43_visitor_id");
+
+  if(!visitorId) {
+    visitorId = window.crypto && crypto.randomUUID
+      ? crypto.randomUUID()
+      : "z43-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+
+    localStorage.setItem("zero43_visitor_id",visitorId);
+  }
+
+  return visitorId;
+}
+
+async function recordZero43Visit(page) {
+  if(isPrivateAdminRoute()) return;
+  if(lastTrackedPage === page) return;
+
+  lastTrackedPage = page;
+
+  const {error} = await supabaseClient
+    .from("zero43_visits")
+    .insert({
+      visitor_id: getZero43VisitorId(),
+      page: page
+    });
+
+  if(error) {
+    console.error("ZERO43 visit tracking error:",error.message);
+  }
+}
 
 /* PRIVATE ADMIN ROUTE */
 function isPrivateAdminRoute() {
@@ -629,7 +683,8 @@ function showAdminPanel() {
 
   document.getElementById("admin").style.display = "block";
 
-  renderAdmin();
+    renderAdmin();
+  renderAnalytics();
 }
 
 /* LOGO DISPLAY */
@@ -724,6 +779,7 @@ function startVoice() {
 window.addEventListener("load",async function() {
   loadSharedLogo();
   await fetchPublicContent();
+  recordZero43Visit("HOME");
 
   if(!recoveryMode) {
     startVoice();
@@ -1076,7 +1132,7 @@ function renderVideos() {
 /* CATEGORY PAGES */
 function showPage(page,button) {
   activePage = page;
-
+  recordZero43Visit(page);
   document.querySelectorAll("#mainNavigation button").forEach(btn => {
     btn.classList.remove("active");
   });
@@ -1367,6 +1423,95 @@ async function logout() {
 }
 
 /* ADMIN CONTENT MANAGEMENT */
+ /* ZERO43 VISITOR ANALYTICS DASHBOARD */
+
+async function renderAnalytics() {
+  const panel = document.getElementById("zero43Analytics");
+
+  if(!panel || !isAdmin || !isPrivateAdminRoute()) return;
+
+  panel.innerHTML = '<p class="empty-message">Loading visitor statistics...</p>';
+
+  try {
+    let visits = [];
+    let start = 0;
+    const batchSize = 1000;
+
+    while(true) {
+      const {data,error} = await supabaseClient
+        .from("zero43_visits")
+        .select("visitor_id,visited_at")
+        .order("visited_at",{ascending:false})
+        .range(start,start + batchSize - 1);
+
+      if(error) throw error;
+
+      visits = visits.concat(data || []);
+
+      if(!data || data.length < batchSize) break;
+
+      start += batchSize;
+    }
+
+    const now = new Date();
+    const today = new Date(now.getFullYear(),now.getMonth(),now.getDate());
+
+    const sevenDaysAgo = new Date(now);
+    sevenDaysAgo.setDate(now.getDate() - 7);
+
+    const thirtyDaysAgo = new Date(now);
+    thirtyDaysAgo.setDate(now.getDate() - 30);
+
+    const todayVisits = visits.filter(v =>
+      new Date(v.visited_at) >= today
+    ).length;
+
+    const last7Days = visits.filter(v =>
+      new Date(v.visited_at) >= sevenDaysAgo
+    ).length;
+
+    const last30Days = visits.filter(v =>
+      new Date(v.visited_at) >= thirtyDaysAgo
+    ).length;
+
+    const uniqueVisitors = new Set(
+      visits.map(v => v.visitor_id)
+    ).size;
+
+    const stats = [
+      ["TOTAL VISITS",visits.length],
+      ["ESTIMATED UNIQUE VISITORS",uniqueVisitors],
+      ["VISITS TODAY",todayVisits],
+      ["LAST 7 DAYS",last7Days],
+      ["LAST 30 DAYS",last30Days]
+    ];
+
+    panel.innerHTML = "";
+
+    stats.forEach(stat => {
+      const card = document.createElement("div");
+      card.style.cssText =
+        "background:#171717;border:1px solid #444;border-left:4px solid var(--gold);padding:16px;margin:10px 0;border-radius:6px;";
+
+      const heading = document.createElement("p");
+      heading.style.cssText = "color:#bbb;font-size:12px;margin:0 0 8px;";
+      heading.textContent = stat[0];
+
+      const number = document.createElement("strong");
+      number.style.cssText = "color:var(--gold);font-size:28px;";
+      number.textContent = stat[1].toLocaleString();
+
+      card.append(heading,number);
+      panel.appendChild(card);
+    });
+
+  } catch(error) {
+    console.error("ZERO43 analytics error:",error);
+
+    panel.innerHTML =
+      '<p class="empty-message">Could not load analytics. Please try again.</p>';
+  }
+} 
 async function renderAdmin() {
   const list = document.getElementById("adminList");
   list.innerHTML = '<p class="empty-message">Loading shared content...</p>';
