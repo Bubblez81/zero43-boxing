@@ -1189,6 +1189,71 @@ function renderVideos() {
 
 /* CATEGORY PAGES - RESTORED */
 function showPage(page,button) {
+  const allowedPages = ["HOME","LIVE","VIDEOS","TRAINING","LIFESTYLE","NEWS"];
+  page = String(page || "HOME").toUpperCase();
+  if(!allowedPages.includes(page)) page = "HOME";
+
+  activePage = page;
+
+  hideAllAuthPanels();
+  closePlayer();
+
+  document.getElementById("hero").style.display = page === "HOME" ? "flex" : "none";
+  document.getElementById("content").style.display = "block";
+  document.getElementById("viewerAccountBar").style.display = "flex";
+
+  const homeSections = document.getElementById("homeSections");
+  const categorySection = document.getElementById("categorySection");
+  const categoryTitle = document.getElementById("categoryTitle");
+  const categoryGrid = document.getElementById("categoryGrid");
+
+  if(page === "HOME") {
+    homeSections.style.display = "block";
+    categorySection.style.display = "none";
+  } else {
+    homeSections.style.display = "none";
+    categorySection.style.display = "block";
+
+    const titles = {
+      LIVE:"LIVE BOXING",
+      VIDEOS:"BOXING VIDEOS",
+      TRAINING:"BOXING TRAINING",
+      LIFESTYLE:"BOXING LIFESTYLE",
+      NEWS:"BOXING NEWS"
+    };
+
+    categoryTitle.textContent = titles[page] || page;
+    categoryGrid.innerHTML = "";
+
+    const matchingVideos = videos.filter(video => {
+      if(page === "VIDEOS") {
+        return video.category === "VIDEOS" || video.category === "FEATURED";
+      }
+      return video.category === page;
+    });
+
+    if(matchingVideos.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "empty-message";
+      empty.textContent = "No " + page.toLowerCase() + " content available yet.";
+      categoryGrid.appendChild(empty);
+    } else {
+      matchingVideos.forEach(video => categoryGrid.appendChild(makeCard(video)));
+    }
+  }
+
+  document.querySelectorAll("#mainNavigation button").forEach(navButton => {
+    navButton.classList.remove("active");
+    const label = navButton.querySelector(".nav-label");
+    if(label && label.textContent.trim() === page) {
+      navButton.classList.add("active");
+    }
+  });
+
+  if(button) button.classList.add("active");
+
+  recordZero43Visit(page);
+}page,button) {
   const allowedPages = [
     "HOME",
     "LIVE",
