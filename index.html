@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -320,7 +321,6 @@ main {padding:30px 5% 80px}
 </section>
 
 <main>
-  <!-- VIEWER ACCOUNT BAR -->
   <div id="viewerAccountBar">
     <div id="viewerAccountText">You can watch ZERO43 BOXING without an account.</div>
     <div id="viewerAccountActions">
@@ -329,14 +329,12 @@ main {padding:30px 5% 80px}
     </div>
   </div>
 
-  <!-- VIDEO PLAYER -->
   <div id="player">
     <button class="close-player" onclick="closePlayer()">✕ CLOSE VIDEO</button>
     <div id="playerFrame"></div>
     <h2 id="playerTitle"></h2>
     <p id="playerDescription"></p>
 
-    <!-- COMMENTS -->
     <div id="commentsSection">
       <h3>VIEWER COMMENTS</h3>
       <div id="commentsList"><p class="empty-message">Comments will appear here.</p></div>
@@ -367,7 +365,6 @@ main {padding:30px 5% 80px}
     </div>
   </div>
 
-  <!-- VIEWER SIGN IN / REGISTRATION -->
   <div id="viewerAuth">
     <h2 id="viewerAuthTitle">VIEWER ACCOUNT</h2>
     <p id="viewerAuthIntro">Create an account to comment on ZERO43 BOXING videos.</p>
@@ -387,7 +384,6 @@ main {padding:30px 5% 80px}
     <p id="viewerAuthMessage" role="status"></p>
   </div>
 
-  <!-- ADMIN LOGIN: PRIVATE ROUTE ONLY -->
   <div id="login" class="auth-panel">
     <h2>ADMIN LOGIN</h2>
     <p class="private-login-label">PRIVATE ADMINISTRATOR ACCESS</p>
@@ -400,7 +396,6 @@ main {padding:30px 5% 80px}
     <p id="loginMessage" class="auth-message" role="status"></p>
   </div>
 
-  <!-- PASSWORD RESET -->
   <div id="passwordReset" class="auth-panel">
     <h2>RESET YOUR PASSWORD</h2>
     <p>Choose a new password for your ZERO43 administrator account.</p>
@@ -411,7 +406,6 @@ main {padding:30px 5% 80px}
     <p class="auth-help">Use at least 8 characters. Keep your password private.</p>
   </div>
 
-  <!-- ADMIN PANEL -->
   <div id="admin">
     <h2>ZERO43 CONTENT MANAGER</h2>
     <hr style="border-color:#444;margin:25px 0">
@@ -479,7 +473,6 @@ main {padding:30px 5% 80px}
     <h3 style="color:var(--gold)">PUBLISHED CONTENT</h3>
     <div id="adminList"></div>
 
-    <!-- ADMIN COMMENT MODERATION -->
     <hr style="border-color:#444;margin:30px 0">
     <h3 style="color:var(--gold);margin-bottom:10px">ZERO43 COMMENT MODERATION</h3>
     <p class="admin-note">Review viewer comments. Only approved comments are displayed publicly.</p>
@@ -608,6 +601,46 @@ function detectPlatform(link,selectedPlatform) {
   }
 }
 
+/* VIDEO EMBEDDING */
+function getEmbed(link,platform) {
+  try {
+    const url = new URL(link);
+    if(url.protocol !== "https:" && url.protocol !== "http:") return "";
+
+    if(platform === "youtube") {
+      let id = "";
+      if(url.hostname.includes("youtu.be")) {
+        id = url.pathname.split("/").filter(Boolean)[0] || "";
+      } else if(url.pathname.includes("/shorts/")) {
+        id = url.pathname.split("/shorts/")[1].split("/")[0];
+      } else if(url.pathname.includes("/live/")) {
+        id = url.pathname.split("/live/")[1].split("/")[0];
+      } else {
+        id = url.searchParams.get("v") || "";
+      }
+      if(!id) return "";
+      return "https://www.youtube.com/embed/" + encodeURIComponent(id) + "?autoplay=1&rel=0";
+    }
+
+    if(platform === "facebook") {
+      return "https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent(link) + "&show_text=false&width=1280";
+    }
+
+    if(platform === "tiktok") {
+      const match = url.pathname.match(/\/video\/(\d+)/);
+      if(match && match[1]) {
+        return "https://www.tiktok.com/player/v1/" + encodeURIComponent(match[1]) + "?music_info=1&description=1";
+      }
+      return "";
+    }
+
+    if(platform === "direct") return link;
+    return link;
+  } catch(e) {
+    return "";
+  }
+}
+
 /* DATABASE CONTENT MAPPING */
 function mapDatabaseVideo(row) {
   const metadata = row.metadata || {};
@@ -723,6 +756,7 @@ function renderViewerAccount() {
     actions.innerHTML =
       '<button class="viewer-btn" onclick="showViewerAuth(\'signup\')">CREATE ACCOUNT</button>' +
       '<button class="viewer-secondary" onclick="showViewerAuth(\'signin\')">SIGN IN</button>';
+    updateCommentComposer();
     return;
   }
 
@@ -732,6 +766,8 @@ function renderViewerAccount() {
   text.textContent = "SIGNED IN AS " + displayName;
   actions.innerHTML =
     '<button class="viewer-secondary" onclick="viewerLogout()">SIGN OUT</button>';
+
+  updateCommentComposer();
 }
 
 /* VIEWER AUTH SCREEN */
@@ -892,7 +928,6 @@ async function restoreAdminSession() {
     currentViewer = null;
     if(isPrivateAdminRoute()) showAdminPanel();
   } else {
-    /* IMPORTANT: normal viewers remain signed in */
     isAdmin = false;
     currentAdminId = null;
     currentViewer = user;
@@ -902,7 +937,6 @@ async function restoreAdminSession() {
 }
 
 /* SUPABASE AUTH EVENTS */
-
 supabaseClient.auth.onAuthStateChange(function(event,session) {
 
   if(event === "PASSWORD_RECOVERY") {
@@ -976,46 +1010,6 @@ window.addEventListener("load",async function() {
     showPasswordReset();
   }
 });
-
-/* VIDEO EMBEDDING */
-function getEmbed(link,platform) {
-  try {
-    const url = new URL(link);
-    if(url.protocol !== "https:" && url.protocol !== "http:") return "";
-
-    if(platform === "youtube") {
-      let id = "";
-      if(url.hostname.includes("youtu.be")) {
-        id = url.pathname.split("/").filter(Boolean)[0] || "";
-      } else if(url.pathname.includes("/shorts/")) {
-        id = url.pathname.split("/shorts/")[1].split("/")[0];
-      } else if(url.pathname.includes("/live/")) {
-        id = url.pathname.split("/live/")[1].split("/")[0];
-      } else {
-        id = url.searchParams.get("v") || "";
-      }
-      if(!id) return "";
-      return "https://www.youtube.com/embed/" + encodeURIComponent(id) + "?autoplay=1&rel=0";
-    }
-
-    if(platform === "facebook") {
-      return "https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent(link) + "&show_text=false&width=1280";
-    }
-
-    if(platform === "tiktok") {
-      const match = url.pathname.match(/\/video\/(\d+)/);
-      if(match && match[1]) {
-        return "https://www.tiktok.com/player/v1/" + encodeURIComponent(match[1]) + "?music_info=1&description=1";
-      }
-      return "";
-    }
-
-    if(platform === "direct") return link;
-    return link;
-  } catch(e) {
-    return "";
-  }
-}
 
 /* UPLOAD VIDEO FILE */
 async function uploadVideoFile(file) {
@@ -1193,58 +1187,94 @@ function renderVideos() {
   }
 }
 
-/* CATEGORY PAGES */
+/* CATEGORY PAGES - RESTORED */
 function showPage(page,button) {
-  activePage = page;
-  recordZero43Visit(page);
+  const allowedPages = [
+    "HOME",
+    "LIVE",
+    "VIDEOS",
+    "TRAINING",
+    "LIFESTYLE",
+    "NEWS"
+  ];
 
-  document.querySelectorAll("#mainNavigation button").forEach(btn => btn.classList.remove("active"));
-  if(button) {
-    button.classList.add("active");
-  } else {
-    document.querySelectorAll("#mainNavigation button").forEach(btn => {
-      const label = btn.querySelector(".nav-label");
-      if(label && label.textContent === page) btn.classList.add("active");
-    });
+  page = String(page || "HOME").toUpperCase();
+
+  if(!allowedPages.includes(page)) {
+    page = "HOME";
   }
 
-  document.getElementById("hero").style.display = page === "HOME" ? "flex" : "none";
-  document.getElementById("player").style.display = "none";
-  document.getElementById("viewerAccountBar").style.display = "flex";
+  activePage = page;
+
   hideAllAuthPanels();
+  closePlayer();
+
+  document.getElementById("hero").style.display =
+    page === "HOME" ? "flex" : "none";
 
   document.getElementById("content").style.display = "block";
-  document.getElementById("homeSections").style.display = page === "HOME" ? "block" : "none";
-  document.getElementById("categorySection").style.display = page === "HOME" ? "none" : "block";
+  document.getElementById("viewerAccountBar").style.display = "flex";
+
+  const homeSections = document.getElementById("homeSections");
+  const categorySection = document.getElementById("categorySection");
+  const categoryTitle = document.getElementById("categoryTitle");
+  const categoryGrid = document.getElementById("categoryGrid");
 
   if(page === "HOME") {
-    renderVideos();
-    return;
+    homeSections.style.display = "block";
+    categorySection.style.display = "none";
+  } else {
+    homeSections.style.display = "none";
+    categorySection.style.display = "block";
+
+    const titles = {
+      LIVE:"LIVE BOXING",
+      VIDEOS:"BOXING VIDEOS",
+      TRAINING:"BOXING TRAINING",
+      LIFESTYLE:"BOXING LIFESTYLE",
+      NEWS:"BOXING NEWS"
+    };
+
+    categoryTitle.textContent = titles[page] || page;
+    categoryGrid.innerHTML = "";
+
+    const matchingVideos = videos.filter(function(video) {
+      if(page === "VIDEOS") {
+        return video.category === "VIDEOS" ||
+               video.category === "FEATURED";
+      }
+
+      return video.category === page;
+    });
+
+    if(matchingVideos.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "empty-message";
+      empty.textContent = "No " + page.toLowerCase() + " content available yet.";
+      categoryGrid.appendChild(empty);
+    } else {
+      matchingVideos.forEach(function(video) {
+        categoryGrid.appendChild(makeCard(video));
+      });
+    }
   }
 
-  const categoryGrid = document.getElementById("categoryGrid");
-  categoryGrid.innerHTML = "";
+  document.querySelectorAll("#mainNavigation button").forEach(function(navButton) {
+    navButton.classList.remove("active");
 
-  document.getElementById("categoryTitle").textContent =
-    page === "LIVE" ? "LIVE FIGHTS ON ZERO43" :
-    page === "VIDEOS" ? "BOXING VIDEOS ON ZERO43" :
-    page === "TRAINING" ? "BOXING TRAINING ON ZERO43" :
-    page === "LIFESTYLE" ? "BOXING LIFESTYLE ON ZERO43" :
-    "BOXING NEWS ON ZERO43";
+    const label = navButton.querySelector(".nav-label");
 
-  const filtered = videos.filter(v => {
-    if(page === "VIDEOS") return v.category === "VIDEOS" || v.category === "FEATURED";
-    return v.category === page;
+    if(label && label.textContent.trim() === page) {
+      navButton.classList.add("active");
+    }
   });
 
-  if(filtered.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "empty-message";
-    empty.textContent = "New boxing content coming soon.";
-    categoryGrid.appendChild(empty);
-  } else {
-    filtered.forEach(v => categoryGrid.appendChild(makeCard(v)));
+  if(button) {
+    button.classList.add("active");
   }
+
+  renderViewerAccount();
+  recordZero43Visit(page);
 }
 
 /* VIDEO PLAYER */
@@ -1420,10 +1450,12 @@ async function submitComment() {
 
 /* ADMIN COMMENT MODERATION */
 async function renderCommentModeration() {
-  const list = document.getElementById("commentModerationList");
-  if(!list || !isAdmin || !isPrivateAdminRoute()) return;
+  if(!isAdmin || !isPrivateAdminRoute()) return;
 
-  list.innerHTML = '<p class="empty-message">Loading comments...</p>';
+  const list = document.getElementById("commentModerationList");
+  if(!list) return;
+
+  list.innerHTML = '<p class="empty-message">Loading viewer comments...</p>';
 
   const {data,error} = await supabaseClient
     .from("zero43_comments")
@@ -1431,14 +1463,17 @@ async function renderCommentModeration() {
     .order("created_at",{ascending:false});
 
   if(error) {
-    list.innerHTML = '<p class="empty-message">Could not load comments: ' + safeText(error.message) + '</p>';
+    console.error("Comment moderation error:",error);
+    list.innerHTML =
+      '<p class="empty-message">Could not load comments: ' +
+      safeText(error.message) + '</p>';
     return;
   }
 
   list.innerHTML = "";
 
   if(!data || data.length === 0) {
-    list.innerHTML = '<p class="empty-message">There are no comments yet.</p>';
+    list.innerHTML = '<p class="empty-message">No viewer comments yet.</p>';
     return;
   }
 
@@ -1446,34 +1481,63 @@ async function renderCommentModeration() {
     const item = document.createElement("div");
     item.className = "comment-admin-item";
 
-    const statusLine = document.createElement("div");
-    statusLine.className = "comment-status";
-    statusLine.textContent = String(comment.status || "unknown").toUpperCase();
-
     const name = document.createElement("strong");
     name.style.color = "var(--gold)";
     name.textContent = comment.display_name || "Viewer";
+
+    const status = document.createElement("span");
+    status.className = "comment-status";
+    status.textContent = "  [" + String(comment.status || "unknown").toUpperCase() + "]";
 
     const body = document.createElement("p");
     body.textContent = comment.body || "";
 
     const date = document.createElement("small");
     date.style.color = "#888";
-    date.textContent = comment.created_at ? new Date(comment.created_at).toLocaleString() : "";
+    date.textContent = comment.created_at
+      ? new Date(comment.created_at).toLocaleString()
+      : "";
 
     const video = videos.find(v => v.id === comment.content_id);
     const videoTitle = document.createElement("p");
     videoTitle.style.color = "#aaa";
-    videoTitle.textContent = "Video: " + (video ? video.title : "Content ID " + comment.content_id);
+    videoTitle.textContent = "Video: " +
+      (video ? video.title : "Content ID " + comment.content_id);
 
-    item.append(statusLine,name,body,date,videoTitle);
+    const actions = document.createElement("div");
+    actions.style.marginTop = "12px";
 
     if(comment.status !== "approved") {
       const approve = document.createElement("button");
       approve.className = "admin-btn";
       approve.textContent = "APPROVE";
-      approve.onclick = function(){moderateComment(comment.id,"approved",approve);};
-      item.appendChild(approve);
+
+      approve.onclick = async function() {
+        if(!isAdmin || !isPrivateAdminRoute()) return;
+
+        approve.disabled = true;
+        approve.textContent = "APPROVING...";
+
+        const {error} = await supabaseClient
+          .from("zero43_comments")
+          .update({status:"approved"})
+          .eq("id",comment.id);
+
+        if(error) {
+          alert("Could not approve comment: " + error.message);
+          approve.disabled = false;
+          approve.textContent = "APPROVE";
+          return;
+        }
+
+        await renderCommentModeration();
+
+        if(currentVideoId) {
+          loadComments(currentVideoId);
+        }
+      };
+
+      actions.appendChild(approve);
     }
 
     const remove = document.createElement("button");
@@ -1481,57 +1545,37 @@ async function renderCommentModeration() {
     remove.style.background = "#a83232";
     remove.style.color = "white";
     remove.textContent = "DELETE";
-    remove.onclick = function(){deleteComment(comment.id,remove);};
-    item.appendChild(remove);
 
+    remove.onclick = async function() {
+      if(!isAdmin || !isPrivateAdminRoute()) return;
+      if(!confirm("Permanently delete this viewer comment?")) return;
+
+      remove.disabled = true;
+      remove.textContent = "DELETING...";
+
+      const {error} = await supabaseClient
+        .from("zero43_comments")
+        .delete()
+        .eq("id",comment.id);
+
+      if(error) {
+        alert("Could not delete comment: " + error.message);
+        remove.disabled = false;
+        remove.textContent = "DELETE";
+        return;
+      }
+
+      await renderCommentModeration();
+
+      if(currentVideoId) {
+        loadComments(currentVideoId);
+      }
+    };
+
+    actions.appendChild(remove);
+    item.append(name,status,body,date,videoTitle,actions);
     list.appendChild(item);
   });
-}
-
-async function moderateComment(commentId,newStatus,button) {
-  if(!isAdmin || !isPrivateAdminRoute()) return;
-  if(newStatus !== "approved") return;
-
-  button.disabled = true;
-  button.textContent = "APPROVING...";
-
-  const {error} = await supabaseClient
-    .from("zero43_comments")
-    .update({status:"approved"})
-    .eq("id",commentId);
-
-  if(error) {
-    alert("Could not approve comment: " + error.message);
-    button.disabled = false;
-    button.textContent = "APPROVE";
-    return;
-  }
-
-  await renderCommentModeration();
-  if(currentVideoId) loadComments(currentVideoId);
-}
-
-async function deleteComment(commentId,button) {
-  if(!isAdmin || !isPrivateAdminRoute()) return;
-  if(!confirm("Delete this comment permanently?")) return;
-
-  button.disabled = true;
-  button.textContent = "DELETING...";
-
-  const {error} = await supabaseClient
-    .from("zero43_comments")
-    .delete()
-    .eq("id",commentId);
-
-  if(error) {
-    alert("Could not delete comment: " + error.message);
-    button.disabled = false;
-    button.textContent = "DELETE";
-    return;
-  }
-
-  await renderCommentModeration();
-  if(currentVideoId) loadComments(currentVideoId);
 }
 
 /* OPEN ADMIN LOGIN - PRIVATE ROUTE ONLY */
@@ -1552,6 +1596,7 @@ function openLogin() {
   document.getElementById("adminPassword").value = "";
 }
 
+/* CLOSE ADMIN LOGIN */
 function closeLogin() {
   document.getElementById("login").style.display = "none";
   removePrivateAdminRoute();
@@ -1819,126 +1864,6 @@ async function renderAdmin() {
     list.innerHTML = '<p class="empty-message">No content published yet.</p>';
   }
 }
- 
-/* ADMIN COMMENT MODERATION */
-
-async function renderCommentModeration() {
-  if(!isAdmin || !isPrivateAdminRoute()) return;
-
-  const list = document.getElementById("commentModerationList");
-  list.innerHTML = '<p class="empty-message">Loading viewer comments...</p>';
-
-  const {data,error} = await supabaseClient
-    .from("zero43_comments")
-    .select("id,content_id,display_name,body,status,created_at")
-    .order("created_at",{ascending:false});
-
-  if(error) {
-    console.error("Comment moderation error:",error);
-    list.innerHTML =
-      '<p class="empty-message">Could not load comments: ' +
-      safeText(error.message) + '</p>';
-    return;
-  }
-
-  list.innerHTML = "";
-
-  if(!data || data.length === 0) {
-    list.innerHTML = '<p class="empty-message">No viewer comments yet.</p>';
-    return;
-  }
-
-  data.forEach(comment => {
-    const item = document.createElement("div");
-    item.style.padding = "15px";
-    item.style.marginBottom = "12px";
-    item.style.background = "#181818";
-    item.style.border = "1px solid #444";
-    item.style.borderRadius = "6px";
-
-    const name = document.createElement("strong");
-    name.textContent = comment.display_name;
-
-    const status = document.createElement("span");
-    status.textContent = "  [" + comment.status.toUpperCase() + "]";
-    status.style.color =
-      comment.status === "approved" ? "#75d68b" : "#d6ad55";
-
-    const body = document.createElement("p");
-    body.textContent = comment.body;
-    body.style.margin = "10px 0";
-
-    const date = document.createElement("small");
-    date.textContent = comment.created_at
-      ? new Date(comment.created_at).toLocaleString()
-      : "";
-
-    const actions = document.createElement("div");
-    actions.style.marginTop = "12px";
-
-    if(comment.status !== "approved") {
-      const approve = document.createElement("button");
-      approve.className = "admin-btn";
-      approve.textContent = "APPROVE";
-
-      approve.onclick = async function() {
-        if(!isAdmin || !isPrivateAdminRoute()) return;
-
-        approve.disabled = true;
-        approve.textContent = "APPROVING...";
-
-        const {error} = await supabaseClient
-          .from("zero43_comments")
-          .update({status:"approved"})
-          .eq("id",comment.id);
-
-        if(error) {
-          alert("Could not approve comment: " + error.message);
-          approve.disabled = false;
-          approve.textContent = "APPROVE";
-          return;
-        }
-
-        await renderCommentModeration();
-      };
-
-      actions.appendChild(approve);
-    }
-
-    const remove = document.createElement("button");
-    remove.className = "admin-btn";
-    remove.textContent = "DELETE";
-    remove.style.marginLeft = "8px";
-
-    remove.onclick = async function() {
-      if(!isAdmin || !isPrivateAdminRoute()) return;
-      if(!confirm("Permanently delete this viewer comment?")) return;
-
-      remove.disabled = true;
-      remove.textContent = "DELETING...";
-
-      const {error} = await supabaseClient
-        .from("zero43_comments")
-        .delete()
-        .eq("id",comment.id);
-
-      if(error) {
-        alert("Could not delete comment: " + error.message);
-        remove.disabled = false;
-        remove.textContent = "DELETE";
-        return;
-      }
-
-      await renderCommentModeration();
-    };
-
-    actions.appendChild(remove);
-
-    item.append(name,status,body,date,actions);
-    list.appendChild(item);
-  });
-}
- 
 
 /* UPLOAD SHARED LOGO */
 async function uploadLogo() {
