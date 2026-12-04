@@ -902,7 +902,9 @@ async function restoreAdminSession() {
 }
 
 /* SUPABASE AUTH EVENTS */
+
 supabaseClient.auth.onAuthStateChange(function(event,session) {
+
   if(event === "PASSWORD_RECOVERY") {
     recoveryMode = true;
     showPasswordReset();
@@ -917,10 +919,16 @@ supabaseClient.auth.onAuthStateChange(function(event,session) {
     return;
   }
 
-  if(session && session.user && !isAdmin) {
-    currentViewer = session.user;
-    renderViewerAccount();
+  if(
+    event === "SIGNED_IN" ||
+    event === "USER_UPDATED" ||
+    event === "INITIAL_SESSION"
+  ) {
+    setTimeout(function() {
+      restoreAdminSession();
+    },0);
   }
+
 });
 
 /* INTRO */
@@ -1811,6 +1819,126 @@ async function renderAdmin() {
     list.innerHTML = '<p class="empty-message">No content published yet.</p>';
   }
 }
+ 
+/* ADMIN COMMENT MODERATION */
+
+async function renderCommentModeration() {
+  if(!isAdmin || !isPrivateAdminRoute()) return;
+
+  const list = document.getElementById("commentModerationList");
+  list.innerHTML = '<p class="empty-message">Loading viewer comments...</p>';
+
+  const {data,error} = await supabaseClient
+    .from("zero43_comments")
+    .select("id,content_id,display_name,body,status,created_at")
+    .order("created_at",{ascending:false});
+
+  if(error) {
+    console.error("Comment moderation error:",error);
+    list.innerHTML =
+      '<p class="empty-message">Could not load comments: ' +
+      safeText(error.message) + '</p>';
+    return;
+  }
+
+  list.innerHTML = "";
+
+  if(!data || data.length === 0) {
+    list.innerHTML = '<p class="empty-message">No viewer comments yet.</p>';
+    return;
+  }
+
+  data.forEach(comment => {
+    const item = document.createElement("div");
+    item.style.padding = "15px";
+    item.style.marginBottom = "12px";
+    item.style.background = "#181818";
+    item.style.border = "1px solid #444";
+    item.style.borderRadius = "6px";
+
+    const name = document.createElement("strong");
+    name.textContent = comment.display_name;
+
+    const status = document.createElement("span");
+    status.textContent = "  [" + comment.status.toUpperCase() + "]";
+    status.style.color =
+      comment.status === "approved" ? "#75d68b" : "#d6ad55";
+
+    const body = document.createElement("p");
+    body.textContent = comment.body;
+    body.style.margin = "10px 0";
+
+    const date = document.createElement("small");
+    date.textContent = comment.created_at
+      ? new Date(comment.created_at).toLocaleString()
+      : "";
+
+    const actions = document.createElement("div");
+    actions.style.marginTop = "12px";
+
+    if(comment.status !== "approved") {
+      const approve = document.createElement("button");
+      approve.className = "admin-btn";
+      approve.textContent = "APPROVE";
+
+      approve.onclick = async function() {
+        if(!isAdmin || !isPrivateAdminRoute()) return;
+
+        approve.disabled = true;
+        approve.textContent = "APPROVING...";
+
+        const {error} = await supabaseClient
+          .from("zero43_comments")
+          .update({status:"approved"})
+          .eq("id",comment.id);
+
+        if(error) {
+          alert("Could not approve comment: " + error.message);
+          approve.disabled = false;
+          approve.textContent = "APPROVE";
+          return;
+        }
+
+        await renderCommentModeration();
+      };
+
+      actions.appendChild(approve);
+    }
+
+    const remove = document.createElement("button");
+    remove.className = "admin-btn";
+    remove.textContent = "DELETE";
+    remove.style.marginLeft = "8px";
+
+    remove.onclick = async function() {
+      if(!isAdmin || !isPrivateAdminRoute()) return;
+      if(!confirm("Permanently delete this viewer comment?")) return;
+
+      remove.disabled = true;
+      remove.textContent = "DELETING...";
+
+      const {error} = await supabaseClient
+        .from("zero43_comments")
+        .delete()
+        .eq("id",comment.id);
+
+      if(error) {
+        alert("Could not delete comment: " + error.message);
+        remove.disabled = false;
+        remove.textContent = "DELETE";
+        return;
+      }
+
+      await renderCommentModeration();
+    };
+
+    actions.appendChild(remove);
+
+    item.append(name,status,body,date,actions);
+    list.appendChild(item);
+  });
+}
+ 
 
 /* UPLOAD SHARED LOGO */
 async function uploadLogo() {
