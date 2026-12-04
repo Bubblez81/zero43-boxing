@@ -188,10 +188,10 @@ main {padding:30px 5% 80px}
   display:inline-block;background:none;border:0;color:var(--gold);
   text-decoration:underline;padding:10px 0;font-size:13px;
 }
-
-/* FOOTER */
-footer {padding:35px;background:#111;text-align:center;border-top:1px solid #333;color:#aaa}
-footer strong {color:var(--gold)}
+.private-login-label {
+  color:var(--gold)!important;font-size:11px!important;
+  font-weight:bold;letter-spacing:2px;margin-bottom:12px;
+}
 
 @media(max-width:700px) {
   header {flex-direction:column;padding:10px 8px;gap:8px}
@@ -216,6 +216,8 @@ footer strong {color:var(--gold)}
   .nav-icon {width:19px;height:19px}
   .video-grid {grid-template-columns:1fr}
 }
+
+/* PUBLIC NAVIGATION NEVER SHOWS AN ADMIN BUTTON */
 </style>
 </head>
 
@@ -276,11 +278,6 @@ footer strong {color:var(--gold)}
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 7h8M8 11h8M8 15h4M8 18h8"/></svg>
       <span class="nav-label">NEWS</span>
     </button>
-
-    <button onclick="openLogin()">
-      <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/><path d="M19 8h2M20 7v2"/></svg>
-      <span class="nav-label">ADMIN</span>
-    </button>
   </nav>
 </header>
 
@@ -295,7 +292,6 @@ footer strong {color:var(--gold)}
 </section>
 
 <main>
-  <!-- VIDEO PLAYER -->
   <div id="player">
     <button class="close-player" onclick="closePlayer()">✕ CLOSE VIDEO</button>
     <div id="playerFrame"></div>
@@ -303,7 +299,6 @@ footer strong {color:var(--gold)}
     <p id="playerDescription"></p>
   </div>
 
-  <!-- CONTENT -->
   <div id="content">
     <div id="homeSections">
       <h2 class="section-title">FEATURED <span>BOXING</span></h2>
@@ -318,9 +313,10 @@ footer strong {color:var(--gold)}
     </div>
   </div>
 
-  <!-- ADMIN LOGIN -->
+  <!-- ADMIN LOGIN: OPENED ONLY THROUGH THE PRIVATE ADMIN ADDRESS -->
   <div id="login" class="auth-panel">
     <h2>ADMIN LOGIN</h2>
+    <p class="private-login-label">PRIVATE ADMINISTRATOR ACCESS</p>
     <p>Sign in with your ZERO43 administrator email and password.</p>
 
     <input type="email" id="adminEmail" placeholder="Administrator email" autocomplete="username">
@@ -429,7 +425,6 @@ footer strong {color:var(--gold)}
   <p style="margin-top:8px;font-size:11px">THE HOME OF BOXING</p>
 </footer>
 
-<!-- SUPABASE LIBRARY -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
@@ -449,6 +444,21 @@ const supabaseClient = window.supabase.createClient(
     }
   }
 );
+
+/* PRIVATE ADMIN ROUTE */
+function isPrivateAdminRoute() {
+  const params = new URLSearchParams(window.location.search);
+  return params.has("admin");
+}
+
+function removePrivateAdminRoute() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("admin");
+
+  if(window.history && window.history.replaceState) {
+    window.history.replaceState({},document.title,url.pathname + url.search + url.hash);
+  }
+}
 
 /* SHARED APP DATA */
 let videos = [];
@@ -508,21 +518,10 @@ function detectPlatform(link,selectedPlatform) {
     const url = new URL(link);
     const host = url.hostname.toLowerCase();
 
-    if(host.includes("youtube.com") || host.includes("youtu.be")) {
-      return "youtube";
-    }
-
-    if(host.includes("facebook.com") || host.includes("fb.watch")) {
-      return "facebook";
-    }
-
-    if(host.includes("tiktok.com")) {
-      return "tiktok";
-    }
-
-    if(/\.(mp4|webm|ogg)(\?|$)/i.test(url.pathname + url.search)) {
-      return "direct";
-    }
+    if(host.includes("youtube.com") || host.includes("youtu.be")) return "youtube";
+    if(host.includes("facebook.com") || host.includes("fb.watch")) return "facebook";
+    if(host.includes("tiktok.com")) return "tiktok";
+    if(/\.(mp4|webm|ogg)(\?|$)/i.test(url.pathname + url.search)) return "direct";
 
     return "embed";
   } catch(e) {
@@ -571,13 +570,9 @@ async function fetchPublicContent() {
     videos = (data || []).map(mapDatabaseVideo);
     renderVideos();
 
-    if(activePage !== "HOME") {
-      showPage(activePage);
-    }
+    if(activePage !== "HOME") showPage(activePage);
 
-    if(isAdmin) {
-      renderAdmin();
-    }
+    if(isAdmin && isPrivateAdminRoute()) renderAdmin();
 
   } catch(error) {
     console.error("Content loading error:",error);
@@ -614,6 +609,11 @@ function showPasswordReset() {
 }
 
 function showAdminPanel() {
+  if(!isAdmin || !isPrivateAdminRoute()) {
+    showPage("HOME");
+    return;
+  }
+
   hideAllAuthPanels();
 
   document.getElementById("hero").style.display = "none";
@@ -637,17 +637,13 @@ function applyLogo() {
   }
 
   if(headerLogo) {
-    headerLogo.onerror = function() {
-      this.style.display = "none";
-    };
+    headerLogo.onerror = function() { this.style.display = "none"; };
     headerLogo.src = logo;
     headerLogo.style.display = "block";
   }
 
   if(introLogo) {
-    introLogo.onerror = function() {
-      this.style.display = "none";
-    };
+    introLogo.onerror = function() { this.style.display = "none"; };
     introLogo.src = logo;
     introLogo.style.display = "none";
   }
@@ -655,7 +651,7 @@ function applyLogo() {
 
 /* UPLOAD SHARED LOGO */
 async function uploadLogo() {
-  if(!isAdmin) {
+  if(!isAdmin || !isPrivateAdminRoute()) {
     alert("Only authorised administrators can upload the logo.");
     return;
   }
@@ -737,6 +733,10 @@ window.addEventListener("load",async function() {
 
     await restoreAdminSession();
 
+    if(isPrivateAdminRoute() && !isAdmin) {
+      openLogin();
+    }
+
   } else {
     document.getElementById("intro").classList.add("hide");
     showPasswordReset();
@@ -768,9 +768,14 @@ async function restoreAdminSession() {
   if(!adminError && adminRecord) {
     isAdmin = true;
     currentAdminId = user.id;
-    showAdminPanel();
+
+    if(isPrivateAdminRoute()) {
+      showAdminPanel();
+    }
   } else {
     await supabaseClient.auth.signOut();
+    isAdmin = false;
+    currentAdminId = null;
   }
 }
 
@@ -796,29 +801,24 @@ function getEmbed(link,platform) {
 
       if(!id) return "";
 
-      return "https://www.youtube.com/embed/" +
-        encodeURIComponent(id) + "?autoplay=1&rel=0";
+      return "https://www.youtube.com/embed/" + encodeURIComponent(id) + "?autoplay=1&rel=0";
     }
 
     if(platform === "facebook") {
-      return "https://www.facebook.com/plugins/video.php?href=" +
-        encodeURIComponent(link) + "&show_text=false&width=1280";
+      return "https://www.facebook.com/plugins/video.php?href=" + encodeURIComponent(link) + "&show_text=false&width=1280";
     }
 
     if(platform === "tiktok") {
       const match = url.pathname.match(/\/video\/(\d+)/);
 
       if(match && match[1]) {
-        return "https://www.tiktok.com/player/v1/" +
-          encodeURIComponent(match[1]) + "?music_info=1&description=1";
+        return "https://www.tiktok.com/player/v1/" + encodeURIComponent(match[1]) + "?music_info=1&description=1";
       }
 
       return "";
     }
 
-    if(platform === "direct") {
-      return link;
-    }
+    if(platform === "direct") return link;
 
     return link;
 
@@ -844,9 +844,7 @@ async function uploadVideoFile(file) {
       cacheControl:"3600"
     });
 
-  if(error) {
-    throw new Error("Video upload failed: " + error.message);
-  }
+  if(error) throw new Error("Video upload failed: " + error.message);
 
   const {data} = supabaseClient
     .storage
@@ -858,8 +856,8 @@ async function uploadVideoFile(file) {
 
 /* SAVE CONTENT TO SHARED DATABASE */
 async function publishVideo() {
-  if(!isAdmin || !currentAdminId) {
-    alert("Please sign in as an authorised ZERO43 administrator.");
+  if(!isAdmin || !currentAdminId || !isPrivateAdminRoute()) {
+    alert("Please sign in through the private ZERO43 administrator address.");
     return;
   }
 
@@ -939,12 +937,10 @@ async function publishVideo() {
       throw new Error("The video link could not be prepared. Check that it is a supported YouTube, Facebook, TikTok or direct video link.");
     }
 
-    const contentType = getContentType(category);
-
     const record = {
       title:title,
       slug:makeSlug(title),
-      content_type:contentType,
+      content_type:getContentType(category),
       excerpt:description.slice(0,300),
       body:description,
       media_url:mediaUrl,
@@ -968,9 +964,7 @@ async function publishVideo() {
       .select()
       .single();
 
-    if(error) {
-      throw new Error("Database publishing failed: " + error.message);
-    }
+    if(error) throw new Error("Database publishing failed: " + error.message);
 
     videos.unshift(mapDatabaseVideo(data));
 
@@ -986,9 +980,7 @@ async function publishVideo() {
     status.style.color = "#75d68b";
     status.textContent = "SUCCESS! Your content is published online and available to everyone using ZERO43 BOXING.";
 
-    if(activePage !== "HOME") {
-      showPage(activePage);
-    }
+    if(activePage !== "HOME") showPage(activePage);
 
   } catch(error) {
     console.error(error);
@@ -1012,9 +1004,7 @@ function makeCard(video) {
     const img = document.createElement("img");
     img.src = video.image;
     img.alt = video.title;
-    img.onerror = function() {
-      this.style.display = "none";
-    };
+    img.onerror = function() { this.style.display = "none"; };
     thumb.appendChild(img);
   }
 
@@ -1046,9 +1036,7 @@ function makeCard(video) {
   info.append(tag,heading,desc);
   card.append(thumb,info);
 
-  card.onclick = function() {
-    openPlayer(video);
-  };
+  card.onclick = function() { openPlayer(video); };
 
   return card;
 }
@@ -1119,9 +1107,7 @@ function showPage(page,button) {
     "BOXING NEWS ON ZERO43";
 
   const filtered = videos.filter(v => {
-    if(page === "VIDEOS") {
-      return v.category === "VIDEOS" || v.category === "FEATURED";
-    }
+    if(page === "VIDEOS") return v.category === "VIDEOS" || v.category === "FEATURED";
     return v.category === page;
   });
 
@@ -1195,8 +1181,13 @@ function closePlayer() {
   document.getElementById("player").style.display = "none";
 }
 
-/* OPEN ADMIN LOGIN */
+/* OPEN ADMIN LOGIN - PRIVATE ROUTE ONLY */
 function openLogin() {
+  if(!isPrivateAdminRoute()) {
+    alert("Administrator access is available through the private administrator address.");
+    return;
+  }
+
   document.getElementById("hero").style.display = "none";
   document.getElementById("content").style.display = "none";
   document.getElementById("player").style.display = "none";
@@ -1210,11 +1201,17 @@ function openLogin() {
 
 function closeLogin() {
   document.getElementById("login").style.display = "none";
+  removePrivateAdminRoute();
   showPage("HOME");
 }
 
 /* SECURE SUPABASE ADMIN LOGIN */
 async function login() {
+  if(!isPrivateAdminRoute()) {
+    alert("Please use the private administrator address.");
+    return;
+  }
+
   const email = document.getElementById("adminEmail").value.trim();
   const password = document.getElementById("adminPassword").value;
   const message = document.getElementById("loginMessage");
@@ -1278,7 +1275,7 @@ async function sendPasswordReset() {
   message.style.color = "#d6ad55";
   message.textContent = "Sending password-reset email...";
 
-  const redirectTo = window.location.origin + window.location.pathname;
+  const redirectTo = window.location.origin + window.location.pathname + "?admin";
 
   const {error} = await supabaseClient.auth.resetPasswordForEmail(email,{
     redirectTo:redirectTo
@@ -1316,9 +1313,7 @@ async function saveNewPassword() {
   message.style.color = "#d6ad55";
   message.textContent = "Updating your password...";
 
-  const {error} = await supabaseClient.auth.updateUser({
-    password:password
-  });
+  const {error} = await supabaseClient.auth.updateUser({password:password});
 
   if(error) {
     message.style.color = "#ff7777";
@@ -1337,7 +1332,10 @@ async function saveNewPassword() {
   recoveryMode = false;
 
   if(window.history && window.history.replaceState) {
-    window.history.replaceState({},document.title,window.location.pathname);
+    const url = new URL(window.location.href);
+    url.hash = "";
+    url.searchParams.set("admin","");
+    window.history.replaceState({},document.title,url.pathname + url.search);
   }
 
   setTimeout(function() {
@@ -1356,6 +1354,8 @@ async function logout() {
   await supabaseClient.auth.signOut();
 
   document.getElementById("admin").style.display = "none";
+
+  removePrivateAdminRoute();
   showPage("HOME");
 }
 
@@ -1364,7 +1364,7 @@ async function renderAdmin() {
   const list = document.getElementById("adminList");
   list.innerHTML = '<p class="empty-message">Loading shared content...</p>';
 
-  if(!isAdmin) return;
+  if(!isAdmin || !isPrivateAdminRoute()) return;
 
   const {data,error} = await supabaseClient
     .from("zero43_content")
@@ -1394,9 +1394,9 @@ async function renderAdmin() {
     remove.textContent = "DELETE";
 
     remove.onclick = async function() {
-      if(!confirm("Delete this content for everyone using ZERO43 BOXING?")) {
-        return;
-      }
+      if(!isAdmin || !isPrivateAdminRoute()) return;
+
+      if(!confirm("Delete this content for everyone using ZERO43 BOXING?")) return;
 
       remove.disabled = true;
       remove.textContent = "DELETING...";
