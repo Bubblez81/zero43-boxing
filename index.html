@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -195,23 +194,6 @@ main {padding:30px 5% 80px}
   padding:13px 16px;margin-bottom:22px;border-radius:5px;
 }
 #viewerAccountText {font-size:13px;color:#ddd}
-.viewer-btn {
-  background:var(--gold);color:#080808;border:0;padding:10px 15px;
-  font-weight:bold;border-radius:3px;font-size:12px;margin:3px;
-}
-.viewer-secondary {
-  background:#333;color:white;border:1px solid #555;
-  padding:10px 15px;font-weight:bold;border-radius:3px;font-size:12px;margin:3px;
-}
-#viewerAuth {display:none;max-width:480px;margin:35px auto;background:#151515;border:1px solid var(--gold);padding:25px;border-radius:7px}
-#viewerAuth h2 {color:var(--gold);margin-bottom:12px}
-#viewerAuth p {color:#ccc;font-size:13px;line-height:1.5}
-#viewerAuth input {
-  width:100%;padding:13px;margin:10px 0;background:#080808;
-  border:1px solid #444;border-radius:4px;color:white;
-}
-.viewer-auth-actions {margin-top:10px}
-#viewerAuthMessage {font-size:13px;line-height:1.5;margin-top:12px}
 
 /* COMMENTS */
 #commentsSection {
@@ -223,9 +205,28 @@ main {padding:30px 5% 80px}
 .comment-name {color:var(--gold);font-size:13px;font-weight:bold}
 .comment-date {color:#888;font-size:11px;margin-left:8px}
 .comment-body {color:#eee;font-size:14px;line-height:1.6;margin-top:7px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+#commentDisplayName {
+  width:100%;padding:13px;background:#080808;
+  color:white;border:1px solid #555;border-radius:4px;
+  margin-top:10px;
+}
 #commentInput {
   width:100%;min-height:90px;padding:13px;background:#080808;
   color:white;border:1px solid #444;border-radius:4px;margin-top:12px;
+}
+#commentNameSetup {margin-top:15px}
+#commentNameSetup label {
+  display:block;color:var(--gold);font-size:12px;
+  font-weight:bold;letter-spacing:1px;margin-bottom:7px;
+}
+#commentNameSetup p {
+  color:#999;font-size:12px;line-height:1.5;margin-top:8px;
+}
+#commentSavedName {
+  color:#75d68b;font-size:13px;margin-top:15px;
+  padding:10px;background:#102016;border:1px solid #285b36;
+  border-radius:4px;
 }
 #commentStatus {font-size:13px;line-height:1.5;margin-top:10px;color:var(--gold)}
 .comment-admin-item {padding:15px;margin:12px 0;background:#101010;border:1px solid #333;border-radius:5px}
@@ -322,11 +323,7 @@ main {padding:30px 5% 80px}
 
 <main>
   <div id="viewerAccountBar">
-    <div id="viewerAccountText">You can watch ZERO43 BOXING without an account.</div>
-    <div id="viewerAccountActions">
-      <button class="viewer-btn" onclick="showViewerAuth('signup')">CREATE ACCOUNT</button>
-      <button class="viewer-secondary" onclick="showViewerAuth('signin')">SIGN IN</button>
-    </div>
+    <div id="viewerAccountText">You can watch and comment on ZERO43 BOXING without registering.</div>
   </div>
 
   <div id="player">
@@ -338,12 +335,19 @@ main {padding:30px 5% 80px}
     <div id="commentsSection">
       <h3>VIEWER COMMENTS</h3>
       <div id="commentsList"><p class="empty-message">Comments will appear here.</p></div>
+
       <div id="commentForm">
-        <p id="commentLoginPrompt" class="empty-message">
-          Sign in or create a free account to join the conversation.
-        </p>
-        <button id="commentSignInButton" class="viewer-btn" onclick="showViewerAuth('signin')">SIGN IN TO COMMENT</button>
-        <div id="commentComposer" style="display:none">
+        <div id="commentComposer">
+          <div id="commentNameSetup">
+            <label for="commentDisplayName">CHOOSE YOUR DISPLAY NAME</label>
+            <input type="text" id="commentDisplayName" maxlength="40"
+              placeholder="Enter the name you want viewers to see"
+              autocomplete="nickname">
+            <p>Choose carefully. Your name is saved to this browser identity and cannot be changed through the app.</p>
+          </div>
+
+          <p id="commentSavedName" style="display:none"></p>
+
           <textarea id="commentInput" maxlength="1000" placeholder="Write your comment..."></textarea>
           <button class="viewer-btn" onclick="submitComment()">POST COMMENT</button>
         </div>
@@ -363,25 +367,6 @@ main {padding:30px 5% 80px}
       <h2 class="section-title" id="categoryTitle"></h2>
       <div class="video-grid" id="categoryGrid"></div>
     </div>
-  </div>
-
-  <div id="viewerAuth">
-    <h2 id="viewerAuthTitle">VIEWER ACCOUNT</h2>
-    <p id="viewerAuthIntro">Create an account to comment on ZERO43 BOXING videos.</p>
-
-    <div id="viewerSignupFields">
-      <input type="text" id="viewerDisplayName" maxlength="40" placeholder="Your display name" autocomplete="nickname">
-    </div>
-
-    <input type="email" id="viewerEmail" placeholder="Email address" autocomplete="email">
-    <input type="password" id="viewerPassword" placeholder="Password" autocomplete="current-password">
-
-    <div class="viewer-auth-actions">
-      <button class="viewer-btn" id="viewerAuthSubmit" onclick="submitViewerAuth()">CREATE ACCOUNT</button>
-      <button class="viewer-secondary" onclick="toggleViewerAuthMode()" id="viewerAuthToggle">ALREADY HAVE AN ACCOUNT? SIGN IN</button>
-      <button class="viewer-secondary" onclick="showPage('HOME')">BACK TO ZERO43</button>
-    </div>
-    <p id="viewerAuthMessage" role="status"></p>
   </div>
 
   <div id="login" class="auth-panel">
@@ -475,7 +460,7 @@ main {padding:30px 5% 80px}
 
     <hr style="border-color:#444;margin:30px 0">
     <h3 style="color:var(--gold);margin-bottom:10px">ZERO43 COMMENT MODERATION</h3>
-    <p class="admin-note">Review viewer comments. Only approved comments are displayed publicly.</p>
+    <p class="admin-note">New comments are published immediately. You can delete comments here. Older pending comments can still be approved.</p>
     <button class="admin-btn" onclick="renderCommentModeration()">REFRESH COMMENTS</button>
     <div id="commentModerationList"><p class="empty-message">Loading comments...</p></div>
   </div>
@@ -549,8 +534,9 @@ let activePage = "HOME";
 let isAdmin = false;
 let currentAdminId = null;
 let currentViewer = null;
+let visitorName = "";
 let currentVideoId = null;
-let viewerAuthMode = "signup";
+let anonymousInitPromise = null;
 
 let recoveryMode =
   window.location.hash.includes("type=recovery") ||
@@ -695,7 +681,6 @@ function loadSharedLogo() {
 function hideAllAuthPanels() {
   document.getElementById("login").style.display = "none";
   document.getElementById("passwordReset").style.display = "none";
-  document.getElementById("viewerAuth").style.display = "none";
   document.getElementById("admin").style.display = "none";
 }
 
@@ -749,221 +734,121 @@ function applyLogo() {
 /* VIEWER ACCOUNT DISPLAY */
 function renderViewerAccount() {
   const text = document.getElementById("viewerAccountText");
-  const actions = document.getElementById("viewerAccountActions");
 
-  if(!currentViewer) {
-    text.textContent = "You can watch ZERO43 BOXING without an account.";
-    actions.innerHTML =
-      '<button class="viewer-btn" onclick="showViewerAuth(\'signup\')">CREATE ACCOUNT</button>' +
-      '<button class="viewer-secondary" onclick="showViewerAuth(\'signin\')">SIGN IN</button>';
-    updateCommentComposer();
-    return;
+  if(!text) return;
+
+  if(currentViewer && currentViewer.is_anonymous) {
+    text.textContent = visitorName
+      ? "YOU ARE COMMENTING AS " + visitorName
+      : "You can watch freely. Choose a name when you want to comment.";
+  } else {
+    text.textContent = "You can watch and comment on ZERO43 BOXING without registering.";
   }
-
-  const displayName = currentViewer.user_metadata?.display_name ||
-    currentViewer.email || "ZERO43 viewer";
-
-  text.textContent = "SIGNED IN AS " + displayName;
-  actions.innerHTML =
-    '<button class="viewer-secondary" onclick="viewerLogout()">SIGN OUT</button>';
 
   updateCommentComposer();
 }
 
-/* VIEWER AUTH SCREEN */
-function showViewerAuth(mode) {
-  if(isPrivateAdminRoute() && !isAdmin) {
-    removePrivateAdminRoute();
-  }
+/* INITIALISE ANONYMOUS VISITOR */
+async function initializeAnonymousViewer() {
+  if(anonymousInitPromise) return anonymousInitPromise;
 
-  viewerAuthMode = mode === "signin" ? "signin" : "signup";
-  document.getElementById("hero").style.display = "none";
-  document.getElementById("content").style.display = "none";
-  document.getElementById("player").style.display = "none";
-  document.getElementById("viewerAccountBar").style.display = "none";
-  hideAllAuthPanels();
+  anonymousInitPromise = (async function() {
+    if(isPrivateAdminRoute() && !isAdmin) return;
 
-  const panel = document.getElementById("viewerAuth");
-  panel.style.display = "block";
-  document.getElementById("viewerAuthMessage").textContent = "";
-  document.getElementById("viewerEmail").value = "";
-  document.getElementById("viewerPassword").value = "";
-  document.getElementById("viewerDisplayName").value = "";
-  updateViewerAuthMode();
-  panel.scrollIntoView({behavior:"smooth",block:"start"});
-}
-
-function updateViewerAuthMode() {
-  const signup = viewerAuthMode === "signup";
-  document.getElementById("viewerAuthTitle").textContent =
-    signup ? "CREATE YOUR ZERO43 ACCOUNT" : "VIEWER SIGN IN";
-  document.getElementById("viewerAuthIntro").textContent =
-    signup
-      ? "Create a free account to comment on ZERO43 BOXING videos."
-      : "Sign in to your ZERO43 BOXING viewer account.";
-  document.getElementById("viewerSignupFields").style.display = signup ? "block" : "none";
-  document.getElementById("viewerAuthSubmit").textContent = signup ? "CREATE ACCOUNT" : "SIGN IN";
-  document.getElementById("viewerAuthToggle").textContent =
-    signup ? "ALREADY HAVE AN ACCOUNT? SIGN IN" : "NEW TO ZERO43? CREATE AN ACCOUNT";
-}
-
-function toggleViewerAuthMode() {
-  viewerAuthMode = viewerAuthMode === "signup" ? "signin" : "signup";
-  document.getElementById("viewerAuthMessage").textContent = "";
-  updateViewerAuthMode();
-}
-
-/* VIEWER SIGN UP AND SIGN IN */
-async function submitViewerAuth() {
-  const email = document.getElementById("viewerEmail").value.trim();
-  const password = document.getElementById("viewerPassword").value;
-  const displayName = document.getElementById("viewerDisplayName").value.trim();
-  const message = document.getElementById("viewerAuthMessage");
-  const button = document.getElementById("viewerAuthSubmit");
-
-  message.style.color = "#d6ad55";
-  message.textContent = "";
-
-  if(!email || !password) {
-    message.style.color = "#ff7777";
-    message.textContent = "Please enter your email address and password.";
-    return;
-  }
-
-  if(password.length < 8) {
-    message.style.color = "#ff7777";
-    message.textContent = "Your password must contain at least 8 characters.";
-    return;
-  }
-
-  if(viewerAuthMode === "signup" && (displayName.length < 2 || displayName.length > 40)) {
-    message.style.color = "#ff7777";
-    message.textContent = "Your display name must be between 2 and 40 characters.";
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = "PLEASE WAIT...";
-
-  try {
-    if(viewerAuthMode === "signup") {
-      const {data,error} = await supabaseClient.auth.signUp({
-        email:email,
-        password:password,
-        options:{
-          data:{display_name:displayName}
-        }
-      });
-
+    try {
+      const {data,error} = await supabaseClient.auth.getSession();
       if(error) throw error;
 
-      if(data.session) {
-        currentViewer = data.user;
+      let session = data.session;
+
+      if(session && session.user.is_anonymous) {
+        currentViewer = session.user;
+        visitorName = String(session.user.user_metadata?.display_name || "").trim();
         renderViewerAccount();
-        message.style.color = "#75d68b";
-        message.textContent = "Your account has been created. You are now signed in.";
-        setTimeout(function(){showPage("HOME");},1500);
-      } else {
-        message.style.color = "#d6ad55";
-        message.textContent = "Your account has been created. Please check your email for a confirmation link. After confirming, return here and sign in.";
+        return;
       }
 
-    } else {
-      const {data,error} = await supabaseClient.auth.signInWithPassword({
-        email:email,password:password
-      });
+      if(session && !session.user.is_anonymous) {
+        const {error:signOutError} = await supabaseClient.auth.signOut();
+        if(signOutError) throw signOutError;
+      }
 
-      if(error) throw error;
+      if(isPrivateAdminRoute() && !isAdmin) {
+        currentViewer = null;
+        visitorName = "";
+        renderViewerAccount();
+        return;
+      }
 
-      currentViewer = data.user;
+      const {data:anonymousData,error:anonymousError} =
+        await supabaseClient.auth.signInAnonymously();
+
+      if(anonymousError) throw anonymousError;
+
+      currentViewer = anonymousData.user;
+      visitorName = String(anonymousData.user?.user_metadata?.display_name || "").trim();
+
       renderViewerAccount();
-      message.style.color = "#75d68b";
-      message.textContent = "You are signed in. Welcome to ZERO43 BOXING.";
-      setTimeout(function(){showPage("HOME");},1200);
+
+    } catch(error) {
+      console.error("ZERO43 anonymous visitor setup error:",error);
+      currentViewer = null;
+      visitorName = "";
+      const status = document.getElementById("commentStatus");
+      if(status) {
+        status.style.color = "#ff7777";
+        status.textContent = "Visitor commenting is temporarily unavailable. Please refresh the app and try again.";
+      }
+      renderViewerAccount();
     }
+  })();
 
-  } catch(error) {
-    message.style.color = "#ff7777";
-    message.textContent = error.message || "Account request failed. Please try again.";
+  try {
+    await anonymousInitPromise;
   } finally {
-    button.disabled = false;
-    updateViewerAuthMode();
+    anonymousInitPromise = null;
   }
 }
 
-/* VIEWER LOG OUT */
-async function viewerLogout() {
-  if(isAdmin) {
-    alert("Please use the administrator logout inside the private admin panel.");
-    return;
+/* SAVE VISITOR NAME TO ANONYMOUS SUPABASE IDENTITY */
+async function saveVisitorName(name) {
+  const cleanName = String(name || "").trim();
+
+  if(cleanName.length < 2 || cleanName.length > 40) {
+    throw new Error("Your display name must contain between 2 and 40 characters.");
   }
 
-  const {error} = await supabaseClient.auth.signOut();
-  if(error) {
-    alert("Could not sign out: " + error.message);
-    return;
+  if(!currentViewer || !currentViewer.is_anonymous) {
+    throw new Error("Your anonymous visitor session is not ready. Please refresh the app.");
   }
 
-  currentViewer = null;
+  const {data,error} = await supabaseClient.auth.updateUser({
+    data:{display_name:cleanName}
+  });
+
+  if(error) throw error;
+
+  currentViewer = data.user;
+
+  /* Refresh the session so the updated name is included in the JWT policy check. */
+  const {data:refreshed,error:refreshError} =
+    await supabaseClient.auth.refreshSession();
+
+  if(refreshError) throw refreshError;
+
+  if(refreshed.user) {
+    currentViewer = refreshed.user;
+  }
+
+  visitorName = String(currentViewer.user_metadata?.display_name || "").trim();
+
+  if(visitorName !== cleanName) {
+    throw new Error("Your display name could not be saved. Please try again.");
+  }
+
   renderViewerAccount();
-  showPage("HOME");
+  return visitorName;
 }
-
-/* RESTORE EXISTING SESSION */
-async function restoreAdminSession() {
-  const {data,error} = await supabaseClient.auth.getSession();
-  if(error || !data.session) {
-    currentViewer = null;
-    renderViewerAccount();
-    return;
-  }
-
-  const user = data.session.user;
-  const {data:adminRecord,error:adminError} = await supabaseClient
-    .from("zero43_admins").select("user_id").eq("user_id",user.id).maybeSingle();
-
-  if(!adminError && adminRecord) {
-    isAdmin = true;
-    currentAdminId = user.id;
-    currentViewer = null;
-    if(isPrivateAdminRoute()) showAdminPanel();
-  } else {
-    isAdmin = false;
-    currentAdminId = null;
-    currentViewer = user;
-    renderViewerAccount();
-    if(isPrivateAdminRoute()) openLogin();
-  }
-}
-
-/* SUPABASE AUTH EVENTS */
-supabaseClient.auth.onAuthStateChange(function(event,session) {
-
-  if(event === "PASSWORD_RECOVERY") {
-    recoveryMode = true;
-    showPasswordReset();
-    return;
-  }
-
-  if(event === "SIGNED_OUT") {
-    isAdmin = false;
-    currentAdminId = null;
-    currentViewer = null;
-    renderViewerAccount();
-    return;
-  }
-
-  if(
-    event === "SIGNED_IN" ||
-    event === "USER_UPDATED" ||
-    event === "INITIAL_SESSION"
-  ) {
-    setTimeout(function() {
-      restoreAdminSession();
-    },0);
-  }
-
-});
 
 /* INTRO */
 function startVoice() {
@@ -985,6 +870,82 @@ function startVoice() {
   soundButton.textContent = "ZERO43 MEDIA!";
 }
 
+/* RESTORE EXISTING SESSION */
+async function restoreAdminSession() {
+  const {data,error} = await supabaseClient.auth.getSession();
+
+  if(error || !data.session) {
+    isAdmin = false;
+    currentAdminId = null;
+    currentViewer = null;
+    visitorName = "";
+    renderViewerAccount();
+    return;
+  }
+
+  const user = data.session.user;
+
+  const {data:adminRecord,error:adminError} = await supabaseClient
+    .from("zero43_admins").select("user_id").eq("user_id",user.id).maybeSingle();
+
+  if(!adminError && adminRecord) {
+    isAdmin = true;
+    currentAdminId = user.id;
+    currentViewer = null;
+    visitorName = "";
+    if(isPrivateAdminRoute()) showAdminPanel();
+  } else {
+    isAdmin = false;
+    currentAdminId = null;
+
+    if(user.is_anonymous) {
+      currentViewer = user;
+      visitorName = String(user.user_metadata?.display_name || "").trim();
+      renderViewerAccount();
+    } else {
+      currentViewer = null;
+      visitorName = "";
+      renderViewerAccount();
+
+      if(!isPrivateAdminRoute()) {
+        await initializeAnonymousViewer();
+      } else {
+        openLogin();
+      }
+    }
+  }
+}
+
+/* SUPABASE AUTH EVENTS */
+supabaseClient.auth.onAuthStateChange(function(event,session) {
+
+  if(event === "PASSWORD_RECOVERY") {
+    recoveryMode = true;
+    showPasswordReset();
+    return;
+  }
+
+  if(event === "SIGNED_OUT") {
+    isAdmin = false;
+    currentAdminId = null;
+    currentViewer = null;
+    visitorName = "";
+    renderViewerAccount();
+    return;
+  }
+
+  if(
+    event === "SIGNED_IN" ||
+    event === "USER_UPDATED" ||
+    event === "INITIAL_SESSION"
+  ) {
+    setTimeout(function() {
+      restoreAdminSession();
+    },0);
+  }
+
+});
+
 /* INITIAL LOAD */
 window.addEventListener("load",async function() {
   loadSharedLogo();
@@ -1002,6 +963,11 @@ window.addEventListener("load",async function() {
     },3000);
 
     await restoreAdminSession();
+
+    if(!isAdmin && !isPrivateAdminRoute()) {
+      await initializeAnonymousViewer();
+    }
+
     renderViewerAccount();
 
     if(isPrivateAdminRoute() && !isAdmin) openLogin();
@@ -1187,7 +1153,7 @@ function renderVideos() {
   }
 }
 
-/* CATEGORY PAGES - RESTORED */
+/* CATEGORY PAGES */
 function showPage(page,button) {
   const allowedPages = ["HOME","LIVE","VIDEOS","TRAINING","LIFESTYLE","NEWS"];
   page = String(page || "HOME").toUpperCase();
@@ -1251,92 +1217,6 @@ function showPage(page,button) {
   });
 
   if(button) button.classList.add("active");
-
-  recordZero43Visit(page);
-}page,button) {
-  const allowedPages = [
-    "HOME",
-    "LIVE",
-    "VIDEOS",
-    "TRAINING",
-    "LIFESTYLE",
-    "NEWS"
-  ];
-
-  page = String(page || "HOME").toUpperCase();
-
-  if(!allowedPages.includes(page)) {
-    page = "HOME";
-  }
-
-  activePage = page;
-
-  hideAllAuthPanels();
-  closePlayer();
-
-  document.getElementById("hero").style.display =
-    page === "HOME" ? "flex" : "none";
-
-  document.getElementById("content").style.display = "block";
-  document.getElementById("viewerAccountBar").style.display = "flex";
-
-  const homeSections = document.getElementById("homeSections");
-  const categorySection = document.getElementById("categorySection");
-  const categoryTitle = document.getElementById("categoryTitle");
-  const categoryGrid = document.getElementById("categoryGrid");
-
-  if(page === "HOME") {
-    homeSections.style.display = "block";
-    categorySection.style.display = "none";
-  } else {
-    homeSections.style.display = "none";
-    categorySection.style.display = "block";
-
-    const titles = {
-      LIVE:"LIVE BOXING",
-      VIDEOS:"BOXING VIDEOS",
-      TRAINING:"BOXING TRAINING",
-      LIFESTYLE:"BOXING LIFESTYLE",
-      NEWS:"BOXING NEWS"
-    };
-
-    categoryTitle.textContent = titles[page] || page;
-    categoryGrid.innerHTML = "";
-
-    const matchingVideos = videos.filter(function(video) {
-      if(page === "VIDEOS") {
-        return video.category === "VIDEOS" ||
-               video.category === "FEATURED";
-      }
-
-      return video.category === page;
-    });
-
-    if(matchingVideos.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "empty-message";
-      empty.textContent = "No " + page.toLowerCase() + " content available yet.";
-      categoryGrid.appendChild(empty);
-    } else {
-      matchingVideos.forEach(function(video) {
-        categoryGrid.appendChild(makeCard(video));
-      });
-    }
-  }
-
-  document.querySelectorAll("#mainNavigation button").forEach(function(navButton) {
-    navButton.classList.remove("active");
-
-    const label = navButton.querySelector(".nav-label");
-
-    if(label && label.textContent.trim() === page) {
-      navButton.classList.add("active");
-    }
-  });
-
-  if(button) {
-    button.classList.add("active");
-  }
 
   renderViewerAccount();
   recordZero43Visit(page);
@@ -1402,12 +1282,29 @@ function closePlayer() {
   currentVideoId = null;
 }
 
-/* COMMENTS: DISPLAY SIGN-IN OR COMMENT BOX */
+/* COMMENTS: SHOW NAME SETUP OR SAVED NAME */
 function updateCommentComposer() {
-  const signedIn = !!currentViewer;
-  document.getElementById("commentLoginPrompt").style.display = signedIn ? "none" : "block";
-  document.getElementById("commentSignInButton").style.display = signedIn ? "none" : "inline-block";
-  document.getElementById("commentComposer").style.display = signedIn ? "block" : "none";
+  const composer = document.getElementById("commentComposer");
+  const nameSetup = document.getElementById("commentNameSetup");
+  const savedName = document.getElementById("commentSavedName");
+
+  if(!composer || !nameSetup || !savedName) return;
+
+  if(!currentViewer || !currentViewer.is_anonymous) {
+    composer.style.display = "none";
+    return;
+  }
+
+  composer.style.display = "block";
+
+  if(visitorName) {
+    nameSetup.style.display = "none";
+    savedName.style.display = "block";
+    savedName.textContent = "COMMENTING AS: " + visitorName;
+  } else {
+    nameSetup.style.display = "block";
+    savedName.style.display = "none";
+  }
 }
 
 /* LOAD APPROVED COMMENTS FOR A VIDEO */
@@ -1463,14 +1360,15 @@ async function loadComments(contentId) {
 /* SUBMIT VIEWER COMMENT */
 async function submitComment() {
   const status = document.getElementById("commentStatus");
-  const body = document.getElementById("commentInput").value.trim();
+  const nameInput = document.getElementById("commentDisplayName");
+  const commentInput = document.getElementById("commentInput");
+  const body = commentInput.value.trim();
 
   status.style.color = "#ff7777";
   status.textContent = "";
 
-  if(!currentViewer) {
-    status.textContent = "Please sign in before posting a comment.";
-    updateCommentComposer();
+  if(!currentViewer || !currentViewer.is_anonymous) {
+    status.textContent = "Your visitor session is not ready. Please refresh the app and try again.";
     return;
   }
 
@@ -1484,33 +1382,47 @@ async function submitComment() {
     return;
   }
 
-  const displayName = currentViewer.user_metadata?.display_name;
-  if(!displayName || displayName.length < 2 || displayName.length > 40) {
-    status.textContent = "Your account needs a valid display name. Please sign out and create an account with a display name.";
-    return;
-  }
-
   status.style.color = "#d6ad55";
-  status.textContent = "Submitting your comment...";
 
-  const {error} = await supabaseClient.from("zero43_comments").insert({
-    content_id:currentVideoId,
-    user_id:currentViewer.id,
-    display_name:displayName,
-    body:body,
-    status:"pending"
-  });
+  try {
+    if(!visitorName) {
+      const chosenName = nameInput.value.trim();
 
-  if(error) {
+      if(chosenName.length < 2 || chosenName.length > 40) {
+        status.style.color = "#ff7777";
+        status.textContent = "Please choose a name containing between 2 and 40 characters.";
+        nameInput.focus();
+        return;
+      }
+
+      status.textContent = "Saving your display name...";
+
+      await saveVisitorName(chosenName);
+    }
+
+    status.textContent = "Publishing your comment...";
+
+    const {error} = await supabaseClient.from("zero43_comments").insert({
+      content_id:currentVideoId,
+      user_id:currentViewer.id,
+      display_name:visitorName,
+      body:body,
+      status:"approved"
+    });
+
+    if(error) throw error;
+
+    commentInput.value = "";
+    status.style.color = "#75d68b";
+    status.textContent = "Your comment is now published.";
+
+    await loadComments(currentVideoId);
+
+  } catch(error) {
     console.error("Comment submission error:",error);
     status.style.color = "#ff7777";
-    status.textContent = "Could not submit your comment: " + error.message;
-    return;
+    status.textContent = "Could not publish your comment: " + (error.message || "Please try again.");
   }
-
-  document.getElementById("commentInput").value = "";
-  status.style.color = "#75d68b";
-  status.textContent = "Your comment has been submitted and is awaiting administrator approval.";
 }
 
 /* ADMIN COMMENT MODERATION */
@@ -1666,6 +1578,7 @@ function closeLogin() {
   document.getElementById("login").style.display = "none";
   removePrivateAdminRoute();
   showPage("HOME");
+  initializeAnonymousViewer();
 }
 
 /* SECURE ADMIN LOGIN */
@@ -1712,6 +1625,7 @@ async function login() {
   isAdmin = true;
   currentAdminId = user.id;
   currentViewer = null;
+  visitorName = "";
   showAdminPanel();
   await fetchPublicContent();
 }
@@ -1799,10 +1713,15 @@ async function logout() {
   isAdmin = false;
   currentAdminId = null;
   currentViewer = null;
+  visitorName = "";
+
   await supabaseClient.auth.signOut();
+
   document.getElementById("admin").style.display = "none";
   removePrivateAdminRoute();
   showPage("HOME");
+
+  await initializeAnonymousViewer();
 }
 
 /* ADMIN VISITOR ANALYTICS */
