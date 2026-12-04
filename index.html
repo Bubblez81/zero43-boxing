@@ -1149,7 +1149,7 @@ function showPage(page,button) {
 
   document.getElementById("hero").style.display = page === "HOME" ? "flex" : "none";
   document.getElementById("player").style.display = "none";
-  document.getElementById("articleReader").style.display = "none";
+  
   hideAllAuthPanels();
 
   document.getElementById("content").style.display = "block";
@@ -1195,7 +1195,7 @@ function openPlayer(video) {
   const frame = document.getElementById("playerFrame");
   const player = document.getElementById("player");
 
-  document.getElementById("articleReader").style.display = "none";
+  
 
   frame.innerHTML = "";
 
@@ -1237,7 +1237,7 @@ function openPlayer(video) {
 
   player.style.display = "block";
 
-  loadComments(video.id,"video");
+  
 
   player.scrollIntoView({behavior:"smooth",block:"start"});
 }
