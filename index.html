@@ -1378,19 +1378,16 @@ async function loadComments(contentId) {
 }
 
 /* SUBMIT VIEWER COMMENT */
+/* SUBMIT VIEWER COMMENT */
 async function submitComment() {
   const status = document.getElementById("commentStatus");
   const nameInput = document.getElementById("commentDisplayName");
   const commentInput = document.getElementById("commentInput");
+  const submitButton = document.querySelector(".viewer-btn");
   const body = commentInput.value.trim();
 
   status.style.color = "#ff7777";
   status.textContent = "";
-
-  if(!currentViewer || !currentViewer.is_anonymous) {
-    status.textContent = "Your visitor session is not ready. Please refresh the app and try again.";
-    return;
-  }
 
   if(!currentVideoId) {
     status.textContent = "Please open a video before posting a comment.";
@@ -1399,12 +1396,32 @@ async function submitComment() {
 
   if(body.length < 1 || body.length > 1000) {
     status.textContent = "Your comment must contain between 1 and 1000 characters.";
+    commentInput.focus();
     return;
+  }
+
+  if(isAdmin && isPrivateAdminRoute()) {
+    status.textContent = "Please open the public ZERO43 BOXING app to post a viewer comment.";
+    return;
+  }
+
+  if(submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "PLEASE WAIT...";
   }
 
   status.style.color = "#d6ad55";
 
   try {
+    if(!currentViewer || !currentViewer.is_anonymous) {
+      status.textContent = "Connecting securely to ZERO43...";
+      await initializeAnonymousViewer();
+    }
+
+    if(!currentViewer || !currentViewer.is_anonymous) {
+      throw new Error("Your secure visitor session could not be created. Please refresh the app and try again.");
+    }
+
     if(!visitorName) {
       const chosenName = nameInput.value.trim();
 
@@ -1416,7 +1433,6 @@ async function submitComment() {
       }
 
       status.textContent = "Saving your display name...";
-
       await saveVisitorName(chosenName);
     }
 
@@ -1442,9 +1458,13 @@ async function submitComment() {
     console.error("Comment submission error:",error);
     status.style.color = "#ff7777";
     status.textContent = "Could not publish your comment: " + (error.message || "Please try again.");
+  } finally {
+    if(submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = "POST COMMENT";
+    }
   }
 }
-
 /* ADMIN COMMENT MODERATION */
 async function renderCommentModeration() {
   if(!isAdmin || !isPrivateAdminRoute()) return;
