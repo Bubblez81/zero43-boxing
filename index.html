@@ -265,7 +265,7 @@ main {padding:30px 5% 80px}
 <body>
 
 <div id="intro">
-  <video id="introFight" class="intro-fight" autoplay muted playsinline preload="auto">
+<video id="introFight" class="intro-fight" autoplay muted playsinline preload="metadata">
     <source src="zero43_glove_knuckle_bump.mp4" type="video/mp4">
   </video>
   <img id="introLogo" class="intro-logo" alt="ZERO43 Media Logo">
@@ -946,35 +946,59 @@ supabaseClient.auth.onAuthStateChange(function(event,session) {
 
 });
 
-/* INITIAL LOAD */
-window.addEventListener("load",async function() {
-  loadSharedLogo();
-  await fetchPublicContent();
-  recordZero43Visit("HOME");
+/* FAST INITIAL STARTUP
+   Start the intro as soon as the page structure is ready.
+   Network requests run in the background and cannot hold up the opening. */
+document.addEventListener("DOMContentLoaded",function() {
+  const intro = document.getElementById("intro");
+  const introFight = document.getElementById("introFight");
+  const crowdAudio = document.getElementById("crowdAudio");
 
-  if(!recoveryMode) {
-    startVoice();
-    setTimeout(function() {
-      document.getElementById("intro").classList.add("hide");
-      const crowdAudio = document.getElementById("crowdAudio");
+  function finishIntro() {
+    if(intro) intro.classList.add("hide");
+    if(introFight) introFight.pause();
+    if(crowdAudio) {
       crowdAudio.pause();
       crowdAudio.currentTime = 0;
-      if(window.speechSynthesis) speechSynthesis.cancel();
-    },3000);
+    }
+    if(window.speechSynthesis) speechSynthesis.cancel();
+  }
 
-    await restoreAdminSession();
+  if(recoveryMode) {
+    finishIntro();
+    showPasswordReset();
+    return;
+  }
 
+  if(introFight) {
+    const playback = introFight.play();
+    if(playback && typeof playback.catch === "function") {
+      playback.catch(function(error) {
+        console.log("ZERO43 intro autoplay was not available:",error);
+      });
+    }
+  }
+
+  window.setTimeout(finishIntro,3000);
+
+  loadSharedLogo();
+  fetchPublicContent();
+  recordZero43Visit("HOME");
+
+  restoreAdminSession().then(async function() {
     if(!isAdmin && !isPrivateAdminRoute()) {
       await initializeAnonymousViewer();
     }
 
     renderViewerAccount();
 
-    if(isPrivateAdminRoute() && !isAdmin) openLogin();
-  } else {
-    document.getElementById("intro").classList.add("hide");
-    showPasswordReset();
-  }
+    if(isPrivateAdminRoute() && !isAdmin) {
+      openLogin();
+    }
+  }).catch(function(error) {
+    console.error("ZERO43 session startup error:",error);
+    renderViewerAccount();
+  });
 });
 
 /* UPLOAD VIDEO FILE */
@@ -1283,17 +1307,13 @@ function closePlayer() {
 }
 
 /* COMMENTS: SHOW NAME SETUP OR SAVED NAME */
+/* COMMENTS: KEEP THE WRITING BOX VISIBLE */
 function updateCommentComposer() {
   const composer = document.getElementById("commentComposer");
   const nameSetup = document.getElementById("commentNameSetup");
   const savedName = document.getElementById("commentSavedName");
 
   if(!composer || !nameSetup || !savedName) return;
-
-  if(!currentViewer || !currentViewer.is_anonymous) {
-    composer.style.display = "none";
-    return;
-  }
 
   composer.style.display = "block";
 
@@ -1304,9 +1324,9 @@ function updateCommentComposer() {
   } else {
     nameSetup.style.display = "block";
     savedName.style.display = "none";
+    savedName.textContent = "";
   }
 }
-
 /* LOAD APPROVED COMMENTS FOR A VIDEO */
 async function loadComments(contentId) {
   const list = document.getElementById("commentsList");
