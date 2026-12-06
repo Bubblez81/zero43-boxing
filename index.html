@@ -83,12 +83,20 @@ nav button.active .live-icon {color:var(--red)}
 }
 
 /* HEADER */
+
 header {
-  background:#101010;border-bottom:2px solid var(--gold);
-  padding:12px 5%;display:flex;align-items:center;
-  justify-content:space-between;gap:15px;
-  position:sticky;top:0;z-index:100;
+  background:#101010;
+  border-bottom:2px solid var(--gold);
+  padding:calc(12px + env(safe-area-inset-top, 0px)) 5% 12px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  position:sticky;
+  top:0;
+  z-index:100;
 }
+
 .brand {display:flex;align-items:center;gap:10px;color:var(--gold);font-size:23px;font-weight:1000;flex-shrink:0}
 .brand img {width:48px;height:48px;object-fit:contain}
 .brand small {display:block;font-size:9px;letter-spacing:4px;color:white}
@@ -111,7 +119,11 @@ nav button {
 .gold-btn {background:var(--gold);color:black;border:0;padding:14px 24px;font-weight:900;border-radius:3px}
 
 /* CONTENT */
-main {padding:30px 5% 80px}
+mai
+main {
+  padding:30px 5% calc(80px + env(safe-area-inset-bottom, 0px));
+}
+n {padding:30px 5% 80px}
 .section-title {
   font-size:22px;font-weight:900;margin:25px 0 17px;
   border-left:4px solid var(--gold);padding-left:12px;
