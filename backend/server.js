@@ -553,16 +553,29 @@ app.delete(
 // VISITOR TRACKING
 // --------------------------------------------------
 
+
 app.post("/api/visits", async (req, res) => {
   try {
     const page = typeof req.body.page === "string"
       ? req.body.page.trim().slice(0, 200)
       : "/";
 
+    const suppliedVisitorId = typeof req.body.visitor_id === "string"
+      ? req.body.visitor_id.trim()
+      : "";
+
+    // Accept a valid UUID supplied by the visitor's browser.
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    const visitorId = uuidPattern.test(suppliedVisitorId)
+      ? suppliedVisitorId
+      : randomUUID();
+
     await pool.query(
       `INSERT INTO zero43_visits (visitor_id, page)
        VALUES ($1, $2)`,
-      [randomUUID(), page]
+      [visitorId, page]
     );
 
     res.status(201).json({
@@ -575,6 +588,7 @@ app.post("/api/visits", async (req, res) => {
     return sendError(res, 500, "Unable to record visit.");
   }
 });
+
 
 // --------------------------------------------------
 // ADMIN: VISITOR ANALYTICS
