@@ -499,7 +499,7 @@ main {padding:30px 5% 80px}
 const SUPABASE_URL = "https://oyjxrnwewqryzakyxmmj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nKMinSO_vUTUKQFDcNPdBw_qz_aH7_b";
 const STORAGE_BUCKET = "zero43-media";
-
+const API_BASE_URL = "https://zero43-boxing.onrender.com";
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY,
@@ -526,14 +526,35 @@ function getZero43VisitorId() {
   return visitorId;
 }
 
+
 async function recordZero43Visit(page) {
   if(isPrivateAdminRoute() || lastTrackedPage === page) return;
+
   lastTrackedPage = page;
-  const {error} = await supabaseClient.from("zero43_visits").insert({
-    visitor_id:getZero43VisitorId(),page:page
-  });
-  if(error) console.error("ZERO43 visit tracking error:",error.message);
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/visits`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        visitor_id: getZero43VisitorId(),
+        page: page
+      })
+    });
+
+    const result = await response.json();
+
+    if(!response.ok || !result.success) {
+      throw new Error(result.error || "Unable to record visit.");
+    }
+
+  } catch(error) {
+    console.error("ZERO43 visit tracking error:", error.message);
+  }
 }
+
 
 /* PRIVATE ADMIN ROUTE */
 function isPrivateAdminRoute() {
@@ -667,27 +688,32 @@ function mapDatabaseVideo(row) {
 }
 
 /* LOAD PUBLIC CONTENT */
+
 async function fetchPublicContent() {
   const grid = document.getElementById("videoGrid");
-  try {
-    const {data,error} = await supabaseClient
-      .from("zero43_content").select("*").eq("status","published")
-      .order("published_at",{ascending:false});
 
-    if(error) {
-      console.error("Could not load shared content:",error.message);
-      if(videos.length === 0 && grid) {
-        grid.innerHTML = '<p class="empty-message">Unable to load boxing content. Please refresh the app.</p>';
-      }
-      return;
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/content`);
+    const result = await response.json();
+
+    if(!response.ok || !result.success) {
+      throw new Error(result.error || "Could not load shared content.");
     }
 
-    videos = (data || []).map(mapDatabaseVideo);
+    videos = (result.data || []).map(mapDatabaseVideo);
+
     renderVideos();
+
     if(activePage !== "HOME") showPage(activePage);
+
     if(isAdmin && isPrivateAdminRoute()) renderAdmin();
+
   } catch(error) {
-    console.error("Content loading error:",error);
+    console.error("Content loading error:", error.message);
+
+    if(videos.length === 0 && grid) {
+      grid.innerHTML = '<p class="empty-message">Unable to load boxing content. Please refresh the app.</p>';
+    }
   }
 }
 
@@ -753,23 +779,25 @@ function applyLogo() {
 }
 
 /* VIEWER ACCOUNT DISPLAY */
+
 function renderViewerAccount() {
   const text = document.getElementById("viewerAccountText");
 
   if(!text) return;
 
-  if(currentViewer && currentViewer.is_anonymous) {
-    text.textContent = visitorName
-      ? "YOU ARE COMMENTING AS " + visitorName
-      : "You can watch freely. Choose a name when you want to comment.";
+  const guestToken = localStorage.getItem("zero43_guest_token");
+
+  if(guestToken && visitorName) {
+    text.textContent = "YOU ARE COMMENTING AS " + visitorName;
   } else {
-    text.textContent = "You can watch and comment on ZERO43 BOXING without registering.";
+    text.textContent = "You can watch freely. Choose a name when you want to comment.";
   }
 
   updateCommentComposer();
 }
 
 /* INITIALISE ANONYMOUS VISITOR */
+
 async function initializeAnonymousViewer() {
   if(anonymousInitPromise) return anonymousInitPromise;
 
@@ -777,49 +805,33 @@ async function initializeAnonymousViewer() {
     if(isPrivateAdminRoute() && !isAdmin) return;
 
     try {
-      const {data,error} = await supabaseClient.auth.getSession();
-      if(error) throw error;
+      currentViewer = null;
 
-      let session = data.session;
+      visitorName = String(
+        localStorage.getItem("zero43_guest_name") || ""
+      ).trim();
 
-      if(session && session.user.is_anonymous) {
-        currentViewer = session.user;
-        visitorName = String(session.user.user_metadata?.display_name || "").trim();
-        renderViewerAccount();
-        return;
-      }
+      const guestToken = localStorage.getItem("zero43_guest_token");
 
-      if(session && !session.user.is_anonymous) {
-        const {error:signOutError} = await supabaseClient.auth.signOut();
-        if(signOutError) throw signOutError;
-      }
-
-      if(isPrivateAdminRoute() && !isAdmin) {
-        currentViewer = null;
+      if(!guestToken) {
         visitorName = "";
-        renderViewerAccount();
-        return;
       }
-
-      const {data:anonymousData,error:anonymousError} =
-        await supabaseClient.auth.signInAnonymously();
-
-      if(anonymousError) throw anonymousError;
-
-      currentViewer = anonymousData.user;
-      visitorName = String(anonymousData.user?.user_metadata?.display_name || "").trim();
 
       renderViewerAccount();
 
     } catch(error) {
-      console.error("ZERO43 anonymous visitor setup error:",error);
+      console.error("ZERO43 guest visitor setup error:", error);
+
       currentViewer = null;
       visitorName = "";
+
       const status = document.getElementById("commentStatus");
+
       if(status) {
         status.style.color = "#ff7777";
         status.textContent = "Visitor commenting is temporarily unavailable. Please refresh the app and try again.";
       }
+
       renderViewerAccount();
     }
   })();
@@ -831,7 +843,9 @@ async function initializeAnonymousViewer() {
   }
 }
 
+
 /* SAVE VISITOR NAME TO ANONYMOUS SUPABASE IDENTITY */
+
 async function saveVisitorName(name) {
   const cleanName = String(name || "").trim();
 
@@ -839,35 +853,30 @@ async function saveVisitorName(name) {
     throw new Error("Your display name must contain between 2 and 40 characters.");
   }
 
-  if(!currentViewer || !currentViewer.is_anonymous) {
-    throw new Error("Your anonymous visitor session is not ready. Please refresh the app.");
-  }
-
-  const {data,error} = await supabaseClient.auth.updateUser({
-    data:{display_name:cleanName}
+  const response = await fetch(`${API_BASE_URL}/api/guest/session`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      display_name: cleanName
+    })
   });
 
-  if(error) throw error;
+  const result = await response.json();
 
-  currentViewer = data.user;
-
-  /* Refresh the session so the updated name is included in the JWT policy check. */
-  const {data:refreshed,error:refreshError} =
-    await supabaseClient.auth.refreshSession();
-
-  if(refreshError) throw refreshError;
-
-  if(refreshed.user) {
-    currentViewer = refreshed.user;
+  if(!response.ok || !result.success || !result.token) {
+    throw new Error(result.error || "Could not create your visitor session.");
   }
 
-  visitorName = String(currentViewer.user_metadata?.display_name || "").trim();
+  localStorage.setItem("zero43_guest_token", result.token);
+  localStorage.setItem("zero43_guest_name", result.display_name);
 
-  if(visitorName !== cleanName) {
-    throw new Error("Your display name could not be saved. Please try again.");
-  }
+  currentViewer = null;
+  visitorName = result.display_name;
 
   renderViewerAccount();
+
   return visitorName;
 }
 
@@ -892,6 +901,7 @@ function startVoice() {
 }
 
 /* RESTORE EXISTING SESSION */
+
 async function restoreAdminSession() {
   const {data,error} = await supabaseClient.auth.getSession();
 
@@ -899,42 +909,47 @@ async function restoreAdminSession() {
     isAdmin = false;
     currentAdminId = null;
     currentViewer = null;
-    visitorName = "";
+    visitorName = localStorage.getItem("zero43_guest_name") || "";
     renderViewerAccount();
+
+    if(isPrivateAdminRoute()) openLogin();
     return;
   }
 
   const user = data.session.user;
+  const accessToken = data.session.access_token;
 
-  const {data:adminRecord,error:adminError} = await supabaseClient
-    .from("zero43_admins").select("user_id").eq("user_id",user.id).maybeSingle();
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/admin/me`, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`
+      }
+    });
 
-  if(!adminError && adminRecord) {
-    isAdmin = true;
-    currentAdminId = user.id;
-    currentViewer = null;
-    visitorName = "";
-    if(isPrivateAdminRoute()) showAdminPanel();
-  } else {
-    isAdmin = false;
-    currentAdminId = null;
+    const result = await response.json();
 
-    if(user.is_anonymous) {
-      currentViewer = user;
-      visitorName = String(user.user_metadata?.display_name || "").trim();
-      renderViewerAccount();
-    } else {
+    if(response.ok && result.success && result.admin) {
+      isAdmin = true;
+      currentAdminId = user.id;
       currentViewer = null;
       visitorName = "";
-      renderViewerAccount();
 
-      if(!isPrivateAdminRoute()) {
-        await initializeAnonymousViewer();
-      } else {
-        openLogin();
-      }
+      if(isPrivateAdminRoute()) showAdminPanel();
+      return;
     }
+
+  } catch(error) {
+    console.error("Admin verification error:", error.message);
   }
+
+  isAdmin = false;
+  currentAdminId = null;
+  currentViewer = null;
+  visitorName = localStorage.getItem("zero43_guest_name") || "";
+  renderViewerAccount();
+
+  if(isPrivateAdminRoute()) openLogin();
 }
 
 /* SUPABASE AUTH EVENTS */
@@ -1037,6 +1052,7 @@ async function uploadVideoFile(file) {
 }
 
 /* PUBLISH CONTENT */
+
 async function publishVideo() {
   if(!isAdmin || !currentAdminId || !isPrivateAdminRoute()) {
     alert("Please sign in through the private ZERO43 administrator address.");
@@ -1056,25 +1072,40 @@ async function publishVideo() {
   status.style.color = "#d6ad55";
   status.textContent = "";
 
-  if(!title) {status.textContent="Please enter a content title.";return;}
-  if(!file && !link) {status.textContent="Please paste a video link or choose a video file to upload.";return;}
+  if(!title) {
+    status.textContent = "Please enter a content title.";
+    return;
+  }
+
+  if(!file && !link) {
+    status.textContent = "Please paste a video link or choose a video file to upload.";
+    return;
+  }
 
   if(link) {
     try {
       const checkUrl = new URL(link);
       if(checkUrl.protocol !== "https:" && checkUrl.protocol !== "http:") {
-        status.textContent="Please enter a valid web link.";return;
+        status.textContent = "Please enter a valid web link.";
+        return;
       }
-    } catch(e) {status.textContent="Please enter a valid video URL.";return;}
+    } catch(e) {
+      status.textContent = "Please enter a valid video URL.";
+      return;
+    }
   }
 
   if(image) {
     try {
       const imageUrl = new URL(image);
       if(imageUrl.protocol !== "https:" && imageUrl.protocol !== "http:") {
-        status.textContent="Please enter a valid thumbnail image URL.";return;
+        status.textContent = "Please enter a valid thumbnail image URL.";
+        return;
       }
-    } catch(e) {status.textContent="Please check the thumbnail image URL.";return;}
+    } catch(e) {
+      status.textContent = "Please check the thumbnail image URL.";
+      return;
+    }
   }
 
   button.disabled = true;
@@ -1082,34 +1113,73 @@ async function publishVideo() {
   status.textContent = "Preparing your content...";
 
   try {
+    const {data:sessionData,error:sessionError} =
+      await supabaseClient.auth.getSession();
+
+    if(sessionError || !sessionData.session) {
+      throw new Error("Your administrator session has expired. Please sign in again.");
+    }
+
+    const accessToken = sessionData.session.access_token;
+
     let mediaUrl = link;
-    let platform = detectPlatform(link,selectedPlatform);
+    let platform = detectPlatform(link, selectedPlatform);
     let uploaded = false;
 
     if(file) {
-      if(!file.type.startsWith("video/")) throw new Error("Please choose a valid video file.");
+      if(!file.type.startsWith("video/")) {
+        throw new Error("Please choose a valid video file.");
+      }
+
       status.textContent = "Uploading video file to online storage. Please wait...";
+
       mediaUrl = await uploadVideoFile(file);
       platform = "direct";
       uploaded = true;
     }
 
-    const embed = getEmbed(mediaUrl,platform);
-    if(!embed) throw new Error("The video link could not be prepared. Check that it is a supported video link.");
+    const embed = getEmbed(mediaUrl, platform);
+
+    if(!embed) {
+      throw new Error("The video link could not be prepared. Check that it is a supported video link.");
+    }
 
     const record = {
-      title:title,slug:makeSlug(title),content_type:getContentType(category),
-      excerpt:description.slice(0,300),body:description,media_url:mediaUrl,
-      thumbnail_url:image || null,status:"published",
-      published_at:new Date().toISOString(),created_by:currentAdminId,
-      metadata:{category:category,platform:platform,uploaded:uploaded,original_link:uploaded ? "" : link}
+      title: title,
+      slug: makeSlug(title),
+      content_type: getContentType(category),
+      excerpt: description.slice(0, 300),
+      body: description,
+      media_url: mediaUrl,
+      thumbnail_url: image || null,
+      status: "published",
+      metadata: {
+        category: category,
+        platform: platform,
+        uploaded: uploaded,
+        original_link: uploaded ? "" : link
+      }
     };
 
     status.textContent = "Saving content to the shared ZERO43 database...";
-    const {data,error} = await supabaseClient.from("zero43_content").insert(record).select().single();
-    if(error) throw new Error("Database publishing failed: " + error.message);
 
-    videos.unshift(mapDatabaseVideo(data));
+    const response = await fetch(`${API_BASE_URL}/api/admin/content`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${accessToken}`
+      },
+      body: JSON.stringify(record)
+    });
+
+    const result = await response.json();
+
+    if(!response.ok || !result.success || !result.data) {
+      throw new Error(result.error || "Database publishing failed.");
+    }
+
+    videos.unshift(mapDatabaseVideo(result.data));
+
     document.getElementById("videoTitle").value = "";
     document.getElementById("videoLink").value = "";
     document.getElementById("videoImage").value = "";
@@ -1117,13 +1187,15 @@ async function publishVideo() {
     document.getElementById("videoFile").value = "";
 
     renderVideos();
-    renderAdmin();
+    await renderAdmin();
+
     status.style.color = "#75d68b";
     status.textContent = "SUCCESS! Your content is published online and available to everyone using ZERO43 BOXING.";
+
     if(activePage !== "HOME") showPage(activePage);
 
   } catch(error) {
-    console.error(error);
+    console.error("Publishing error:", error);
     status.style.color = "#ff7777";
     status.textContent = error.message || "Something went wrong while publishing.";
   } finally {
@@ -1131,6 +1203,7 @@ async function publishVideo() {
     button.textContent = "PUBLISH CONTENT";
   }
 }
+
 
 /* VIDEO CARDS */
 function makeCard(video) {
@@ -1349,57 +1422,66 @@ function updateCommentComposer() {
   }
 }
 /* LOAD APPROVED COMMENTS FOR A VIDEO */
+
 async function loadComments(contentId) {
   const list = document.getElementById("commentsList");
   list.innerHTML = '<p class="empty-message">Loading comments...</p>';
 
-  const {data,error} = await supabaseClient
-    .from("zero43_comments")
-    .select("id,display_name,body,created_at")
-    .eq("content_id",contentId)
-    .eq("status","approved")
-    .order("created_at",{ascending:true});
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/comments/${encodeURIComponent(contentId)}`
+    );
 
-  if(error) {
+    const result = await response.json();
+
+    if(!response.ok || !result.success) {
+      throw new Error(result.error || "Could not load comments.");
+    }
+
+    const data = result.data || [];
+
+    list.innerHTML = "";
+
+    if(data.length === 0) {
+      list.innerHTML = '<p class="empty-message">Be the first to join the conversation.</p>';
+      return;
+    }
+
+    data.forEach(comment => {
+      const item = document.createElement("div");
+      item.className = "comment-item";
+
+      const heading = document.createElement("div");
+
+      const name = document.createElement("span");
+      name.className = "comment-name";
+      name.textContent = comment.display_name;
+
+      const date = document.createElement("span");
+      date.className = "comment-date";
+      date.textContent = comment.created_at
+        ? new Date(comment.created_at).toLocaleString()
+        : "";
+
+      heading.append(name,date);
+
+      const body = document.createElement("p");
+      body.className = "comment-body";
+      body.textContent = comment.body;
+
+      item.append(heading,body);
+      list.appendChild(item);
+    });
+
+  } catch(error) {
     console.error("Could not load comments:",error.message);
     list.innerHTML = '<p class="empty-message">Comments could not be loaded right now.</p>';
-    return;
   }
-
-  list.innerHTML = "";
-  if(!data || data.length === 0) {
-    list.innerHTML = '<p class="empty-message">Be the first to join the conversation.</p>';
-    return;
-  }
-
-  data.forEach(comment => {
-    const item = document.createElement("div");
-    item.className = "comment-item";
-
-    const heading = document.createElement("div");
-    const name = document.createElement("span");
-    name.className = "comment-name";
-    name.textContent = comment.display_name;
-
-    const date = document.createElement("span");
-    date.className = "comment-date";
-    date.textContent = comment.created_at
-      ? new Date(comment.created_at).toLocaleString()
-      : "";
-
-    heading.append(name,date);
-
-    const body = document.createElement("p");
-    body.className = "comment-body";
-    body.textContent = comment.body;
-
-    item.append(heading,body);
-    list.appendChild(item);
-  });
 }
 
 /* SUBMIT VIEWER COMMENT */
 /* SUBMIT VIEWER COMMENT */
+
 async function submitComment() {
   const status = document.getElementById("commentStatus");
   const nameInput = document.getElementById("commentDisplayName");
@@ -1434,16 +1516,9 @@ async function submitComment() {
   status.style.color = "#d6ad55";
 
   try {
-    if(!currentViewer || !currentViewer.is_anonymous) {
-      status.textContent = "Connecting securely to ZERO43...";
-      await initializeAnonymousViewer();
-    }
+    let guestToken = localStorage.getItem("zero43_guest_token");
 
-    if(!currentViewer || !currentViewer.is_anonymous) {
-      throw new Error("Your secure visitor session could not be created. Please refresh the app and try again.");
-    }
-
-    if(!visitorName) {
+    if(!guestToken || !visitorName) {
       const chosenName = nameInput.value.trim();
 
       if(chosenName.length < 2 || chosenName.length > 40) {
@@ -1453,21 +1528,35 @@ async function submitComment() {
         return;
       }
 
-      status.textContent = "Saving your display name...";
+      status.textContent = "Creating your secure visitor session...";
       await saveVisitorName(chosenName);
+
+      guestToken = localStorage.getItem("zero43_guest_token");
+    }
+
+    if(!guestToken) {
+      throw new Error("Your secure visitor session could not be created. Please try again.");
     }
 
     status.textContent = "Publishing your comment...";
 
-    const {error} = await supabaseClient.from("zero43_comments").insert({
-      content_id:currentVideoId,
-      user_id:currentViewer.id,
-      display_name:visitorName,
-      body:body,
-      status:"approved"
+    const response = await fetch(`${API_BASE_URL}/api/comments`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${guestToken}`
+      },
+      body: JSON.stringify({
+        content_id: currentVideoId,
+        body: body
+      })
     });
 
-    if(error) throw error;
+    const result = await response.json();
+
+    if(!response.ok || !result.success) {
+      throw new Error(result.error || "Could not publish your comment.");
+    }
 
     commentInput.value = "";
     status.style.color = "#75d68b";
@@ -1486,7 +1575,9 @@ async function submitComment() {
     }
   }
 }
+
 /* ADMIN COMMENT MODERATION */
+
 async function renderCommentModeration() {
   if(!isAdmin || !isPrivateAdminRoute()) return;
 
@@ -1495,126 +1586,128 @@ async function renderCommentModeration() {
 
   list.innerHTML = '<p class="empty-message">Loading viewer comments...</p>';
 
-  const {data,error} = await supabaseClient
-    .from("zero43_comments")
-    .select("id,content_id,display_name,body,status,created_at")
-    .order("created_at",{ascending:false});
+  try {
+    const {data:sessionData,error:sessionError} =
+      await supabaseClient.auth.getSession();
 
-  if(error) {
+    if(sessionError || !sessionData.session) {
+      throw new Error("Your administrator session has expired. Please sign in again.");
+    }
+
+    const accessToken = sessionData.session.access_token;
+
+    const response = await fetch(`${API_BASE_URL}/api/admin/comments`, {
+      headers: {
+        "Authorization": `Bearer ${accessToken}`
+      }
+    });
+
+    const result = await response.json();
+
+    if(!response.ok || !result.success) {
+      throw new Error(result.error || "Could not load viewer comments.");
+    }
+
+    const data = result.data || [];
+
+    list.innerHTML = "";
+
+    if(data.length === 0) {
+      list.innerHTML = '<p class="empty-message">No viewer comments yet.</p>';
+      return;
+    }
+
+    const notice = document.createElement("p");
+    notice.className = "empty-message";
+    notice.textContent = "Comments are published immediately; delete inappropriate comments here.";
+    list.appendChild(notice);
+
+    data.forEach(comment => {
+      const item = document.createElement("div");
+      item.className = "comment-admin-item";
+
+      const name = document.createElement("strong");
+      name.style.color = "var(--gold)";
+      name.textContent = comment.display_name || "Viewer";
+
+      const status = document.createElement("span");
+      status.className = "comment-status";
+      status.textContent = "  [PUBLISHED]";
+
+      const body = document.createElement("p");
+      body.textContent = comment.body || "";
+
+      const date = document.createElement("small");
+      date.style.color = "#888";
+      date.textContent = comment.created_at
+        ? new Date(comment.created_at).toLocaleString()
+        : "";
+
+      const video = videos.find(v => v.id === comment.content_id);
+      const videoTitle = document.createElement("p");
+      videoTitle.style.color = "#aaa";
+      videoTitle.textContent = "Video: " +
+        (video ? video.title : "Content ID " + comment.content_id);
+
+      const actions = document.createElement("div");
+      actions.style.marginTop = "12px";
+
+      const remove = document.createElement("button");
+      remove.className = "admin-btn";
+      remove.style.background = "#a83232";
+      remove.style.color = "white";
+      remove.textContent = "DELETE";
+
+      remove.onclick = async function() {
+        if(!isAdmin || !isPrivateAdminRoute()) return;
+        if(!confirm("Permanently delete this viewer comment?")) return;
+
+        remove.disabled = true;
+        remove.textContent = "DELETING...";
+
+        try {
+          const deleteResponse = await fetch(
+            `${API_BASE_URL}/api/admin/comments/${encodeURIComponent(comment.id)}`,
+            {
+              method: "DELETE",
+              headers: {
+                "Authorization": `Bearer ${accessToken}`
+              }
+            }
+          );
+
+          const deleteResult = await deleteResponse.json();
+
+          if(!deleteResponse.ok || !deleteResult.success) {
+            throw new Error(deleteResult.error || "Could not delete comment.");
+          }
+
+          await renderCommentModeration();
+
+          if(currentVideoId) {
+            await loadComments(currentVideoId);
+          }
+
+        } catch(error) {
+          alert("Could not delete comment: " + error.message);
+          remove.disabled = false;
+          remove.textContent = "DELETE";
+        }
+      };
+
+      actions.appendChild(remove);
+      item.append(name,status,body,date,videoTitle,actions);
+      list.appendChild(item);
+    });
+
+  } catch(error) {
     console.error("Comment moderation error:",error);
     list.innerHTML =
       '<p class="empty-message">Could not load comments: ' +
       safeText(error.message) + '</p>';
-    return;
   }
-
-  list.innerHTML = "";
-
-  if(!data || data.length === 0) {
-    list.innerHTML = '<p class="empty-message">No viewer comments yet.</p>';
-    return;
-  }
-
-  data.forEach(comment => {
-    const item = document.createElement("div");
-    item.className = "comment-admin-item";
-
-    const name = document.createElement("strong");
-    name.style.color = "var(--gold)";
-    name.textContent = comment.display_name || "Viewer";
-
-    const status = document.createElement("span");
-    status.className = "comment-status";
-    status.textContent = "  [" + String(comment.status || "unknown").toUpperCase() + "]";
-
-    const body = document.createElement("p");
-    body.textContent = comment.body || "";
-
-    const date = document.createElement("small");
-    date.style.color = "#888";
-    date.textContent = comment.created_at
-      ? new Date(comment.created_at).toLocaleString()
-      : "";
-
-    const video = videos.find(v => v.id === comment.content_id);
-    const videoTitle = document.createElement("p");
-    videoTitle.style.color = "#aaa";
-    videoTitle.textContent = "Video: " +
-      (video ? video.title : "Content ID " + comment.content_id);
-
-    const actions = document.createElement("div");
-    actions.style.marginTop = "12px";
-
-    if(comment.status !== "approved") {
-      const approve = document.createElement("button");
-      approve.className = "admin-btn";
-      approve.textContent = "APPROVE";
-
-      approve.onclick = async function() {
-        if(!isAdmin || !isPrivateAdminRoute()) return;
-
-        approve.disabled = true;
-        approve.textContent = "APPROVING...";
-
-        const {error} = await supabaseClient
-          .from("zero43_comments")
-          .update({status:"approved"})
-          .eq("id",comment.id);
-
-        if(error) {
-          alert("Could not approve comment: " + error.message);
-          approve.disabled = false;
-          approve.textContent = "APPROVE";
-          return;
-        }
-
-        await renderCommentModeration();
-
-        if(currentVideoId) {
-          loadComments(currentVideoId);
-        }
-      };
-
-      actions.appendChild(approve);
-    }
-
-    const remove = document.createElement("button");
-    remove.className = "admin-btn";
-    remove.style.background = "#a83232";
-    remove.style.color = "white";
-    remove.textContent = "DELETE";
-
-    remove.onclick = async function() {
-      if(!isAdmin || !isPrivateAdminRoute()) return;
-      if(!confirm("Permanently delete this viewer comment?")) return;
-
-      remove.disabled = true;
-      remove.textContent = "DELETING...";
-
-      const {error} = await supabaseClient
-        .from("zero43_comments")
-        .delete()
-        .eq("id",comment.id);
-
-      if(error) {
-        alert("Could not delete comment: " + error.message);
-        remove.disabled = false;
-        remove.textContent = "DELETE";
-        return;
-      }
-
-      await renderCommentModeration();
-
-      if(currentVideoId) {
-        loadComments(currentVideoId);
-      }
-    };
-
-    actions.appendChild(remove);
-    item.append(name,status,body,date,videoTitle,actions);
-    list.appendChild(item);
-  });
 }
+
 
 /* OPEN ADMIN LOGIN - PRIVATE ROUTE ONLY */
 function openLogin() {
@@ -1643,6 +1736,7 @@ function closeLogin() {
 }
 
 /* SECURE ADMIN LOGIN */
+
 async function login() {
   if(!isPrivateAdminRoute()) {
     alert("Please use the private administrator address.");
@@ -1664,7 +1758,10 @@ async function login() {
   message.style.color = "#d6ad55";
   message.textContent = "Signing in...";
 
-  const {data,error} = await supabaseClient.auth.signInWithPassword({email:email,password:password});
+  const {data,error} = await supabaseClient.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
 
   if(error) {
     message.style.color = "#ff7777";
@@ -1672,24 +1769,45 @@ async function login() {
     return;
   }
 
-  const user = data.user;
-  const {data:adminRecord,error:adminError} = await supabaseClient
-    .from("zero43_admins").select("user_id").eq("user_id",user.id).maybeSingle();
+  const accessToken = data.session?.access_token;
 
-  if(adminError || !adminRecord) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/admin/me`, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`
+      }
+    });
+
+    const result = await response.json();
+
+    if(!response.ok || !result.success || !result.admin) {
+      await supabaseClient.auth.signOut();
+      message.style.color = "#ff7777";
+      message.textContent = "This account is not authorised as a ZERO43 administrator.";
+      return;
+    }
+
+    isAdmin = true;
+    currentAdminId = data.user.id;
+    currentViewer = null;
+    visitorName = "";
+
+    message.textContent = "";
+    showAdminPanel();
+    await fetchPublicContent();
+
+  } catch(error) {
     await supabaseClient.auth.signOut();
-    message.style.color = "#ff7777";
-    message.textContent = "This account is not authorised as a ZERO43 administrator.";
-    return;
-  }
+    isAdmin = false;
+    currentAdminId = null;
 
-  isAdmin = true;
-  currentAdminId = user.id;
-  currentViewer = null;
-  visitorName = "";
-  showAdminPanel();
-  await fetchPublicContent();
+    message.style.color = "#ff7777";
+    message.textContent = "Unable to verify administrator access. Please try again.";
+    console.error("Admin login verification error:", error.message);
+  }
 }
+
 
 /* ADMIN PASSWORD RESET EMAIL */
 async function sendPasswordReset() {
@@ -1786,127 +1904,160 @@ async function logout() {
 }
 
 /* ADMIN VISITOR ANALYTICS */
+
 async function renderAnalytics() {
   const panel = document.getElementById("zero43Analytics");
+
   if(!panel || !isAdmin || !isPrivateAdminRoute()) return;
 
   panel.innerHTML = '<p class="empty-message">Loading visitor statistics...</p>';
 
   try {
-    let visits = [];
-    let start = 0;
-    const batchSize = 1000;
+    const {data:sessionData,error:sessionError} =
+      await supabaseClient.auth.getSession();
 
-    while(true) {
-      const {data,error} = await supabaseClient
-        .from("zero43_visits").select("visitor_id,visited_at")
-        .order("visited_at",{ascending:false})
-        .range(start,start + batchSize - 1);
-
-      if(error) throw error;
-      visits = visits.concat(data || []);
-      if(!data || data.length < batchSize) break;
-      start += batchSize;
+    if(sessionError || !sessionData.session) {
+      throw new Error("Your administrator session has expired. Please sign in again.");
     }
 
-    const now = new Date();
-    const today = new Date(now.getFullYear(),now.getMonth(),now.getDate());
-    const sevenDaysAgo = new Date(now);
-    sevenDaysAgo.setDate(now.getDate() - 7);
-    const thirtyDaysAgo = new Date(now);
-    thirtyDaysAgo.setDate(now.getDate() - 30);
+    const response = await fetch(`${API_BASE_URL}/api/admin/analytics`, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${sessionData.session.access_token}`
+      }
+    });
 
-    const todayVisits = visits.filter(v => new Date(v.visited_at) >= today).length;
-    const last7Days = visits.filter(v => new Date(v.visited_at) >= sevenDaysAgo).length;
-    const last30Days = visits.filter(v => new Date(v.visited_at) >= thirtyDaysAgo).length;
-    const uniqueVisitors = new Set(visits.map(v => v.visitor_id)).size;
+    const result = await response.json();
+
+    if(!response.ok || !result.success || !result.data) {
+      throw new Error(result.error || "Could not load analytics.");
+    }
+
+    const data = result.data;
 
     const stats = [
-      ["TOTAL VISITS",visits.length],
-      ["ESTIMATED UNIQUE VISITORS",uniqueVisitors],
-      ["VISITS TODAY",todayVisits],
-      ["LAST 7 DAYS",last7Days],
-      ["LAST 30 DAYS",last30Days]
+      ["TOTAL VISITS", Number(data.total_visits || 0)],
+      ["ESTIMATED UNIQUE VISITORS", Number(data.estimated_unique_visitors || 0)],
+      ["VISITS TODAY", Number(data.visits_today || 0)],
+      ["LAST 7 DAYS", Number(data.visits_last_7_days || 0)],
+      ["LAST 30 DAYS", Number(data.visits_last_30_days || 0)]
     ];
 
     panel.innerHTML = "";
+
     stats.forEach(stat => {
       const card = document.createElement("div");
       card.style.cssText = "background:#171717;border:1px solid #444;border-left:4px solid var(--gold);padding:16px;margin:10px 0;border-radius:6px;";
+
       const heading = document.createElement("p");
       heading.style.cssText = "color:#bbb;font-size:12px;margin:0 0 8px;";
       heading.textContent = stat[0];
+
       const number = document.createElement("strong");
       number.style.cssText = "color:var(--gold);font-size:28px;";
       number.textContent = stat[1].toLocaleString();
-      card.append(heading,number);
+
+      card.append(heading, number);
       panel.appendChild(card);
     });
 
   } catch(error) {
-    console.error("ZERO43 analytics error:",error);
-    panel.innerHTML = '<p class="empty-message">Could not load analytics. Please try again.</p>';
+    console.error("ZERO43 analytics error:", error.message);
+    panel.innerHTML = '<p class="empty-message">Could not load analytics: ' + safeText(error.message) + '</p>';
   }
 }
 
 /* ADMIN PUBLISHED CONTENT LIST */
+
 async function renderAdmin() {
   const list = document.getElementById("adminList");
   list.innerHTML = '<p class="empty-message">Loading shared content...</p>';
+
   if(!isAdmin || !isPrivateAdminRoute()) return;
 
-  const {data,error} = await supabaseClient
-    .from("zero43_content")
-    .select("id,title,content_type,metadata,status")
-    .eq("status","published")
-    .order("published_at",{ascending:false});
+  try {
+    const {data:sessionData} = await supabaseClient.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
 
-  if(error) {
-    list.innerHTML = '<p class="empty-message">Could not load published content: ' + safeText(error.message) + '</p>';
-    return;
-  }
+    if(!accessToken) {
+      list.innerHTML = '<p class="empty-message">Please sign in again.</p>';
+      return;
+    }
 
-  list.innerHTML = "";
-  (data || []).forEach(itemData => {
-    const item = document.createElement("div");
-    item.style.padding = "12px";
-    item.style.borderBottom = "1px solid #444";
-
-    const name = document.createElement("strong");
-    const category = (itemData.metadata || {}).category || itemData.content_type;
-    name.textContent = itemData.title + " – " + category;
-
-    const remove = document.createElement("button");
-    remove.className = "admin-btn";
-    remove.textContent = "DELETE";
-
-    remove.onclick = async function() {
-      if(!isAdmin || !isPrivateAdminRoute()) return;
-      if(!confirm("Delete this content for everyone using ZERO43 BOXING?")) return;
-
-      remove.disabled = true;
-      remove.textContent = "DELETING...";
-
-      const {error:deleteError} = await supabaseClient
-        .from("zero43_content").delete().eq("id",itemData.id);
-
-      if(deleteError) {
-        alert("Could not delete content: " + deleteError.message);
-        remove.disabled = false;
-        remove.textContent = "DELETE";
-        return;
+    const response = await fetch(`${API_BASE_URL}/api/admin/content`, {
+      headers: {
+        "Authorization": `Bearer ${accessToken}`
       }
+    });
 
-      await fetchPublicContent();
-      await renderAdmin();
-    };
+    const result = await response.json();
 
-    item.append(name,remove);
-    list.appendChild(item);
-  });
+    if(!response.ok || !result.success) {
+      throw new Error(result.error || "Could not load content.");
+    }
 
-  if(!data || data.length === 0) {
-    list.innerHTML = '<p class="empty-message">No content published yet.</p>';
+    const data = result.data || [];
+
+    list.innerHTML = "";
+
+    data.forEach(itemData => {
+      const item = document.createElement("div");
+      item.style.padding = "12px";
+      item.style.borderBottom = "1px solid #444";
+
+      const name = document.createElement("strong");
+      const category = (itemData.metadata || {}).category || itemData.content_type;
+      name.textContent = itemData.title + " – " + category + " (" + itemData.status + ")";
+
+      const remove = document.createElement("button");
+      remove.className = "admin-btn";
+      remove.textContent = "DELETE";
+
+      remove.onclick = async function() {
+        if(!isAdmin || !isPrivateAdminRoute()) return;
+        if(!confirm("Delete this content for everyone using ZERO43 BOXING?")) return;
+
+        remove.disabled = true;
+        remove.textContent = "DELETING...";
+
+        try {
+          const deleteResponse = await fetch(
+            `${API_BASE_URL}/api/admin/content/${encodeURIComponent(itemData.id)}`,
+            {
+              method: "DELETE",
+              headers: {
+                "Authorization": `Bearer ${accessToken}`
+              }
+            }
+          );
+
+          const deleteResult = await deleteResponse.json();
+
+          if(!deleteResponse.ok || !deleteResult.success) {
+            throw new Error(deleteResult.error || "Could not delete content.");
+          }
+
+          await fetchPublicContent();
+          await renderAdmin();
+
+        } catch(error) {
+          alert("Could not delete content: " + error.message);
+          remove.disabled = false;
+          remove.textContent = "DELETE";
+        }
+      };
+
+      item.append(name, remove);
+      list.appendChild(item);
+    });
+
+    if(data.length === 0) {
+      list.innerHTML = '<p class="empty-message">No content published yet.</p>';
+    }
+
+  } catch(error) {
+    console.error("Admin content loading error:", error.message);
+    list.innerHTML = '<p class="empty-message">Could not load content: ' + safeText(error.message) + '</p>';
   }
 }
 
