@@ -713,7 +713,7 @@ app.get("/api/comments/:contentId", async (req, res) => {
        INNER JOIN zero43_content AS v
          ON v.id = c.content_id
        WHERE c.content_id = $1
-         AND LOWER(TRIM(c.status)) = 'published'
+         AND LOWER(TRIM(c.status)) IN ('published', 'approved')
          AND v.status = 'published'
        ORDER BY c.created_at ASC`,
       [contentId]
