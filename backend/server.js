@@ -719,13 +719,7 @@ app.get("/api/comments/:contentId", async (req, res) => {
       [contentId]
     );
 
-    console.log(
-      "Public comments:",
-      contentId,
-      "Found:",
-      result.rows.length
-    );
-
+    
     res.json({
       success: true,
       data: result.rows
