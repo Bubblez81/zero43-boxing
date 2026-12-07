@@ -218,6 +218,68 @@ n {padding:30px 5% 80px}
 .comment-date {color:#888;font-size:11px;margin-left:8px}
 .comment-body {color:#eee;font-size:14px;line-height:1.6;margin-top:7px;white-space:pre-wrap;overflow-wrap:anywhere}
 
+.comment-actions {
+  display:flex;
+  gap:8px;
+  margin-top:9px;
+}
+
+.comment-edit-btn,
+.comment-save-btn,
+.comment-cancel-btn {
+  border:1px solid var(--gold);
+  border-radius:3px;
+  padding:7px 14px;
+  font-size:11px;
+  font-weight:900;
+  letter-spacing:1px;
+  cursor:pointer;
+}
+
+.comment-edit-btn,
+.comment-save-btn {
+  background:var(--gold);
+  color:#080808;
+}
+
+.comment-cancel-btn {
+  background:#151515;
+  color:#ddd;
+  border-color:#555;
+}
+
+.comment-edit-area {
+  display:block;
+  width:100%;
+  min-height:90px;
+  margin-top:10px;
+  padding:12px;
+  background:#080808;
+  color:white;
+  border:1px solid var(--gold);
+  border-radius:4px;
+  font:inherit;
+  resize:vertical;
+}
+
+.comment-edit-actions {
+  display:flex;
+  gap:8px;
+  margin-top:9px;
+}
+
+.comment-edit-btn:hover,
+.comment-save-btn:hover {
+  filter:brightness(1.12);
+}
+
+.comment-edit-btn:disabled,
+.comment-save-btn:disabled,
+.comment-cancel-btn:disabled {
+  opacity:.6;
+  cursor:not-allowed;
+}
+
 #commentDisplayName {
   width:100%;padding:13px;background:#080808;
   color:white;border:1px solid #555;border-radius:4px;
@@ -1435,13 +1497,23 @@ function updateCommentComposer() {
 }
 /* LOAD APPROVED COMMENTS FOR A VIDEO */
 
+
 async function loadComments(contentId) {
   const list = document.getElementById("commentsList");
   list.innerHTML = '<p class="empty-message">Loading comments...</p>';
 
   try {
+    const guestToken = localStorage.getItem("zero43_guest_token");
+
+    const headers = {};
+
+    if(guestToken) {
+      headers.Authorization = `Bearer ${guestToken}`;
+    }
+
     const response = await fetch(
-      `${API_BASE_URL}/api/comments/${encodeURIComponent(contentId)}`
+      `${API_BASE_URL}/api/comments/${encodeURIComponent(contentId)}`,
+      { headers }
     );
 
     const result = await response.json();
@@ -1475,18 +1547,127 @@ async function loadComments(contentId) {
         ? new Date(comment.created_at).toLocaleString()
         : "";
 
-      heading.append(name,date);
+      heading.append(name, date);
 
       const body = document.createElement("p");
       body.className = "comment-body";
       body.textContent = comment.body;
 
-      item.append(heading,body);
+      item.append(heading, body);
+
+      if(comment.is_mine === true) {
+        const actions = document.createElement("div");
+        actions.className = "comment-actions";
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "comment-edit-btn";
+        editButton.textContent = "EDIT";
+
+        editButton.addEventListener("click", () => {
+          if(item.querySelector(".comment-edit-area")) return;
+
+          const editArea = document.createElement("textarea");
+          editArea.className = "comment-edit-area";
+          editArea.maxLength = 2000;
+          editArea.value = comment.body;
+
+          const saveButton = document.createElement("button");
+          saveButton.type = "button";
+          saveButton.className = "comment-save-btn";
+          saveButton.textContent = "SAVE";
+
+          const cancelButton = document.createElement("button");
+          cancelButton.type = "button";
+          cancelButton.className = "comment-cancel-btn";
+          cancelButton.textContent = "CANCEL";
+
+          const editActions = document.createElement("div");
+          editActions.className = "comment-edit-actions";
+
+          editActions.append(saveButton, cancelButton);
+
+          body.hidden = true;
+          actions.hidden = true;
+
+          item.append(editArea, editActions);
+          editArea.focus();
+
+          cancelButton.addEventListener("click", () => {
+            editArea.remove();
+            editActions.remove();
+            body.hidden = false;
+            actions.hidden = false;
+          });
+
+          saveButton.addEventListener("click", async () => {
+            const updatedBody = editArea.value.trim();
+
+            if(!updatedBody) {
+              alert("A comment cannot be empty.");
+              editArea.focus();
+              return;
+            }
+
+            if(updatedBody.length > 2000) {
+              alert("Your comment cannot exceed 2000 characters.");
+              return;
+            }
+
+            const token = localStorage.getItem("zero43_guest_token");
+
+            if(!token) {
+              alert("Your visitor session has expired. You cannot edit this comment.");
+              return;
+            }
+
+            saveButton.disabled = true;
+            cancelButton.disabled = true;
+            saveButton.textContent = "SAVING...";
+
+            try {
+              const updateResponse = await fetch(
+                `${API_BASE_URL}/api/comments/${encodeURIComponent(comment.id)}`,
+                {
+                  method: "PUT",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                  },
+                  body: JSON.stringify({
+                    body: updatedBody
+                  })
+                }
+              );
+
+              const updateResult = await updateResponse.json();
+
+              if(!updateResponse.ok || !updateResult.success) {
+                throw new Error(
+                  updateResult.error || "Could not update your comment."
+                );
+              }
+
+              await loadComments(contentId);
+
+            } catch(error) {
+              alert(error.message || "Could not update your comment.");
+              saveButton.disabled = false;
+              cancelButton.disabled = false;
+              saveButton.textContent = "SAVE";
+            }
+          });
+        });
+
+        actions.appendChild(editButton);
+        item.appendChild(actions);
+      }
+
       list.appendChild(item);
     });
 
   } catch(error) {
-    console.error("Could not load comments:",error.message);
+    console.error("Could not load comments:", error.message);
     list.innerHTML = '<p class="empty-message">Comments could not be loaded right now.</p>';
   }
 }
