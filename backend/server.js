@@ -698,9 +698,18 @@ app.post("/api/guest/session", async (req, res) => {
 // --------------------------------------------------
 
 
+
 app.get("/api/comments/:contentId", async (req, res) => {
   try {
     const contentId = req.params.contentId;
+
+    // Identify the visitor if they have a valid guest session
+    const authorization = req.headers.authorization || "";
+    const token = authorization.startsWith("Bearer ")
+      ? authorization.slice(7)
+      : "";
+
+    const guest = verifyGuestToken(token);
 
     const result = await pool.query(
       `SELECT
@@ -708,7 +717,13 @@ app.get("/api/comments/:contentId", async (req, res) => {
         c.content_id,
         c.display_name,
         c.body,
-        c.created_at
+        c.created_at,
+        CASE
+          WHEN $2 IS NOT NULL
+           AND c.user_id::text = $2
+          THEN TRUE
+          ELSE FALSE
+        END AS is_mine
        FROM zero43_comments AS c
        INNER JOIN zero43_content AS v
          ON v.id = c.content_id
@@ -716,17 +731,16 @@ app.get("/api/comments/:contentId", async (req, res) => {
          AND LOWER(TRIM(c.status)) IN ('published', 'approved')
          AND v.status = 'published'
        ORDER BY c.created_at ASC`,
-      [contentId]
+      [contentId, guest ? guest.user_id : null]
     );
 
-    
     res.json({
       success: true,
       data: result.rows
     });
 
   } catch (error) {
-    console.error("Comments request failed:", error);
+    console.error("Could not load public comments:", error.message);
 
     return sendError(res, 500, "Unable to load comments.");
   }
