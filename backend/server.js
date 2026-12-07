@@ -697,20 +697,33 @@ app.post("/api/guest/session", async (req, res) => {
 // PUBLIC: VIEW COMMENTS FOR CONTENT
 // --------------------------------------------------
 
+
 app.get("/api/comments/:contentId", async (req, res) => {
   try {
+    const contentId = req.params.contentId;
+
     const result = await pool.query(
       `SELECT
-        id,
-        content_id,
-        display_name,
-        body,
-        created_at
-       FROM zero43_comments
-       WHERE content_id = $1
-         AND status = 'published'
-       ORDER BY created_at ASC`,
-      [req.params.contentId]
+        c.id,
+        c.content_id,
+        c.display_name,
+        c.body,
+        c.created_at
+       FROM zero43_comments AS c
+       INNER JOIN zero43_content AS v
+         ON v.id = c.content_id
+       WHERE c.content_id = $1
+         AND LOWER(TRIM(c.status)) = 'published'
+         AND v.status = 'published'
+       ORDER BY c.created_at ASC`,
+      [contentId]
+    );
+
+    console.log(
+      "Public comments:",
+      contentId,
+      "Found:",
+      result.rows.length
     );
 
     res.json({
@@ -719,7 +732,7 @@ app.get("/api/comments/:contentId", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Comments request failed:", error.message);
+    console.error("Comments request failed:", error);
 
     return sendError(res, 500, "Unable to load comments.");
   }
