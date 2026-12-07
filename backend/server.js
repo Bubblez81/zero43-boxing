@@ -719,11 +719,11 @@ app.get("/api/comments/:contentId", async (req, res) => {
         c.body,
         c.created_at,
         CASE
-          WHEN $2 IS NOT NULL
-           AND c.user_id::text = $2
-          THEN TRUE
-          ELSE FALSE
-        END AS is_mine
+  WHEN $2::text IS NOT NULL
+   AND c.user_id::text = $2::text
+  THEN TRUE
+  ELSE FALSE
+END AS is_mine
        FROM zero43_comments AS c
        INNER JOIN zero43_content AS v
          ON v.id = c.content_id
