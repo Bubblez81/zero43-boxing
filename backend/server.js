@@ -830,14 +830,7 @@ app.get(
         FROM zero43_comments
         ORDER BY created_at DESC
       `);
-      console.log(
-        "ADMIN COMMENT CHECK:",
-        result.rows.map(comment => ({
-          id: comment.id,
-          content_id: comment.content_id,
-          status: comment.status
-        }))
-      );
+     
       res.json({
         success: true,
         data: result.rows
