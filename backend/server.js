@@ -801,7 +801,53 @@ app.post(
     }
   }
 );
+app.put("/api/comments/:id", verifyGuest, async (req, res) => {
+  try {
+    const commentId = req.params.id;
 
+    const body = typeof req.body.body === "string"
+      ? req.body.body.trim().slice(0, 2000)
+      : "";
+
+    if (!body) {
+      return sendError(res, 400, "A comment cannot be empty.");
+    }
+
+    const result = await pool.query(
+      `UPDATE zero43_comments
+       SET body = $1
+       WHERE id = $2
+         AND user_id = $3
+         AND LOWER(TRIM(status)) IN ('published', 'approved')
+         AND EXISTS (
+           SELECT 1
+           FROM zero43_content AS v
+           WHERE v.id = zero43_comments.content_id
+             AND v.status = 'published'
+         )
+       RETURNING id, content_id, display_name, body, created_at`,
+      [body, commentId, req.guest.user_id]
+    );
+
+    if (result.rows.length === 0) {
+      return sendError(
+        res,
+        404,
+        "Comment not found or you do not have permission to edit it."
+      );
+    }
+
+    res.json({
+      success: true,
+      data: result.rows[0]
+    });
+
+  } catch (error) {
+    console.error("Comment editing failed:", error.message);
+
+    return sendError(res, 500, "Unable to edit comment.");
+  }
+});
 // --------------------------------------------------
 // ADMIN: VIEW ALL COMMENTS
 // --------------------------------------------------
