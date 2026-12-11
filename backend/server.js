@@ -1081,6 +1081,27 @@ app.get(
    ZERO43 BOXING NETWORK: PUBLIC DATA AND ENQUIRIES
 -------------------------------------------------- */
 
+app.get("/api/network/statistics",async(req,res)=>{
+  try{
+    const totals=await pool.query(`
+      SELECT COUNT(*)::int AS published_fighters,COALESCE(SUM(wins),0)::int AS career_wins,
+      COALESCE(SUM(losses),0)::int AS career_losses,COALESCE(SUM(draws),0)::int AS career_draws,
+      COUNT(DISTINCT NULLIF(TRIM(weight_division),''))::int AS weight_divisions
+      FROM zero43_fighters WHERE status='published'`);
+    const extra=await pool.query(`
+      SELECT
+      (SELECT COUNT(*)::int FROM zero43_fight_history h JOIN zero43_fighters f ON f.id=h.fighter_id WHERE f.status='published') AS documented_bouts,
+      (SELECT COUNT(*)::int FROM zero43_fight_history h JOIN zero43_fighters f ON f.id=h.fighter_id WHERE f.status='published' AND h.result='win' AND (h.method ILIKE '%KO%' OR h.method ILIKE '%TKO%' OR h.method ILIKE '%knockout%')) AS documented_ko_wins,
+      (SELECT COUNT(DISTINCT r.fighter_id)::int FROM zero43_rankings r JOIN zero43_fighters f ON f.id=r.fighter_id WHERE f.status='published' AND r.status='published' AND r.designation='champion') AS published_champions`);
+    const divisions=await pool.query(`
+      SELECT weight_division AS division,COUNT(*)::int AS fighters,COALESCE(SUM(wins),0)::int AS wins,
+      COALESCE(SUM(losses),0)::int AS losses,COALESCE(SUM(draws),0)::int AS draws
+      FROM zero43_fighters WHERE status='published' AND NULLIF(TRIM(weight_division),'') IS NOT NULL
+      GROUP BY weight_division ORDER BY LOWER(weight_division)`);
+    res.json({success:true,data:{...totals.rows[0],...extra.rows[0],divisions:divisions.rows}});
+  }catch(e){console.error("Network statistics failed:",e.message);return sendError(res,500,"Unable to load ZERO43 boxing statistics.");}
+});
+
 app.get("/api/network/fighters", async (req, res) => {
   try {
     const result = await pool.query(`
