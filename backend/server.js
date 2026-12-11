@@ -1071,7 +1071,7 @@ app.post("/api/network/enquiries", async (req, res) => {
     const message = String(req.body.message || "").trim().slice(0, 5000);
     const allowedTypes = ["sponsorship","promoter","matchmaker","fighter","event","general"];
     if (!allowedTypes.includes(type)) return sendError(res, 400, "Please select a valid enquiry type.");
-    if (name.length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || message.length < 10) {
+    if (name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || message.length < 10) {
       return sendError(res, 400, "Please provide your name, a valid email address and a message of at least 10 characters.");
     }
     await pool.query(
