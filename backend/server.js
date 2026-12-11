@@ -165,7 +165,7 @@ async function initializeNetworkTables() {
       rounds VARCHAR(40) DEFAULT '', source_url TEXT NOT NULL, notes TEXT DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS zero43_national_fight_history_fighter_idx ON zero43_national_fight_history(national_fighter_id,fight_date DESC NULLS LAST);
-    UPDATE zero43_national_fighters SET normalized_name=LOWER(REGEXP_REPLACE(TRIM(full_name),'\s+',' ','g')) WHERE normalized_name='';
+    UPDATE zero43_national_fighters SET normalized_name=LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) WHERE normalized_name='';
 
 
     CREATE TABLE IF NOT EXISTS zero43_matchmaker_shortlist (
@@ -200,7 +200,7 @@ async function initializeNetworkTables() {
       ON zero43_partner_enquiries(created_at DESC);
   `);
   await pool.query(`    INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,career_type,weight_division,location,source_url,source_name,private_notes,verification_status)
-    SELECT s.id,s.candidate_name,LOWER(REGEXP_REPLACE(TRIM(s.candidate_name),'\s+',' ','g')),s.ring_name,'unknown',s.weight_division,s.location,s.source_url,s.source_name,
+    SELECT s.id,s.candidate_name,LOWER(REGEXP_REPLACE(TRIM(s.candidate_name),'\\s+',' ','g')),s.ring_name,'unknown',s.weight_division,s.location,s.source_url,s.source_name,
     CONCAT('Migrated from previous private shortlist. Reported record (unverified): ',COALESCE(s.reported_record,''),'. ',COALESCE(s.notes,'')),
     CASE WHEN s.status='verified' THEN 'in_review' ELSE 'unverified' END
     FROM zero43_matchmaker_shortlist s WHERE NOT EXISTS(SELECT 1 FROM zero43_national_fighters n WHERE n.id=s.id);`);
