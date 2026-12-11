@@ -644,6 +644,22 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       <div id="networkAdminEvents"></div>
 
       <hr style="border-color:#444;margin:28px 0">
+
+      <hr style="border-color:#444;margin:28px 0">
+      <h4 style="color:var(--gold);margin:22px 0 12px">PROMOTERS, MATCHMAKERS & INDUSTRY DIRECTORY</h4>
+      <p class="admin-note">Create verified profiles for boxing professionals and organisations. Drafts remain private until you publish them.</p>
+      <div class="field"><label>NAME / CONTACT PERSON *</label><input id="niName" maxlength="160" placeholder="Full name"></div>
+      <div class="field"><label>INDUSTRY ROLE *</label><select id="niRole"><option value="promoter">Promoter</option><option value="matchmaker">Matchmaker</option><option value="gym">Gym / Academy</option><option value="coach">Coach</option><option value="official">Boxing Official</option><option value="organisation">Boxing Organisation</option></select></div>
+      <div class="field"><label>ORGANISATION / BUSINESS</label><input id="niOrganisation" maxlength="180"></div>
+      <div class="field"><label>LOCATION</label><input id="niLocation" maxlength="160" placeholder="City, province, country"></div>
+      <div class="field"><label>PROFILE / BIO</label><textarea id="niBio" maxlength="4000" placeholder="Verified background, work and boxing experience"></textarea></div>
+      <div class="field"><label>WEBSITE (OPTIONAL)</label><input id="niWebsite" type="url" placeholder="https://..."></div>
+      <div class="field"><label>PUBLIC PROFILE / SOCIAL LINK (OPTIONAL)</label><input id="niSocial" type="url" placeholder="https://..."></div>
+      <div class="field"><label>PUBLICATION STATUS</label><select id="niStatus"><option value="draft">Save as draft</option><option value="published">Publish publicly</option></select></div>
+      <button class="admin-btn" id="niSave" type="button" onclick="saveIndustryProfile()">SAVE INDUSTRY PROFILE</button>
+      <button class="admin-btn" type="button" onclick="loadIndustryProfilesAdmin()">REFRESH DIRECTORY</button>
+      <p id="industryAdminStatus" class="admin-note" role="status"></p><div id="networkAdminIndustry"></div>
+
       <h4 style="color:var(--gold);margin:22px 0 12px">SPONSOR SHOWCASE MANAGER</h4>
       <p class="admin-note">Add genuine partners. Drafts stay private; published sponsors appear in the public Partners section.</p>
       <div class="field"><label>SPONSOR / PARTNER NAME *</label><input id="nsName" maxlength="180"></div>
@@ -734,6 +750,65 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>let editingNetworkSponsorId=null;
+
+let editingIndustryProfileId=null;
+async function loadIndustryDirectory(){
+  const results=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
+  results.innerHTML="";notice.textContent="Loading verified boxing industry profiles...";
+  try{
+    const r=await fetch(`${API_BASE_URL}/api/network/industry`),j=await r.json();
+    if(!r.ok||!j.success)throw new Error(j.error||"Unable to load industry directory.");
+    if(!j.data.length){notice.textContent="No industry profiles have been published yet. ZERO43 will list verified promoters, matchmakers, gyms, coaches and organisations here.";return;}
+    notice.textContent=j.data.length+" published boxing industry profile"+(j.data.length===1?"":"s")+".";
+    j.data.forEach(p=>{
+      const role={promoter:"PROMOTER",matchmaker:"MATCHMAKER",gym:"GYM / ACADEMY",coach:"COACH",official:"BOXING OFFICIAL",organisation:"BOXING ORGANISATION"}[p.role]||"BOXING INDUSTRY";
+      const desc=[p.organisation,p.location,p.bio].filter(Boolean).join(" | ");
+      const card=makeNetworkRecordCard(p.full_name,role,desc,"",p.website_url||p.social_url,"VIEW PROFILE ↗");
+      if(!p.website_url&&!p.social_url){const body=card.querySelector(".network-record-body");}
+      results.appendChild(card);
+    });
+  }catch(e){notice.textContent=e.message;}
+}
+async function loadIndustryProfilesAdmin(){
+  const box=document.getElementById("networkAdminIndustry");if(!box||!isAdmin||!isPrivateAdminRoute())return;
+  box.textContent="Loading industry profiles...";
+  try{
+    const r=await networkAdminRequest("/api/admin/network/industry");box.innerHTML="";
+    (r.data||[]).forEach(p=>{
+      const card=document.createElement("div");card.style.cssText="padding:13px;margin:8px 0;background:#171717;border:1px solid #383838";
+      const title=document.createElement("strong");title.textContent=p.full_name+" — "+p.role.toUpperCase()+" — "+p.status.toUpperCase();
+      const detail=document.createElement("p");detail.style.cssText="color:#aaa;font-size:12px";detail.textContent=[p.organisation,p.location].filter(Boolean).join(" · ");
+      const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
+      const btn=(label,fn)=>{const b=document.createElement("button");b.className="admin-btn";b.textContent=label;b.onclick=fn;return b;};
+      actions.append(btn("EDIT",()=>editIndustryProfile(p)),btn(p.status==="published"?"UNPUBLISH":"PUBLISH",async()=>{try{await networkAdminRequest("/api/admin/network/industry/"+encodeURIComponent(p.id),{method:"PUT",body:JSON.stringify({status:p.status==="published"?"draft":"published"})});loadIndustryProfilesAdmin();}catch(e){alert(e.message);}}),btn("DELETE",async()=>{if(!confirm("Delete "+p.full_name+"'s profile?"))return;try{await networkAdminRequest("/api/admin/network/industry/"+encodeURIComponent(p.id),{method:"DELETE"});loadIndustryProfilesAdmin();}catch(e){alert(e.message);}}));
+      card.append(title,detail,actions);box.appendChild(card);
+    });
+    if(!(r.data||[]).length)box.textContent="No industry profiles added yet.";
+  }catch(e){box.textContent=e.message;}
+}
+function editIndustryProfile(p){
+  editingIndustryProfileId=p.id;
+  [["niName",p.full_name],["niRole",p.role],["niOrganisation",p.organisation],["niLocation",p.location],["niBio",p.bio],["niWebsite",p.website_url],["niSocial",p.social_url],["niStatus",p.status]].forEach(([id,v])=>document.getElementById(id).value=v??"");
+  document.getElementById("niSave").textContent="UPDATE INDUSTRY PROFILE";
+  document.getElementById("industryAdminStatus").textContent="Editing "+p.full_name+". Save your changes when ready.";
+  document.getElementById("niName").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function saveIndustryProfile(){
+  const val=id=>document.getElementById(id).value.trim(),status=document.getElementById("industryAdminStatus"),button=document.getElementById("niSave");
+  const d={full_name:val("niName"),role:val("niRole"),organisation:val("niOrganisation"),location:val("niLocation"),bio:val("niBio"),website_url:val("niWebsite"),social_url:val("niSocial"),status:val("niStatus")};
+  if(d.full_name.length<2){status.textContent="Enter the person's name or organisation contact name.";return;}
+  if([d.website_url,d.social_url].some(v=>v&&!/^https:\/\//i.test(v))){status.textContent="Website and social links must start with https://";return;}
+  button.disabled=true;
+  try{
+    await networkAdminRequest(editingIndustryProfileId?"/api/admin/network/industry/"+encodeURIComponent(editingIndustryProfileId):"/api/admin/network/industry",{method:editingIndustryProfileId?"PUT":"POST",body:JSON.stringify(d)});
+    status.textContent="Industry profile saved.";editingIndustryProfileId=null;
+    ["niName","niOrganisation","niLocation","niBio","niWebsite","niSocial"].forEach(id=>document.getElementById(id).value="");
+    document.getElementById("niRole").value="promoter";document.getElementById("niStatus").value="draft";button.textContent="SAVE INDUSTRY PROFILE";
+    await loadIndustryProfilesAdmin();
+  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
+}
+
+
 async function loadNetworkSponsorsPublic(){try{const r=await fetch(`${API_BASE_URL}/api/network/sponsors`),j=await r.json();if(!r.ok||!j.success)throw Error(j.error);if(!j.data.length)return;const sec=document.createElement("section");sec.className="public-sponsor-section";sec.innerHTML='<div class="eyebrow">THE PEOPLE WHO BACK THE SPORT</div><h3>OUR <span>PARTNERS</span></h3><p>Recognising the brands and organisations supporting boxing through ZERO43.</p>';const grid=document.createElement("div");grid.className="public-sponsor-grid";j.data.forEach(s=>{const c=document.createElement("article");c.className="public-sponsor-card";if(s.logo_url){const im=document.createElement("img");im.src=s.logo_url;im.alt=s.name+" logo";im.loading="lazy";c.appendChild(im);}const n=document.createElement("h4");n.textContent=s.name;c.appendChild(n);if(s.description){const p=document.createElement("p");p.textContent=s.description;c.appendChild(p);}if(s.website_url&&/^https:\/\//i.test(s.website_url)){const a=document.createElement("a");a.href=s.website_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="VISIT WEBSITE ↗";c.appendChild(a);}grid.appendChild(c);});sec.appendChild(grid);document.getElementById("networkResults").appendChild(sec);}catch(e){console.warn("Sponsors:",e.message);}}
 async function loadNetworkSponsorsAdmin(){const box=document.getElementById("networkAdminSponsors");if(!box||!isAdmin||!isPrivateAdminRoute())return;box.textContent="Loading sponsors...";try{const r=await networkAdminRequest("/api/admin/network/sponsors");box.innerHTML="";(r.data||[]).forEach(s=>{const c=document.createElement("div");c.style.cssText="padding:13px;margin:8px 0;background:#171717;border:1px solid #383838";const t=document.createElement("strong");t.textContent=s.name+" — "+s.status.toUpperCase();const p=document.createElement("p");p.textContent=s.description||"No description";p.style.color="#aaa";const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";const button=(label,fn)=>{const x=document.createElement("button");x.className="admin-btn";x.textContent=label;x.onclick=fn;return x;};actions.append(button("EDIT",()=>editNetworkSponsor(s)),button(s.status==="published"?"UNPUBLISH":"PUBLISH",async()=>{try{await networkAdminRequest("/api/admin/network/sponsors/"+s.id,{method:"PUT",body:JSON.stringify({status:s.status==="published"?"draft":"published"})});loadNetworkSponsorsAdmin();}catch(e){alert(e.message);}}),button("DELETE",async()=>{if(!confirm("Delete "+s.name+"?"))return;try{await networkAdminRequest("/api/admin/network/sponsors/"+s.id,{method:"DELETE"});loadNetworkSponsorsAdmin();}catch(e){alert(e.message);}}));c.append(t,p,actions);box.appendChild(c);});if(!r.data.length)box.textContent="No sponsors added yet.";}catch(e){box.textContent=e.message;}}
 function editNetworkSponsor(s){editingNetworkSponsorId=s.id;[["nsName",s.name],["nsDescription",s.description],["nsLogo",s.logo_url],["nsWebsite",s.website_url],["nsOrder",s.display_order],["nsStatus",s.status]].forEach(([id,v])=>document.getElementById(id).value=v??"");document.getElementById("nsLogoFile").value="";document.getElementById("nsSave").textContent="UPDATE SPONSOR";document.getElementById("sponsorAdminStatus").textContent="Editing "+s.name+". Choose a new logo only if you want to replace the current one.";}
@@ -1058,9 +1133,7 @@ function showNetworkPage(page,button) {
   else {
     results.innerHTML="";
     document.getElementById("networkNotice").textContent=page==="PARTNERS"?"ZERO43 welcomes responsible brand partnerships. Enquiries are reviewed by our team.":"Connect with ZERO43 Media about boxing coverage, opportunities and collaboration.";
-    if(page==="INDUSTRY") {
-      const roles=[["PROMOTERS","Event visibility, coverage and collaboration."],["MATCHMAKERS","Connect with ZERO43 about fighter stories and boxing opportunities."],["GYMS & ACADEMIES","Showcase your gym, coaches and athletes."],["OFFICIALS & ORGANISATIONS","Build stronger connections across the boxing community."]];
-      roles.forEach(r=>results.appendChild(makeNetworkRecordCard(r[0],"BOXING NETWORK",r[1],"","","")));
+    if(page==="INDUSTRY") { loadIndustryDirectory();
     } else {
       results.innerHTML = `
         <section class="partner-showcase">
@@ -2541,6 +2614,7 @@ function addAdminRecordLine(container,title,detail,id,kind,status,record) {
 async function loadNetworkAdmin() {
   if(!isAdmin||!isPrivateAdminRoute()) return;
   loadNetworkSponsorsAdmin();
+  loadIndustryProfilesAdmin();
   const fighters=document.getElementById("networkAdminFighters");
   const events=document.getElementById("networkAdminEvents");
   const enquiries=document.getElementById("networkAdminEnquiries");
