@@ -140,6 +140,23 @@ async function initializeNetworkTables() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS zero43_rankings_public_order_idx ON zero43_rankings(status,weight_division,rank_position);
+    CREATE TABLE IF NOT EXISTS zero43_matchmaker_shortlist (
+      id UUID PRIMARY KEY,
+      candidate_name VARCHAR(160) NOT NULL,
+      ring_name VARCHAR(100) DEFAULT '',
+      weight_division VARCHAR(100) DEFAULT '',
+      location VARCHAR(160) DEFAULT '',
+      reported_record VARCHAR(80) DEFAULT '',
+      source_url TEXT NOT NULL,
+      source_name VARCHAR(180) DEFAULT '',
+      notes TEXT DEFAULT '',
+      status VARCHAR(30) NOT NULL DEFAULT 'researching'
+        CHECK (status IN ('researching','verified','not_suitable','added_to_network')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_matchmaker_shortlist_status_created_idx
+      ON zero43_matchmaker_shortlist(status, created_at DESC);
     CREATE TABLE IF NOT EXISTS zero43_partner_enquiries (
       id UUID PRIMARY KEY,
       enquiry_type VARCHAR(40) NOT NULL,
@@ -1178,6 +1195,49 @@ app.post("/api/network/enquiries", async (req, res) => {
 });
 
 /* ADMIN: MANAGE FIGHTER PROFILES */
+/* PRIVATE MATCHMAKER SHORTLIST — ADMIN ONLY; NEVER PUBLICLY LISTED */
+app.get("/api/admin/network/matchmaker-shortlist",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const r=await pool.query("SELECT * FROM zero43_matchmaker_shortlist ORDER BY created_at DESC");
+    res.json({success:true,data:r.rows});
+  }catch(e){console.error("Matchmaker shortlist load failed:",e.message);return sendError(res,500,"Unable to load private opponent shortlist.");}
+});
+app.post("/api/admin/network/matchmaker-shortlist",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const d=req.body||{},name=String(d.candidate_name||"").trim().slice(0,160),source=String(d.source_url||"").trim().slice(0,2000);
+    if(name.length<2)return sendError(res,400,"Enter the boxer's name.");
+    if(!/^https?:\/\//i.test(source))return sendError(res,400,"A valid public source link is required.");
+    const r=await pool.query(
+      "INSERT INTO zero43_matchmaker_shortlist(id,candidate_name,ring_name,weight_division,location,reported_record,source_url,source_name,notes,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'researching') RETURNING *",
+      [randomUUID(),name,String(d.ring_name||"").slice(0,100),String(d.weight_division||"").slice(0,100),String(d.location||"").slice(0,160),String(d.reported_record||"").slice(0,80),source,String(d.source_name||"").slice(0,180),String(d.notes||"").slice(0,3000)]
+    );
+    res.status(201).json({success:true,data:r.rows[0]});
+  }catch(e){console.error("Matchmaker shortlist save failed:",e.message);return sendError(res,500,"Unable to save private shortlist entry.");}
+});
+app.put("/api/admin/network/matchmaker-shortlist/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const d=req.body||{},allowed=["researching","verified","not_suitable","added_to_network"];
+    if(d.status!==undefined&&!allowed.includes(String(d.status)))return sendError(res,400,"Choose a valid shortlist status.");
+    const name=d.candidate_name===undefined?null:String(d.candidate_name||"").trim().slice(0,160);
+    if(name!==null&&name.length<2)return sendError(res,400,"Enter the boxer's name.");
+    const source=d.source_url===undefined?null:String(d.source_url||"").trim().slice(0,2000);
+    if(source!==null&&!/^https?:\/\//i.test(source))return sendError(res,400,"A valid public source link is required.");
+    const r=await pool.query(
+      "UPDATE zero43_matchmaker_shortlist SET candidate_name=COALESCE($2,candidate_name),ring_name=COALESCE($3,ring_name),weight_division=COALESCE($4,weight_division),location=COALESCE($5,location),reported_record=COALESCE($6,reported_record),source_url=COALESCE($7,source_url),source_name=COALESCE($8,source_name),notes=COALESCE($9,notes),status=COALESCE($10,status),updated_at=NOW() WHERE id=$1 RETURNING *",
+      [req.params.id,name,d.ring_name??null,d.weight_division??null,d.location??null,d.reported_record??null,source,d.source_name??null,d.notes??null,d.status??null]
+    );
+    if(!r.rows.length)return sendError(res,404,"Shortlist entry not found.");
+    res.json({success:true,data:r.rows[0]});
+  }catch(e){console.error("Matchmaker shortlist update failed:",e.message);return sendError(res,500,"Unable to update private shortlist entry.");}
+});
+app.delete("/api/admin/network/matchmaker-shortlist/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const r=await pool.query("DELETE FROM zero43_matchmaker_shortlist WHERE id=$1 RETURNING id",[req.params.id]);
+    if(!r.rows.length)return sendError(res,404,"Shortlist entry not found.");
+    res.json({success:true,deleted_id:r.rows[0].id});
+  }catch(e){console.error("Matchmaker shortlist delete failed:",e.message);return sendError(res,500,"Unable to delete private shortlist entry.");}
+});
+
 app.get("/api/admin/network/fighters", verifySupabaseUser, requireAdmin, async (req,res) => {
   try {
     const result = await pool.query("SELECT * FROM zero43_fighters ORDER BY created_at DESC");
