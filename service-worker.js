@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v15-matchmaker";
+const CACHE_NAME = "zero43-boxing-v16-private-shortlist";
 
 const APP_FILES = [
   "./",
