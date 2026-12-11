@@ -421,6 +421,16 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 .fighter-record-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}.fighter-record-stat{padding:16px 10px;text-align:center;background:#141414;border:1px solid #42351f;border-radius:4px}.fighter-record-stat strong{display:block;color:#f2d58b;font-size:27px}.fighter-record-stat span{display:block;color:#aaa;font-size:10px;font-weight:900;letter-spacing:1px;margin-top:5px}
 .fighter-profile-section{margin-top:20px;padding-top:18px;border-top:1px solid #383020}.fighter-profile-section h3{color:#d6ad55;font-size:13px;letter-spacing:2px;margin-bottom:10px}.fighter-profile-bio{color:#ddd;font-size:14px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}.fighter-profile-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.fighter-profile-links a{display:inline-block;padding:12px 16px;background:#d6ad55;color:#080808;text-decoration:none;font-size:10px;font-weight:900;letter-spacing:1px;border-radius:3px}
 @media(max-width:620px){#fighterProfileOverlay{padding:8px}.fighter-profile-panel{padding:15px;max-height:95vh}.fighter-profile-top{grid-template-columns:1fr;gap:15px}.fighter-profile-photo{max-height:300px;aspect-ratio:16/10}.fighter-profile-placeholder{min-height:150px}.fighter-record-stat{padding:12px 5px}.fighter-record-stat strong{font-size:22px}}
+
+.rankings-disclaimer{padding:13px 15px;margin:10px 0 20px;border-left:3px solid var(--gold);background:#17140e;color:#c8c0ad;font-size:12px;line-height:1.65}
+.rankings-division{margin:22px 0 30px;border:1px solid #40331d;background:linear-gradient(145deg,#171717,#0a0a0a);border-radius:5px;overflow:hidden}
+.rankings-division h3{padding:17px 20px;color:#f2d58b;font-size:17px;letter-spacing:1.5px;border-bottom:1px solid #4b3b20;text-transform:uppercase}
+.ranking-row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid #292929}
+.ranking-row:last-child{border-bottom:0}.ranking-position{font-size:25px;font-weight:1000;color:var(--gold);text-align:center}
+.ranking-fighter strong{display:block;color:#f5f5f5;font-size:15px}.ranking-fighter small{display:block;color:#999;font-size:11px;margin-top:4px}
+.ranking-designation{font-size:9px;font-weight:900;letter-spacing:1px;color:#080808;background:var(--gold);padding:7px 9px;border-radius:2px;text-transform:uppercase}
+.ranking-designation.contender{background:#c7c7c7}.ranking-designation.prospect{background:#8d9fbd}
+@media(max-width:520px){.ranking-row{grid-template-columns:42px minmax(0,1fr);gap:10px;padding:12px}.ranking-position{font-size:21px}.ranking-designation{grid-column:2;justify-self:start}}
 </style>
 </head>
 
@@ -461,6 +471,7 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       <span class="nav-label">NEWS</span>
     </button>
     <button onclick="showNetworkPage('FIGHTERS',this)"><span class="nav-label">FIGHTERS</span></button>
+    <button onclick="showNetworkPage('RANKINGS',this)"><span class="nav-label">RANKINGS</span></button>
     <button onclick="showNetworkPage('EVENTS',this)"><span class="nav-label">EVENTS</span></button>
     <button onclick="showNetworkPage('INDUSTRY',this)"><span class="nav-label">INDUSTRY</span></button>
     <button onclick="showNetworkPage('PARTNERS',this)"><span class="nav-label">PARTNERS</span></button>
@@ -541,11 +552,13 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       </div>
       <div class="network-tabs" aria-label="Boxing network sections">
         <button type="button" onclick="showNetworkPage('FIGHTERS',this)">FIGHTERS</button>
+        <button type="button" onclick="showNetworkPage('RANKINGS',this)">RANKINGS</button>
         <button type="button" onclick="showNetworkPage('EVENTS',this)">EVENTS</button>
         <button type="button" onclick="showNetworkPage('INDUSTRY',this)">INDUSTRY</button>
         <button type="button" onclick="showNetworkPage('PARTNERS',this)">PARTNERS</button>
       </div>
       <div id="networkNotice" class="network-notice" role="status"></div>
+      <p id="rankingsDisclaimer" class="rankings-disclaimer" style="display:none">Independent ZERO43 Boxing Network listings. These are not official rankings issued by a boxing federation or sanctioning body. Only placements checked and approved by ZERO43 are published.</p>
       <div id="networkResults" class="network-results"></div>
       <section id="networkEnquiry" class="network-enquiry">
         <div>
@@ -652,6 +665,22 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       <div class="field"><label>OFFICIAL RESULT / VIDEO LINK (OPTIONAL)</label><input id="nfhSource" type="url" placeholder="Public link supporting this result"></div>
       <button class="admin-btn" id="nfhSave" type="button" onclick="saveFightHistory()">SAVE FIGHT RECORD</button>
       <div id="networkAdminFightHistory"></div>
+
+      <hr style="border-color:#444;margin:28px 0">
+      <hr style="border-color:#444;margin:28px 0">
+      <h4 style="color:var(--gold);margin:22px 0 12px">ZERO43 RANKINGS & CHAMPIONS MANAGER</h4>
+      <p class="admin-note">Add independently verified rankings by weight division. Use a reliable source and keep unconfirmed placements as drafts. These are ZERO43 network listings, not official federation rankings.</p>
+      <div class="field"><label>FIGHTER *</label><select id="nrFighter"><option value="">Select a fighter</option></select></div>
+      <div class="field"><label>WEIGHT DIVISION *</label><input id="nrDivision" maxlength="100" placeholder="e.g. Featherweight"></div>
+      <div class="field"><label>RANKING POSITION *</label><input id="nrPosition" type="number" min="1" max="100" value="1"></div>
+      <div class="field"><label>DESIGNATION *</label><select id="nrDesignation"><option value="champion">Champion</option><option value="ranked" selected>Ranked boxer</option><option value="contender">Contender</option><option value="prospect">Prospect</option></select></div>
+      <div class="field"><label>EFFECTIVE DATE</label><input id="nrDate" type="date"></div>
+      <div class="field"><label>VERIFICATION SOURCE LINK</label><input id="nrSource" type="url" placeholder="Link to reliable ranking or result source"></div>
+      <div class="field"><label>NOTES</label><textarea id="nrNotes" maxlength="3000" placeholder="Ranking context or verification notes"></textarea></div>
+      <div class="field"><label>PUBLICATION STATUS</label><select id="nrStatus"><option value="draft">Save as draft (private)</option><option value="published">Publish publicly</option></select></div>
+      <button class="admin-btn" id="nrSave" type="button" onclick="saveNetworkRanking()">SAVE RANKING</button>
+      <button class="admin-btn" type="button" onclick="resetNetworkRankingForm()">CLEAR FORM</button>
+      <div id="networkAdminRankings"></div>
 
       <hr style="border-color:#444;margin:28px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">ADD BOXING EVENT</h4>
@@ -775,6 +804,7 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>let editingNetworkSponsorId=null;
+let editingNetworkRankingId=null;
 
 let editingIndustryProfileId=null;
 async function loadIndustryDirectory(){
@@ -1089,6 +1119,33 @@ function makeNetworkRecordCard(title, meta, description, imageUrl, linkUrl, link
   card.appendChild(body); return card;
 }
 
+async function loadNetworkRankings(){
+  const results=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
+  results.innerHTML="";notice.textContent="Loading ZERO43 network rankings...";
+  try{
+    const response=await fetch(`${API_BASE_URL}/api/network/rankings`),data=await response.json();
+    if(!response.ok||!data.success)throw new Error(data.error||"Unable to load rankings.");
+    const rows=data.data||[];
+    if(!rows.length){notice.textContent="No rankings have been published yet. ZERO43 will display verified champions and ranked fighters here.";return;}
+    const groups=new Map();rows.forEach(r=>{const key=r.weight_division||"Division not specified";if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);});
+    notice.textContent=rows.length+" published ranking listing"+(rows.length===1?"":"s")+" across "+groups.size+" weight division"+(groups.size===1?"":"s")+".";
+    groups.forEach((items,division)=>{
+      const section=document.createElement("section");section.className="rankings-division";
+      const heading=document.createElement("h3");heading.textContent=division;section.appendChild(heading);
+      items.forEach(r=>{
+        const row=document.createElement("div");row.className="ranking-row";
+        const pos=document.createElement("div");pos.className="ranking-position";pos.textContent=r.designation==="champion"?"★":"#"+r.rank_position;
+        const fighter=document.createElement("div");fighter.className="ranking-fighter";
+        const name=document.createElement("strong");name.textContent=r.full_name+(r.ring_name?" (“"+r.ring_name+"”)":"");
+        const detail=document.createElement("small");detail.textContent=[r.nationality,r.location,r.effective_date?"Updated "+new Date(r.effective_date).toLocaleDateString("en-ZA"):""].filter(Boolean).join(" · ");
+        fighter.append(name,detail);
+        const tag=document.createElement("span");tag.className="ranking-designation "+(r.designation||"ranked");tag.textContent=(r.designation||"ranked").toUpperCase();
+        row.append(pos,fighter,tag);section.appendChild(row);
+      });results.appendChild(section);
+    });
+  }catch(error){notice.textContent=error.message;}
+}
+
 async function loadNetworkFighters() {
   const results=document.getElementById("networkResults");
   results.innerHTML="";
@@ -1173,7 +1230,7 @@ async function loadNetworkEvents() {
 
 function showNetworkPage(page,button) {
   page=String(page||"FIGHTERS").toUpperCase();
-  if(!["FIGHTERS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
+  if(!["FIGHTERS","RANKINGS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
   activeNetworkPage=page;
   hideAllAuthPanels(); closePlayer();
   document.getElementById("hero").style.display="none";
@@ -1182,9 +1239,10 @@ function showNetworkPage(page,button) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={FIGHTERS:"FIGHTER DIRECTORY",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={FIGHTERS:"FIGHTER DIRECTORY",RANKINGS:"RANKINGS & CHAMPIONS",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
     FIGHTERS:"Discover verified fighter profiles. Records and details are displayed only when supplied and approved by ZERO43.",
+    RANKINGS:"Explore independently verified ZERO43 network rankings, champions, contenders and prospects by weight division.",
     EVENTS:"Find published boxing events, fight nights and event information from the boxing community.",
     INDUSTRY:"A place for promoters, matchmakers, gyms, coaches and boxing organisations to connect with ZERO43 Media.",
     PARTNERS:"Explore meaningful opportunities to support fighters, events and the growth of boxing."
@@ -1194,11 +1252,13 @@ function showNetworkPage(page,button) {
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
-  form.style.display=page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
+  form.style.display=page==="RANKINGS"?"none":page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
+  const disclaimer=document.getElementById("rankingsDisclaimer");if(disclaimer)disclaimer.style.display=page==="RANKINGS"?"block":"none";
   document.getElementById("networkFormTitle").textContent=page==="PARTNERS"?"Become a ZERO43 partner":page==="INDUSTRY"?"Connect with the ZERO43 network":"Work with ZERO43 Media";
   document.getElementById("networkFormIntro").textContent=page==="PARTNERS"?"Tell us about your brand and the boxing partnership you have in mind.":page==="INDUSTRY"?"Promoters, matchmakers, gyms, coaches and organisations can introduce themselves here.":"Send ZERO43 Media your details and we will review your enquiry.";
   type.value=page==="PARTNERS"?"sponsorship":page==="INDUSTRY"?"general":page==="FIGHTERS"?"fighter":"event";
   if(page==="FIGHTERS") loadNetworkFighters();
+  else if(page==="RANKINGS") loadNetworkRankings();
   else if(page==="EVENTS") loadNetworkEvents();
   else {
     results.innerHTML="";
@@ -2693,14 +2753,28 @@ async function loadNetworkAdmin() {
   events.textContent="Loading event records...";
   enquiries.textContent="Loading enquiries...";
   try {
-    const [f,e,q,fh]=await Promise.all([
+    const [f,e,q,fh,rankings]=await Promise.all([
       networkAdminRequest("/api/admin/network/fighters"),
       networkAdminRequest("/api/admin/network/events"),
       networkAdminRequest("/api/admin/network/enquiries"),
-      networkAdminRequest("/api/admin/network/fight-history")
+      networkAdminRequest("/api/admin/network/fight-history"),
+      networkAdminRequest("/api/admin/network/rankings")
     ]);
     fighters.innerHTML=""; events.innerHTML=""; enquiries.innerHTML="";
     (f.data||[]).forEach(x=>addAdminRecordLine(fighters,x.full_name,[x.weight_division,x.location].filter(Boolean).join(" · ")||"Fighter profile",x.id,"fighters",x.status,x));
+    const rankingSelect=document.getElementById("nrFighter");
+    if(rankingSelect){const selected=rankingSelect.value;rankingSelect.innerHTML='<option value="">Select a fighter</option>';(f.data||[]).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.full_name+(x.ring_name?" (“"+x.ring_name+"”)":"");rankingSelect.appendChild(o);});if(selected)rankingSelect.value=selected;}
+    const rankingList=document.getElementById("networkAdminRankings");
+    if(rankingList){rankingList.innerHTML="";(rankings.data||[]).forEach(x=>{
+      const row=document.createElement("div");row.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #383838;border-radius:4px";
+      const title=document.createElement("strong");title.textContent=x.weight_division+" — "+(x.designation==="champion"?"CHAMPION":"#"+x.rank_position)+" — "+x.fighter_name;
+      const detail=document.createElement("p");detail.style.cssText="color:#aaa;font-size:12px;margin:5px 0";detail.textContent=(x.designation||"ranked").toUpperCase()+" · "+(x.status||"draft").toUpperCase()+(x.effective_date?" · "+new Date(x.effective_date).toLocaleDateString("en-ZA"):"");
+      const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
+      const edit=document.createElement("button");edit.className="admin-btn";edit.textContent="EDIT";edit.onclick=()=>editNetworkRanking(x);
+      const toggle=document.createElement("button");toggle.className="admin-btn";toggle.textContent=x.status==="published"?"UNPUBLISH":"PUBLISH";toggle.onclick=async()=>{try{await networkAdminRequest("/api/admin/network/rankings/"+encodeURIComponent(x.id),{method:"PUT",body:JSON.stringify({status:x.status==="published"?"draft":"published"})});await loadNetworkAdmin();}catch(error){alert(error.message);}};
+      const remove=document.createElement("button");remove.className="admin-btn";remove.textContent="DELETE";remove.onclick=async()=>{if(!confirm("Delete this ranking entry?"))return;try{await networkAdminRequest("/api/admin/network/rankings/"+encodeURIComponent(x.id),{method:"DELETE"});await loadNetworkAdmin();}catch(error){alert(error.message);}};
+      actions.append(edit,toggle,remove);row.append(title,detail,actions);rankingList.appendChild(row);
+    });if(!(rankings.data||[]).length)rankingList.textContent="No ranking entries have been added yet.";}
     const fighterSelect=document.getElementById("nfhFighter");
     if(fighterSelect){const selected=fighterSelect.value;fighterSelect.innerHTML='<option value="">Select a fighter</option>';(f.data||[]).forEach(x=>{const option=document.createElement("option");option.value=x.id;option.textContent=x.full_name+(x.ring_name?" (“"+x.ring_name+"”)":"");fighterSelect.appendChild(option);});if(selected)fighterSelect.value=selected;}
     const fightHistory=document.getElementById("networkAdminFightHistory");
@@ -2751,6 +2825,28 @@ async function saveNetworkFighter() {
   try {await networkAdminRequest(editingNetworkFighterId?"/api/admin/network/fighters/"+encodeURIComponent(editingNetworkFighterId):"/api/admin/network/fighters",{method:editingNetworkFighterId?"PUT":"POST",body:JSON.stringify(payload)});status.textContent=editingNetworkFighterId?"Fighter profile updated.":"Fighter profile saved.";editingNetworkFighterId=null;["nfName","nfRingName","nfLocation","nfWeight","nfStance","nfWins","nfLosses","nfDraws","nfBio","nfPhoto","nfSocial"].forEach(id=>document.getElementById(id).value="");document.getElementById("nfNationality").value="South African";document.getElementById("nfWins").value="0";document.getElementById("nfLosses").value="0";document.getElementById("nfDraws").value="0";await loadNetworkAdmin();}
   catch(error){status.textContent=error.message;}
   finally{button.disabled=false;button.textContent="SAVE FIGHTER PROFILE";}
+}
+
+function resetNetworkRankingForm(){
+  editingNetworkRankingId=null;
+  ["nrFighter","nrDivision","nrPosition","nrDesignation","nrDate","nrSource","nrNotes"].forEach(id=>{const el=document.getElementById(id);if(el)el.value=id==="nrPosition"?"1":id==="nrDesignation"?"ranked":"";});
+  document.getElementById("nrStatus").value="draft";document.getElementById("nrSave").textContent="SAVE RANKING";
+}
+function editNetworkRanking(r){
+  editingNetworkRankingId=r.id;
+  const values={nrFighter:r.fighter_id,nrDivision:r.weight_division,nrPosition:r.rank_position,nrDesignation:r.designation,nrDate:r.effective_date?String(r.effective_date).slice(0,10):"",nrSource:r.source_url,nrNotes:r.notes,nrStatus:r.status};
+  Object.entries(values).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value??"";});
+  document.getElementById("nrSave").textContent="UPDATE RANKING";
+  document.getElementById("nrFighter").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function saveNetworkRanking(){
+  const button=document.getElementById("nrSave"),status=document.getElementById("networkAdminStatus"),val=id=>document.getElementById(id).value.trim();
+  const payload={fighter_id:val("nrFighter"),weight_division:val("nrDivision"),rank_position:Number(val("nrPosition")),designation:val("nrDesignation"),effective_date:val("nrDate")||null,source_url:val("nrSource"),notes:val("nrNotes"),status:val("nrStatus")};
+  if(!payload.fighter_id||payload.weight_division.length<2||!Number.isInteger(payload.rank_position)||payload.rank_position<1||payload.rank_position>100){status.textContent="Select a fighter, enter a weight division and use a position from 1 to 100.";return;}
+  button.disabled=true;button.textContent="SAVING...";
+  try{const url=editingNetworkRankingId?"/api/admin/network/rankings/"+encodeURIComponent(editingNetworkRankingId):"/api/admin/network/rankings";await networkAdminRequest(url,{method:editingNetworkRankingId?"PUT":"POST",body:JSON.stringify(payload)});status.textContent=editingNetworkRankingId?"Ranking updated.":"Ranking saved.";resetNetworkRankingForm();await loadNetworkAdmin();}
+  catch(error){status.textContent=error.message;}
+  finally{button.disabled=false;if(!editingNetworkRankingId)button.textContent="SAVE RANKING";}
 }
 
 async function saveFightHistory(){
