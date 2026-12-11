@@ -448,6 +448,29 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 #networkResults .video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:17px;margin:18px 0 35px}
 #networkResults .network-tabs{margin:18px 0}
 @media(max-width:700px){#networkResults .video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+
+.matchmaker-shell{display:grid;gap:18px;margin:18px 0 36px}
+.matchmaker-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.matchmaker-panel{background:#151515;border:1px solid #39332a;border-radius:9px;padding:18px;min-width:0}
+.matchmaker-panel h3{color:#d6ad55;font-size:16px;letter-spacing:1px;margin:0 0 13px}
+.matchmaker-help,.matchmaker-panel small{color:#aaa;font-size:12px;line-height:1.6}
+.matchmaker-panel label{display:block;color:#d6ad55;font-size:11px;font-weight:700;margin:13px 0 6px}
+.matchmaker-panel select,.matchmaker-panel input{width:100%;background:#090909;color:#fff;border:1px solid #514b40;padding:12px;border-radius:5px;margin:0 0 8px}
+.matchmaker-summary{padding:14px;background:#0c0c0c;border-left:3px solid #d6ad55;margin-top:12px}
+.matchmaker-summary p{color:#bbb;font-size:13px;margin:7px 0 0}
+.matchmaker-candidate,.matchmaker-card-bout{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 0;border-bottom:1px solid #343434}
+.matchmaker-candidate strong{display:block;color:#fff}.matchmaker-candidate small{display:block;margin-top:4px}
+.matchmaker-candidate p{font-size:12px;color:#bbb;margin:5px 0}
+.matchmaker-actions{display:flex;gap:7px;flex-wrap:wrap}
+.matchmaker-actions button,.matchmaker-card-bout button{font-size:10px;padding:9px}
+.matchmaker-empty{color:#aaa;font-size:13px;padding:12px 0}
+.matchmaker-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.matchmaker-compare-box{background:#0b0b0b;border:1px solid #3b352b;padding:14px;border-radius:6px;min-width:0}
+.matchmaker-compare-box strong{color:#d6ad55;display:block}
+.matchmaker-compare-box small{display:block;margin:5px 0 12px}
+.matchmaker-compare-box p{font-size:12px;color:#ddd;border-top:1px solid #282828;padding-top:7px;margin:7px 0}
+.matchmaker-card-bout select{max-width:130px}
+@media(max-width:720px){.matchmaker-controls,.matchmaker-compare-grid{grid-template-columns:1fr}.matchmaker-candidate{align-items:flex-start}.matchmaker-actions{width:100%}.matchmaker-actions button{flex:1}}
 </style>
 </head>
 
@@ -569,6 +592,7 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
         <p id="networkPageIntro">Discover the people and events shaping boxing.</p>
       </div>
       <div class="network-tabs" aria-label="Boxing network sections">
+        <button type="button" onclick="showNetworkPage('MATCHMAKER',this)">MATCHMAKER DESK</button>
         <button type="button" onclick="showNetworkPage('HIGHLIGHTS',this)">HIGHLIGHTS</button>
         <button type="button" onclick="showNetworkPage('FIGHTERS',this)">FIGHTERS</button>
         <button type="button" onclick="showNetworkPage('STATS',this)">STATS</button>
@@ -1174,6 +1198,115 @@ function loadNetworkHighlights(){
   render("ALL");
 }
 
+
+let matchmakerFighters=[];
+let matchmakerRankings=[];
+let matchmakerCard=[];
+let matchmakerSelectedId="";
+let matchmakerSelectedOpponentId="";
+function matchmakerEl(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
+function matchmakerRecord(f){return Number(f.wins||0)+Number(f.losses||0)+Number(f.draws||0);}
+function matchmakerRank(f){const rows=matchmakerRankings.filter(r=>r.fighter_id===f.id);if(!rows.length)return "Not ranked";return rows.map(r=>r.designation==="champion"?"Champion": "#"+r.rank_position).join(", ");}
+function loadMatchmakerDesk(){
+ const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
+ root.innerHTML="";notice.textContent="Loading published fighter profiles and rankings...";
+ const shell=matchmakerEl("div","matchmaker-shell");
+ const controls=matchmakerEl("div","matchmaker-controls");
+ const left=matchmakerEl("section","matchmaker-panel"),right=matchmakerEl("section","matchmaker-panel");
+ left.append(matchmakerEl("h3","","SELECT YOUR FIGHTER"),matchmakerEl("p","matchmaker-help","Choose a published boxer. ZERO43 will find possible opponents using division, recorded experience and published rankings."));
+ const select=matchmakerEl("select");select.id="mmFighterSelect";select.innerHTML='<option value="">Choose a fighter</option>';
+ const division=matchmakerEl("select");division.id="mmDivisionFilter";division.innerHTML='<option value="">All weight divisions</option>';
+ const search=matchmakerEl("input");search.id="mmSearch";search.type="search";search.placeholder="Search fighter or location";
+ const range=matchmakerEl("select");range.id="mmExperience";range.innerHTML='<option value="any">Any experience level</option><option value="2">Within 2 bouts</option><option value="5" selected>Within 5 bouts</option><option value="10">Within 10 bouts</option>';
+ left.append(matchmakerEl("label","","FIGHTER"),select,matchmakerEl("label","","WEIGHT DIVISION FILTER"),division,matchmakerEl("label","","OPPONENT EXPERIENCE RANGE"),range,matchmakerEl("label","","SEARCH"),search);
+ right.append(matchmakerEl("h3","","MATCHMAKING GUIDANCE"),matchmakerEl("p","matchmaker-help","Suggestions are based on the information available in ZERO43 profiles. A close match is a starting point for professional review, not confirmation that a bout is safe or approved."));
+ const summary=matchmakerEl("div","matchmaker-summary","Select a fighter to see potential opponents.");summary.id="mmSummary";right.appendChild(summary);
+ controls.append(left,right);
+ const candidates=matchmakerEl("section","matchmaker-panel");candidates.append(matchmakerEl("h3","","POTENTIAL OPPONENTS"));
+ const list=matchmakerEl("div","matchmaker-candidates");list.id="mmCandidates";candidates.appendChild(list);
+ const compare=matchmakerEl("section","matchmaker-panel");compare.append(matchmakerEl("h3","","FIGHTER COMPARISON"),matchmakerEl("div","matchmaker-compare","Choose a fighter and then select COMPARE on a potential opponent."));compare.id="mmCompare";
+ const card=matchmakerEl("section","matchmaker-panel");card.append(matchmakerEl("h3","","PROMOTER — DRAFT FIGHT CARD"),matchmakerEl("p","matchmaker-help","Add proposed bouts to build a draft card. This draft stays in this browser session and is not submitted as an official event."),matchmakerEl("div","matchmaker-card-list"));card.id="mmFightCard";
+ shell.append(controls,candidates,compare,card);root.appendChild(shell);
+ Promise.all([fetch(API_BASE_URL+"/api/network/fighters").then(r=>r.json()),fetch(API_BASE_URL+"/api/network/rankings").then(r=>r.json())]).then(([f,r])=>{
+  if(!f.success||!r.success)throw new Error("Unable to load fighter or ranking information.");
+  matchmakerFighters=f.data||[];matchmakerRankings=r.data||[];
+  const divisions=[...new Set(matchmakerFighters.map(x=>x.weight_division).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  divisions.forEach(d=>{const o=matchmakerEl("option","",d);o.value=d;division.appendChild(o);});
+  matchmakerFighters.forEach(x=>{const o=matchmakerEl("option","",(x.full_name+(x.ring_name?" — "+x.ring_name:"")+" ("+(x.weight_division||"Division not listed")+")"));o.value=x.id;select.appendChild(o);});
+  if(!matchmakerFighters.length){notice.textContent="No published fighter profiles are available yet. Add and publish verified profiles in Admin to start matchmaking.";return;}
+  notice.textContent=matchmakerFighters.length+" published fighters available for matchmaking. "+matchmakerRankings.length+" published ranking entries loaded.";
+  select.addEventListener("change",()=>{matchmakerSelectedId=select.value;renderMatchmakerCandidates();});
+  division.addEventListener("change",renderMatchmakerCandidates);range.addEventListener("change",renderMatchmakerCandidates);search.addEventListener("input",renderMatchmakerCandidates);
+  renderMatchmakerCard();
+ }).catch(e=>{notice.textContent=e.message;});
+}
+function renderMatchmakerCandidates(){
+ const fighter=matchmakerFighters.find(f=>f.id===matchmakerSelectedId),list=document.getElementById("mmCandidates"),summary=document.getElementById("mmSummary");
+ if(!list||!summary)return;list.innerHTML="";
+ if(!fighter){summary.textContent="Select a published fighter to see possible opponents.";return;}
+ const division=document.getElementById("mmDivisionFilter").value,range=document.getElementById("mmExperience").value,query=document.getElementById("mmSearch").value.trim().toLowerCase();
+ const baseDivision=fighter.weight_division.trim().toLowerCase();
+ const same=matchmakerFighters.filter(x=>x.id!==fighter.id&&x.weight_division.trim().toLowerCase()===baseDivision);
+ const candidates=same.map(x=>{
+  const boutGap=Math.abs(matchmakerRecord(fighter)-matchmakerRecord(x));
+  const rankedA=matchmakerRankings.find(r=>r.fighter_id===fighter.id),rankedB=matchmakerRankings.find(r=>r.fighter_id===x.id);
+  let score=60-Math.min(30,boutGap*3);
+  if(rankedA&&rankedB)score+=10;
+  if(rankedA&&rankedB&&rankedA.weight_division.toLowerCase()===rankedB.weight_division.toLowerCase())score+=5;
+  if((fighter.location||"").toLowerCase()===(x.location||"").toLowerCase()&&fighter.location)score+=3;
+  return {fighter:x,gap:boutGap,score:Math.max(0,Math.min(99,score)),rank:matchmakerRank(x)};
+ }).filter(x=>(range==="any"||x.gap<=Number(range))&&(!division||x.fighter.weight_division===division)&&(!query||[x.fighter.full_name,x.fighter.ring_name,x.fighter.location].join(" ").toLowerCase().includes(query)))
+ .sort((a,b)=>b.score-a.score||a.gap-b.gap);
+ summary.innerHTML="";
+ const title=matchmakerEl("strong","",fighter.full_name+" · "+(fighter.weight_division||"Division not listed"));
+ const detail=matchmakerEl("p","",Number(fighter.wins||0)+" Wins · "+Number(fighter.losses||0)+" Losses · "+Number(fighter.draws||0)+" Draws · "+matchmakerRecord(fighter)+" recorded bouts");
+ const rank=matchmakerEl("p","","ZERO43 ranking: "+matchmakerRank(fighter));
+ summary.append(title,detail,rank);
+ if(!same.length){list.appendChild(matchmakerEl("p","matchmaker-empty","There are currently no other published fighters in this weight division."));return;}
+ if(!candidates.length){list.appendChild(matchmakerEl("p","matchmaker-empty","No opponents match these filters. Try widening the experience range or clearing the search."));return;}
+ candidates.forEach(item=>{
+  const f=item.fighter,row=matchmakerEl("article","matchmaker-candidate");
+  const info=matchmakerEl("div","");info.append(matchmakerEl("strong","",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")),matchmakerEl("small","",[f.weight_division,f.location].filter(Boolean).join(" · ")),matchmakerEl("p","",Number(f.wins||0)+"-"+Number(f.losses||0)+"-"+Number(f.draws||0)+" record · "+matchmakerRecord(f)+" bouts · "+item.rank));
+  const actions=matchmakerEl("div","matchmaker-actions");
+  const compare=matchmakerEl("button","admin-btn","COMPARE");compare.type="button";compare.onclick=()=>showMatchmakerComparison(fighter,f);
+  const add=matchmakerEl("button","admin-btn","ADD TO DRAFT CARD");add.type="button";add.onclick=()=>addMatchmakerBout(fighter,f);
+  actions.append(compare,add);row.append(info,actions);list.appendChild(row);
+ });
+}
+function showMatchmakerComparison(a,b){
+ const area=document.querySelector("#mmCompare .matchmaker-compare");if(!area)return;area.innerHTML="";
+ const grid=matchmakerEl("div","matchmaker-compare-grid");
+ [a,b].forEach(f=>{
+  const box=matchmakerEl("div","matchmaker-compare-box");
+  box.append(matchmakerEl("strong","",f.full_name),matchmakerEl("small","",f.weight_division||"Division not listed"));
+  [["Record",Number(f.wins||0)+"-"+Number(f.losses||0)+"-"+Number(f.draws||0)],["Total bouts",matchmakerRecord(f)],["ZERO43 ranking",matchmakerRank(f)],["Location",f.location||"Not listed"],["Nationality",f.nationality||"Not listed"],["Stance",f.stance||"Not listed"]].forEach(([k,v])=>{const p=matchmakerEl("p","");p.textContent=k+": "+v;box.appendChild(p);});
+  grid.appendChild(box);
+ });
+ area.appendChild(grid);
+ const note=matchmakerEl("p","matchmaker-help","Comparison uses published profile data only. Check full bout history, actual weight, age, medical and licensing requirements, suspensions and applicable rules before considering a contest.");
+ area.appendChild(note);
+}
+function addMatchmakerBout(a,b){
+ if(matchmakerCard.some(x=>x.a.id===a.id&&x.b.id===b.id||x.a.id===b.id&&x.b.id===a.id)){alert("This proposed bout is already on the draft card.");return;}
+ matchmakerCard.push({a,b,rounds:"4"});renderMatchmakerCard();
+}
+function renderMatchmakerCard(){
+ const area=document.querySelector("#mmFightCard .matchmaker-card-list");if(!area)return;area.innerHTML="";
+ if(!matchmakerCard.length){area.appendChild(matchmakerEl("p","matchmaker-empty","No proposed bouts yet. Add suitable matchups from the opponent list above."));return;}
+ matchmakerCard.forEach((bout,i)=>{
+  const row=matchmakerEl("div","matchmaker-card-bout");
+  const names=matchmakerEl("strong","",bout.a.full_name+" vs "+bout.b.full_name);
+  const rounds=matchmakerEl("select");["4","6","8","10","12"].forEach(n=>{const o=matchmakerEl("option","",n+" rounds");o.value=n;if(n===bout.rounds)o.selected=true;rounds.appendChild(o);});rounds.onchange=()=>bout.rounds=rounds.value;
+  const remove=matchmakerEl("button","admin-btn","REMOVE");remove.type="button";remove.onclick=()=>{matchmakerCard.splice(i,1);renderMatchmakerCard();};
+  row.append(names,rounds,remove);area.appendChild(row);
+ });
+ const exportBtn=matchmakerEl("button","gold-btn","DOWNLOAD DRAFT FIGHT CARD");exportBtn.type="button";exportBtn.onclick=()=>{
+  const lines=["ZERO43 BOXING NETWORK — DRAFT FIGHT CARD","Proposed only — subject to verification and approval","","Bout,Fighter A,Fighter B,Division,Proposed rounds"];
+  matchmakerCard.forEach((b,i)=>lines.push([i+1,b.a.full_name,b.b.full_name,b.a.weight_division,b.rounds].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")));
+  const blob=new Blob([lines.join("\n")],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="zero43-draft-fight-card.csv";link.click();URL.revokeObjectURL(url);
+ };
+ area.appendChild(exportBtn);
+}
 async function loadNetworkStatistics(){
   const results=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
   results.innerHTML="";notice.textContent="Loading ZERO43 boxing statistics...";
@@ -1311,7 +1444,7 @@ async function loadNetworkEvents() {
 
 function showNetworkPage(page,button) {
   page=String(page||"FIGHTERS").toUpperCase();
-  if(!["HIGHLIGHTS","FIGHTERS","RANKINGS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
+  if(!["MATCHMAKER","HIGHLIGHTS","FIGHTERS","RANKINGS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
   activeNetworkPage=page;
   hideAllAuthPanels(); closePlayer();
   document.getElementById("hero").style.display="none";
@@ -1320,8 +1453,9 @@ function showNetworkPage(page,button) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER DIRECTORY",RANKINGS:"RANKINGS & CHAMPIONS",STATS:"BOXING STATISTICS",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={MATCHMAKER:"ZERO43 MATCHMAKER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER DIRECTORY",RANKINGS:"RANKINGS & CHAMPIONS",STATS:"BOXING STATISTICS",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
+    MATCHMAKER:"A practical workspace for matchmakers and promoters. Search published fighters, compare records and rankings, identify possible opponents and assemble a draft fight card.",
     HIGHLIGHTS:"The home of ZERO43 fight footage, interviews, press conferences, weigh-ins and behind-the-scenes boxing stories. Every video shown here comes from content published by ZERO43.",
     FIGHTERS:"Discover verified fighter profiles. Records and details are displayed only when supplied and approved by ZERO43.",
     RANKINGS:"Explore independently verified ZERO43 network rankings, champions, contenders and prospects by weight division.",
@@ -1335,12 +1469,13 @@ function showNetworkPage(page,button) {
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
-  form.style.display=page==="RANKINGS"||page==="STATS"||page==="HIGHLIGHTS"?"none":page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
+  form.style.display=page==="MATCHMAKER"||page==="RANKINGS"||page==="STATS"||page==="HIGHLIGHTS"?"none":page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
   const disclaimer=document.getElementById("rankingsDisclaimer");if(disclaimer)disclaimer.style.display=page==="RANKINGS"?"block":"none";
   document.getElementById("networkFormTitle").textContent=page==="PARTNERS"?"Become a ZERO43 partner":page==="INDUSTRY"?"Connect with the ZERO43 network":"Work with ZERO43 Media";
   document.getElementById("networkFormIntro").textContent=page==="PARTNERS"?"Tell us about your brand and the boxing partnership you have in mind.":page==="INDUSTRY"?"Promoters, matchmakers, gyms, coaches and organisations can introduce themselves here.":"Send ZERO43 Media your details and we will review your enquiry.";
   type.value=page==="PARTNERS"?"sponsorship":page==="INDUSTRY"?"general":page==="FIGHTERS"?"fighter":"event";
-  if(page==="HIGHLIGHTS") loadNetworkHighlights();
+  if(page==="MATCHMAKER") loadMatchmakerDesk();
+  else if(page==="HIGHLIGHTS") loadNetworkHighlights();
   else if(page==="FIGHTERS") loadNetworkFighters();
   else if(page==="RANKINGS") loadNetworkRankings();
   else if(page==="STATS") loadNetworkStatistics();
