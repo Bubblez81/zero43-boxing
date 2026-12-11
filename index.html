@@ -416,17 +416,6 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 
 <body>
 
-<div id="intro">
-<video id="introFight" class="intro-fight" autoplay muted playsinline preload="metadata">
-    <source src="zero43_glove_knuckle_bump.mp4" type="video/mp4">
-  </video>
-  <img id="introLogo" class="intro-logo" alt="ZERO43 Media Logo">
-  <audio id="crowdAudio" preload="auto">
-    <source src="zero43-crowd-cheer.mp3" type="audio/mpeg">
-  </audio>
-  <button id="soundButton" onclick="startVoice()">🔊 ENABLE SOUND</button>
-</div>
-
 <header>
   <div class="brand">
     <img id="headerLogo" style="display:none" alt="ZERO43 Logo">
@@ -1426,7 +1415,7 @@ document.addEventListener("DOMContentLoaded",function() {
   if(introFight) introFight.pause();
   if(crowdAudio) crowdAudio.pause();
 
-  window.setTimeout(finishIntro,3000);
+  // No opening splash screen: show the app immediately.
 
   loadSharedLogo();
   fetchPublicContent();
