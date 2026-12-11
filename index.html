@@ -431,6 +431,19 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 .ranking-designation{font-size:9px;font-weight:900;letter-spacing:1px;color:#080808;background:var(--gold);padding:7px 9px;border-radius:2px;text-transform:uppercase}
 .ranking-designation.contender{background:#c7c7c7}.ranking-designation.prospect{background:#8d9fbd}
 @media(max-width:520px){.ranking-row{grid-template-columns:42px minmax(0,1fr);gap:10px;padding:12px}.ranking-position{font-size:21px}.ranking-designation{grid-column:2;justify-self:start}}
+
+/* ZERO43 NETWORK STATISTICS DASHBOARD */
+.stats-dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:13px;margin:20px 0 30px}
+.stats-tile{position:relative;overflow:hidden;min-height:125px;padding:19px;background:linear-gradient(145deg,#1c1c1c,#090909);border:1px solid #49391f;border-radius:5px}
+.stats-tile:after{content:"";position:absolute;width:70px;height:70px;right:-24px;bottom:-28px;border:1px solid #6b5228;border-radius:50%;opacity:.45}
+.stats-tile strong{display:block;color:#f2d58b;font-size:clamp(28px,4vw,38px);font-weight:1000;line-height:1.1}
+.stats-tile span{display:block;margin-top:10px;color:#aaa;font-size:10px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase}
+.stats-heading{margin:28px 0 13px;color:#f2d58b;font-size:15px;letter-spacing:2px}
+.stats-division-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.stats-division{padding:14px 16px;background:#141414;border:1px solid #383020;border-radius:4px}
+.stats-division strong{display:block;color:#f2d58b;font-size:13px;text-transform:uppercase}
+.stats-division span{display:block;color:#aaa;font-size:11px;margin-top:7px;line-height:1.7}
+.stats-footnote{color:#888;font-size:11px;line-height:1.7;margin:18px 0}
 </style>
 </head>
 
@@ -471,6 +484,7 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       <span class="nav-label">NEWS</span>
     </button>
     <button onclick="showNetworkPage('FIGHTERS',this)"><span class="nav-label">FIGHTERS</span></button>
+    <button onclick="showNetworkPage('STATS',this)"><span class="nav-label">STATS</span></button>
     <button onclick="showNetworkPage('RANKINGS',this)"><span class="nav-label">RANKINGS</span></button>
     <button onclick="showNetworkPage('EVENTS',this)"><span class="nav-label">EVENTS</span></button>
     <button onclick="showNetworkPage('INDUSTRY',this)"><span class="nav-label">INDUSTRY</span></button>
@@ -552,6 +566,7 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       </div>
       <div class="network-tabs" aria-label="Boxing network sections">
         <button type="button" onclick="showNetworkPage('FIGHTERS',this)">FIGHTERS</button>
+        <button type="button" onclick="showNetworkPage('STATS',this)">STATS</button>
         <button type="button" onclick="showNetworkPage('RANKINGS',this)">RANKINGS</button>
         <button type="button" onclick="showNetworkPage('EVENTS',this)">EVENTS</button>
         <button type="button" onclick="showNetworkPage('INDUSTRY',this)">INDUSTRY</button>
@@ -1119,6 +1134,32 @@ function makeNetworkRecordCard(title, meta, description, imageUrl, linkUrl, link
   card.appendChild(body); return card;
 }
 
+async function loadNetworkStatistics(){
+  const results=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
+  results.innerHTML="";notice.textContent="Loading ZERO43 boxing statistics...";
+  try{
+    const response=await fetch(`${API_BASE_URL}/api/network/statistics`),result=await response.json();
+    if(!response.ok||!result.success)throw new Error(result.error||"Unable to load statistics.");
+    const d=result.data||{};
+    const cards=[
+      [d.published_fighters,"PUBLISHED FIGHTERS"],
+      [Number(d.career_wins)+Number(d.career_losses)+Number(d.career_draws),"CAREER BOUTS (REPORTED)"],
+      [d.career_wins,"CAREER WINS"],[d.career_losses,"CAREER LOSSES"],[d.career_draws,"CAREER DRAWS"],
+      [d.documented_ko_wins,"DOCUMENTED KO / TKO WINS"],[d.published_champions,"PUBLISHED CHAMPIONS"],[d.weight_divisions,"WEIGHT DIVISIONS"]
+    ];
+    const grid=document.createElement("div");grid.className="stats-dashboard";
+    cards.forEach(([value,label])=>{const tile=document.createElement("div");tile.className="stats-tile";const strong=document.createElement("strong");strong.textContent=Number(value||0).toLocaleString("en-ZA");const span=document.createElement("span");span.textContent=label;tile.append(strong,span);grid.appendChild(tile);});
+    results.appendChild(grid);
+    const heading=document.createElement("h3");heading.className="stats-heading";heading.textContent="FIGHTER ACTIVITY BY WEIGHT DIVISION";results.appendChild(heading);
+    const divisions=document.createElement("div");divisions.className="stats-division-list";
+    (d.divisions||[]).forEach(item=>{const card=document.createElement("div");card.className="stats-division";const title=document.createElement("strong");title.textContent=item.division;const detail=document.createElement("span");detail.textContent=Number(item.fighters)+" published fighter"+(Number(item.fighters)===1?"":"s")+" · "+Number(item.wins)+" wins · "+Number(item.losses)+" losses · "+Number(item.draws)+" draws";card.append(title,detail);divisions.appendChild(card);});
+    if(!(d.divisions||[]).length){const empty=document.createElement("p");empty.className="stats-footnote";empty.textContent="Weight-division statistics will appear when published fighter profiles include their divisions.";divisions.appendChild(empty);}
+    results.appendChild(divisions);
+    const note=document.createElement("p");note.className="stats-footnote";note.textContent="Statistics are calculated from published ZERO43 fighter profiles. Career bouts, wins, losses and draws use the records entered in each profile. Knockout figures count only documented fight-history entries marked as a win with a KO/TKO/knockout method. Fight-history entries may not yet cover every bout. Figures update as verified records are added.";results.appendChild(note);
+    notice.textContent="Live statistics from "+Number(d.published_fighters||0)+" published fighter profile"+(Number(d.published_fighters||0)===1?"":"s")+".";
+  }catch(error){notice.textContent=error.message;}
+}
+
 async function loadNetworkRankings(){
   const results=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
   results.innerHTML="";notice.textContent="Loading ZERO43 network rankings...";
@@ -1230,7 +1271,7 @@ async function loadNetworkEvents() {
 
 function showNetworkPage(page,button) {
   page=String(page||"FIGHTERS").toUpperCase();
-  if(!["FIGHTERS","RANKINGS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
+  if(!["FIGHTERS","RANKINGS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
   activeNetworkPage=page;
   hideAllAuthPanels(); closePlayer();
   document.getElementById("hero").style.display="none";
@@ -1239,10 +1280,11 @@ function showNetworkPage(page,button) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={FIGHTERS:"FIGHTER DIRECTORY",RANKINGS:"RANKINGS & CHAMPIONS",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={FIGHTERS:"FIGHTER DIRECTORY",RANKINGS:"RANKINGS & CHAMPIONS",STATS:"BOXING STATISTICS",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
     FIGHTERS:"Discover verified fighter profiles. Records and details are displayed only when supplied and approved by ZERO43.",
     RANKINGS:"Explore independently verified ZERO43 network rankings, champions, contenders and prospects by weight division.",
+    STATS:"Explore the ZERO43 network-wide boxing statistics dashboard, including published fighter records and documented knockout results.",
     EVENTS:"Find published boxing events, fight nights and event information from the boxing community.",
     INDUSTRY:"A place for promoters, matchmakers, gyms, coaches and boxing organisations to connect with ZERO43 Media.",
     PARTNERS:"Explore meaningful opportunities to support fighters, events and the growth of boxing."
@@ -1252,13 +1294,14 @@ function showNetworkPage(page,button) {
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
-  form.style.display=page==="RANKINGS"?"none":page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
+  form.style.display=page==="RANKINGS"||page==="STATS"?"none":page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
   const disclaimer=document.getElementById("rankingsDisclaimer");if(disclaimer)disclaimer.style.display=page==="RANKINGS"?"block":"none";
   document.getElementById("networkFormTitle").textContent=page==="PARTNERS"?"Become a ZERO43 partner":page==="INDUSTRY"?"Connect with the ZERO43 network":"Work with ZERO43 Media";
   document.getElementById("networkFormIntro").textContent=page==="PARTNERS"?"Tell us about your brand and the boxing partnership you have in mind.":page==="INDUSTRY"?"Promoters, matchmakers, gyms, coaches and organisations can introduce themselves here.":"Send ZERO43 Media your details and we will review your enquiry.";
   type.value=page==="PARTNERS"?"sponsorship":page==="INDUSTRY"?"general":page==="FIGHTERS"?"fighter":"event";
   if(page==="FIGHTERS") loadNetworkFighters();
   else if(page==="RANKINGS") loadNetworkRankings();
+  else if(page==="STATS") loadNetworkStatistics();
   else if(page==="EVENTS") loadNetworkEvents();
   else {
     results.innerHTML="";
