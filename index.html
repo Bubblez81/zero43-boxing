@@ -753,6 +753,20 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 <div class="field"><label>SOURCE LINK *</label><input id="nfSource" type="url" placeholder="https://..."></div><div class="field"><label>SOURCE NAME</label><input id="nfSourceName"></div><div class="field"><label>PRIVATE NOTES</label><textarea id="nfNotes" maxlength="4000"></textarea></div>
 <button class="admin-btn" id="nfSave" onclick="saveNationalFighter()">SAVE PRIVATE FIGHTER</button><button class="admin-btn" onclick="resetNationalFighter()">CLEAR</button><p id="nfStatus" class="admin-note"></p>
 <hr style="border-color:#444;margin:25px 0"><h4 style="color:var(--gold)">PRIVATE NATIONAL MATCHMAKER SEARCH</h4><div class="field"><label>NAME / DIVISION / LOCATION</label><input id="nfSearch" oninput="searchNationalFighters()" placeholder="Search the private database"></div><div class="field"><label>DIVISION FILTER</label><input id="nfFilterDivision" oninput="searchNationalFighters()"></div><div class="field"><label>RECORD STATUS</label><select id="nfFilterStatus" onchange="searchNationalFighters()"><option value="verified">Verified only</option><option value="all">All statuses</option><option value="unverified">Unverified</option><option value="in_review">In review</option></select></div><div id="nfResults" class="admin-note">Search the private national database.</div>
+<hr style="border-color:#444;margin:28px 0"><h4 style="color:var(--gold)">NATIONAL BOXER FIGHT HISTORY</h4>
+<p class="admin-note">Record confirmed previous bouts for a boxer in the private Vault. Every bout needs a supporting source link. These records remain private and are only used for verified matchmaker searches.</p>
+<div class="field"><label>BOXER *</label><select id="nfhNationalFighter"><option value="">Loading national boxers...</option></select></div>
+<div class="field"><label>OPPONENT FULL NAME *</label><input id="nfhNationalOpponent" maxlength="160" placeholder="Opponent's full name"></div>
+<div class="field"><label>FIGHT DATE</label><input id="nfhNationalDate" type="date"></div>
+<div class="field"><label>EVENT / COMPETITION</label><input id="nfhNationalEvent" maxlength="180" placeholder="Event or competition name"></div>
+<div class="field"><label>RESULT *</label><select id="nfhNationalResult"><option value="win">Win</option><option value="loss">Loss</option><option value="draw">Draw</option><option value="no contest">No contest</option></select></div>
+<div class="field"><label>METHOD</label><input id="nfhNationalMethod" maxlength="100" placeholder="Points, KO, TKO, decision, etc."></div>
+<div class="field"><label>ROUNDS</label><input id="nfhNationalRounds" maxlength="40" placeholder="e.g. 6 rounds"></div>
+<div class="field"><label>VERIFICATION SOURCE LINK *</label><input id="nfhNationalSource" type="url" maxlength="2000" placeholder="https://..."></div>
+<div class="field"><label>NOTES</label><textarea id="nfhNationalNotes" maxlength="3000" placeholder="Confirmed bout details"></textarea></div>
+<button class="admin-btn" id="nfhNationalSave" type="button" onclick="saveNationalFightHistory()">SAVE PRIVATE FIGHT RECORD</button>
+<div id="nationalFightHistoryStatus" class="admin-note" role="status"></div>
+<div id="nationalFightHistoryResults" class="admin-note">Loading private fight history...</div>
 <hr style="border-color:#444;margin:25px 0"><h4 style="color:var(--gold)">BULK CSV IMPORT</h4><p class="admin-note">Download the template, fill it with sourced information, then preview. Possible duplicates are excluded. Imports remain private.</p><button class="admin-btn" onclick="downloadNationalCsvTemplate()">DOWNLOAD CSV TEMPLATE</button><div class="field"><label>CSV FILE (MAX 2 MB)</label><input id="nfCsv" type="file" accept=".csv,text/csv"></div><button class="admin-btn" onclick="previewNationalCsv()">PREVIEW CSV</button><button class="admin-btn" id="nfCsvImport" onclick="importNationalCsv()" disabled>IMPORT VALID ROWS</button><p id="nfCsvStatus" class="admin-note"></p><div id="nfCsvPreview"></div>
       <hr style="border-color:#444;margin:28px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">ADD BOXING EVENT</h4>
@@ -2989,6 +3003,7 @@ async function loadNetworkAdmin() {
   loadIndustryProfilesAdmin();
   loadMatchmakerShortlistAdmin();
   loadMatchmakerApplicationsAdmin();
+  loadNationalFightHistory();
   const fighters=document.getElementById("networkAdminFighters");
   const events=document.getElementById("networkAdminEvents");
   const enquiries=document.getElementById("networkAdminEnquiries");
@@ -3050,6 +3065,47 @@ function downloadNationalCsvTemplate(){const headers=["full_name","ring_name","c
 function parseNationalCsv(t){const rows=[];let row=[],cell="",q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'&&t[i+1]==='"'){cell+='"';i++;}else if(c==='"')q=false;else cell+=c;}else if(c==='"')q=true;else if(c===","){row.push(cell);cell="";}else if(c==="\n"){row.push(cell);rows.push(row);row=[];cell="";}else if(c!=="\r")cell+=c;}if(cell||row.length){row.push(cell);rows.push(row);}const heads=(rows.shift()||[]).map(x=>x.trim().toLowerCase());return rows.filter(r=>r.some(x=>x.trim())).map(r=>Object.fromEntries(heads.map((k,i)=>[k,(r[i]||"").trim()])));}
 async function previewNationalCsv(){const file=document.getElementById("nfCsv").files[0],status=document.getElementById("nfCsvStatus"),preview=document.getElementById("nfCsvPreview"),btn=document.getElementById("nfCsvImport");btn.disabled=true;preview.innerHTML="";nationalImportRows=[];if(!file){status.textContent="Choose a CSV file.";return;}if(file.size>2*1024*1024){status.textContent="CSV must be under 2 MB.";return;}try{const rows=parseNationalCsv(await file.text());if(!rows.length||!rows[0].full_name||!rows[0].source_url)throw Error("Use the template headings, including full_name and source_url.");const r=await networkAdminRequest("/api/admin/network/national-fighters/import-preview",{method:"POST",body:JSON.stringify({rows:rows.slice(0,1000)})});nationalImportRows=r.importable||[];status.textContent=r.importable.length+" ready · "+r.duplicates.length+" possible duplicates · "+r.invalid.length+" invalid. Maximum 1,000 rows.";[...r.duplicates.map(x=>["DUPLICATE",x]),...r.invalid.map(x=>["INVALID",x]),...r.importable.map(x=>["READY",x])].slice(0,100).forEach(([state,x])=>{const p=document.createElement("p");p.textContent=state+" — "+(x.full_name||"Unnamed")+" — "+(x.reason||x.weight_division||"");preview.appendChild(p);});btn.disabled=!nationalImportRows.length;}catch(e){status.textContent=e.message;}}
 async function importNationalCsv(){if(!nationalImportRows.length)return;if(!confirm("Import "+nationalImportRows.length+" non-duplicate records privately?"))return;const b=document.getElementById("nfCsvImport"),status=document.getElementById("nfCsvStatus");b.disabled=true;try{const r=await networkAdminRequest("/api/admin/network/national-fighters/import",{method:"POST",body:JSON.stringify({rows:nationalImportRows})});status.textContent="Imported "+r.imported+" records. "+r.skipped+" duplicates skipped.";nationalImportRows=[];document.getElementById("nfCsv").value="";await searchNationalFighters();}catch(e){status.textContent=e.message;b.disabled=false;}}
+
+
+async function loadNationalFightHistory(){
+  const select=document.getElementById("nfhNationalFighter"),box=document.getElementById("nationalFightHistoryResults");
+  if(!select||!box||!isAdmin||!isPrivateAdminRoute())return;
+  select.innerHTML="<option value=\"\">Loading national boxers...</option>";
+  box.textContent="Loading private fight history...";
+  try{
+    const [fighters,history]=await Promise.all([
+      networkAdminRequest("/api/admin/network/national-fighters?verification=all"),
+      networkAdminRequest("/api/admin/network/national-fight-history")
+    ]);
+    select.innerHTML="<option value=\"\">Select a boxer</option>";
+    (fighters.data||[]).forEach(f=>{const o=document.createElement("option");o.value=f.id;o.textContent=f.full_name+(f.ring_name?" ("+f.ring_name+")":"")+" · "+(f.weight_division||"Division not set");select.appendChild(o);});
+    box.innerHTML="";
+    (history.data||[]).forEach(h=>{
+      const card=document.createElement("div");card.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #554321;border-radius:4px";
+      const title=document.createElement("strong");title.textContent=h.fighter_name+" vs "+h.opponent_name;
+      const detail=document.createElement("p");detail.style.cssText="font-size:12px;color:#bbb;line-height:1.6";detail.textContent=[h.fight_date?new Date(h.fight_date).toLocaleDateString("en-ZA"):"Date not recorded",h.event_name,h.result.toUpperCase(),h.method,h.rounds].filter(Boolean).join(" · ");
+      const source=document.createElement("a");source.href=h.source_url;source.target="_blank";source.rel="noopener noreferrer";source.textContent="OPEN VERIFICATION SOURCE ↗";source.style.color="#f2d58b";
+      const del=document.createElement("button");del.className="admin-btn";del.textContent="DELETE RECORD";del.onclick=async()=>{if(!confirm("Delete this private fight-history entry?"))return;try{await networkAdminRequest("/api/admin/network/national-fight-history/"+encodeURIComponent(h.id),{method:"DELETE"});await loadNationalFightHistory();}catch(e){alert(e.message);}};
+      card.append(title,detail,source,del);box.appendChild(card);
+    });
+    if(!(history.data||[]).length)box.textContent="No national fight-history records have been added yet.";
+  }catch(e){box.textContent=e.message;select.innerHTML="<option value=\"\">Could not load boxers</option>";}
+}
+async function saveNationalFightHistory(){
+  const status=document.getElementById("nationalFightHistoryStatus"),button=document.getElementById("nfhNationalSave");
+  const d={national_fighter_id:nval("nfhNationalFighter"),opponent_name:nval("nfhNationalOpponent"),fight_date:nval("nfhNationalDate")||null,event_name:nval("nfhNationalEvent"),result:nval("nfhNationalResult"),method:nval("nfhNationalMethod"),rounds:nval("nfhNationalRounds"),source_url:nval("nfhNationalSource"),notes:nval("nfhNationalNotes")};
+  if(!d.national_fighter_id||d.opponent_name.length<2){status.textContent="Select the boxer and enter the opponent's name.";return;}
+  if(!/^https?:\/\//i.test(d.source_url)){status.textContent="Add a reliable source link before saving this fight record.";return;}
+  button.disabled=true;
+  try{
+    await networkAdminRequest("/api/admin/network/national-fight-history",{method:"POST",body:JSON.stringify(d)});
+    status.textContent="Private fight record saved.";
+    ["nfhNationalOpponent","nfhNationalDate","nfhNationalEvent","nfhNationalMethod","nfhNationalRounds","nfhNationalSource","nfhNationalNotes"].forEach(id=>document.getElementById(id).value="");
+    await loadNationalFightHistory();
+  }catch(e){status.textContent=e.message;}
+  finally{button.disabled=false;}
+}
+
 
 async function loadMatchmakerShortlistAdmin(){
   const box=document.getElementById("networkAdminMatchmakerShortlist");
