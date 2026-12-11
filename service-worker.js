@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v20-interface-recovery";
+const CACHE_NAME = "zero43-boxing-v21-navigation-fix";
 
 const APP_FILES = [
   "./",
