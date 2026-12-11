@@ -1392,6 +1392,33 @@ app.delete("/api/admin/network/national-fighters/:id",verifySupabaseUser,require
 app.post("/api/admin/network/national-fighters/import-preview",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const rows=Array.isArray(req.body?.rows)?req.body.rows:[];if(!rows.length||rows.length>1000)return sendError(res,400,"Provide 1 to 1,000 rows.");const importable=[],duplicates=[],invalid=[],seen=new Set();for(const raw of rows){try{const d=nationalData(raw),key=nationalKey(d.name)+"|"+d.division.toLowerCase();if(seen.has(key)){duplicates.push({full_name:d.name,reason:"Repeated in this CSV."});continue;}seen.add(key);const found=await pool.query("SELECT full_name FROM zero43_national_fighters WHERE normalized_name=$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2) LIMIT 1",[nationalKey(d.name),d.division]);if(found.rows.length){duplicates.push({full_name:d.name,reason:"Already stored: "+found.rows[0].full_name});continue;}importable.push({...d});}catch(e){invalid.push({full_name:String(raw.full_name||""),reason:e.message});}}res.json({success:true,importable,duplicates,invalid});}catch(e){return sendError(res,500,"Unable to preview import.");}});
 app.post("/api/admin/network/national-fighters/import",verifySupabaseUser,requireAdmin,async(req,res)=>{const client=await pool.connect();try{const rows=Array.isArray(req.body?.rows)?req.body.rows:[];if(!rows.length||rows.length>1000){client.release();return sendError(res,400,"Provide 1 to 1,000 rows.");}await client.query("BEGIN");let imported=0,skipped=0;for(const raw of rows){const d=nationalData(raw),key=nationalKey(d.name),dupe=await client.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2) LIMIT 1",[key,d.division]);if(dupe.rows.length){skipped++;continue;}await client.query("INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,verification_status,source_url,source_name,source_checked_at,private_notes,photo_url,promoter,trainer,manager,coach,gym,federation,profile_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW(),$16,$17,$18,$19,$20,$21,$22,$23)",[randomUUID(),d.name,key,d.ring,d.career,d.division,d.location,d.stance,d.wins,d.losses,d.draws,d.nc,d.verify,d.source,d.sourceName,d.notes,d.photo,d.promoter,d.trainer,d.manager,d.coach,d.gym,d.federation,d.profile]);imported++;}await client.query("COMMIT");res.status(201).json({success:true,imported,skipped});}catch(e){await client.query("ROLLBACK");return sendError(res,400,e.message);}finally{client.release();}});
 
+
+/* PRIVATE NATIONAL BOXER FIGHT HISTORY — ADMIN ONLY */
+app.get("/api/admin/network/national-fight-history",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const fighterId=String(req.query.fighter_id||"").trim();
+    const args=[],where=[];
+    if(fighterId){args.push(fighterId);where.push("h.national_fighter_id=$1");}
+    const result=await pool.query("SELECT h.*,f.full_name AS fighter_name,f.ring_name FROM zero43_national_fight_history h JOIN zero43_national_fighters f ON f.id=h.national_fighter_id "+(where.length?"WHERE "+where.join(" AND "):"")+" ORDER BY h.fight_date DESC NULLS LAST,h.created_at DESC LIMIT 1000",args);
+    res.json({success:true,data:result.rows});
+  }catch(e){console.error("National Vault fight history load failed:",e.message);return sendError(res,500,"Unable to load National Vault fight history.");}
+});
+app.post("/api/admin/network/national-fight-history",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const d=req.body||{},fighterId=String(d.national_fighter_id||"").trim(),opponent=String(d.opponent_name||"").trim().slice(0,160),resultValue=String(d.result||"").trim().toLowerCase(),source=String(d.source_url||"").trim().slice(0,2000);
+    if(!fighterId||opponent.length<2||!["win","loss","draw","no contest"].includes(resultValue))return sendError(res,400,"Select a boxer, enter the opponent and choose a valid result.");
+    if(!/^https?:\/\//i.test(source))return sendError(res,400,"A reliable source link is required for every fight record.");
+    const fighter=await pool.query("SELECT id FROM zero43_national_fighters WHERE id=$1",[fighterId]);
+    if(!fighter.rows.length)return sendError(res,404,"National Vault boxer not found.");
+    const result=await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,source_url,notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *",[randomUUID(),fighterId,opponent,d.fight_date||null,String(d.event_name||"").slice(0,180),resultValue,String(d.method||"").slice(0,100),String(d.rounds||"").slice(0,40),source,String(d.notes||"").slice(0,3000)]);
+    res.status(201).json({success:true,data:result.rows[0]});
+  }catch(e){console.error("National Vault fight history save failed:",e.message);return sendError(res,400,"Unable to save this fight record. Check the details and try again.");}
+});
+app.delete("/api/admin/network/national-fight-history/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{const result=await pool.query("DELETE FROM zero43_national_fight_history WHERE id=$1 RETURNING id",[req.params.id]);if(!result.rows.length)return sendError(res,404,"National fight record not found.");res.json({success:true,deleted_id:result.rows[0].id});}
+  catch(e){console.error("National Vault fight history deletion failed:",e.message);return sendError(res,500,"Unable to delete national fight record.");}
+});
+
 /* PRIVATE MATCHMAKER SHORTLIST — ADMIN ONLY; NEVER PUBLICLY LISTED */
 app.get("/api/admin/network/matchmaker-shortlist",verifySupabaseUser,requireAdmin,async(req,res)=>{
   try{
