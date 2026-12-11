@@ -653,6 +653,7 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       <div class="field"><label>ORGANISATION / BUSINESS</label><input id="niOrganisation" maxlength="180"></div>
       <div class="field"><label>LOCATION</label><input id="niLocation" maxlength="160" placeholder="City, province, country"></div>
       <div class="field"><label>PROFILE / BIO</label><textarea id="niBio" maxlength="4000" placeholder="Verified background, work and boxing experience"></textarea></div>
+      <div class="field"><label>PROFILE PHOTO / ORGANISATION LOGO</label><input id="niPhotoFile" type="file" accept="image/*"><p class="admin-note">Choose an image (maximum 5 MB), or paste a public image link below.</p><input id="niPhoto" type="url" placeholder="Optional HTTPS image URL"></div>
       <div class="field"><label>WEBSITE (OPTIONAL)</label><input id="niWebsite" type="url" placeholder="https://..."></div>
       <div class="field"><label>PUBLIC PROFILE / SOCIAL LINK (OPTIONAL)</label><input id="niSocial" type="url" placeholder="https://..."></div>
       <div class="field"><label>PUBLICATION STATUS</label><select id="niStatus"><option value="draft">Save as draft</option><option value="published">Publish publicly</option></select></div>
@@ -763,8 +764,7 @@ async function loadIndustryDirectory(){
     j.data.forEach(p=>{
       const role={promoter:"PROMOTER",matchmaker:"MATCHMAKER",gym:"GYM / ACADEMY",coach:"COACH",official:"BOXING OFFICIAL",organisation:"BOXING ORGANISATION"}[p.role]||"BOXING INDUSTRY";
       const desc=[p.organisation,p.location,p.bio].filter(Boolean).join(" | ");
-      const card=makeNetworkRecordCard(p.full_name,role,desc,"",p.website_url||p.social_url,"VIEW PROFILE ↗");
-      if(!p.website_url&&!p.social_url){const body=card.querySelector(".network-record-body");}
+      const card=makeNetworkRecordCard(p.full_name,role,desc,p.photo_url,p.website_url||p.social_url,"VIEW PROFILE ↗");
       results.appendChild(card);
     });
   }catch(e){notice.textContent=e.message;}
@@ -788,21 +788,25 @@ async function loadIndustryProfilesAdmin(){
 }
 function editIndustryProfile(p){
   editingIndustryProfileId=p.id;
-  [["niName",p.full_name],["niRole",p.role],["niOrganisation",p.organisation],["niLocation",p.location],["niBio",p.bio],["niWebsite",p.website_url],["niSocial",p.social_url],["niStatus",p.status]].forEach(([id,v])=>document.getElementById(id).value=v??"");
+  [["niName",p.full_name],["niRole",p.role],["niOrganisation",p.organisation],["niLocation",p.location],["niBio",p.bio],["niPhoto",p.photo_url],["niWebsite",p.website_url],["niSocial",p.social_url],["niStatus",p.status]].forEach(([id,v])=>document.getElementById(id).value=v??"");
+  document.getElementById("niPhotoFile").value="";
   document.getElementById("niSave").textContent="UPDATE INDUSTRY PROFILE";
   document.getElementById("industryAdminStatus").textContent="Editing "+p.full_name+". Save your changes when ready.";
   document.getElementById("niName").scrollIntoView({behavior:"smooth",block:"center"});
 }
 async function saveIndustryProfile(){
   const val=id=>document.getElementById(id).value.trim(),status=document.getElementById("industryAdminStatus"),button=document.getElementById("niSave");
-  const d={full_name:val("niName"),role:val("niRole"),organisation:val("niOrganisation"),location:val("niLocation"),bio:val("niBio"),website_url:val("niWebsite"),social_url:val("niSocial"),status:val("niStatus")};
+  const file=document.getElementById("niPhotoFile").files[0];
+  const d={full_name:val("niName"),role:val("niRole"),organisation:val("niOrganisation"),location:val("niLocation"),bio:val("niBio"),photo_url:val("niPhoto"),website_url:val("niWebsite"),social_url:val("niSocial"),status:val("niStatus")};
   if(d.full_name.length<2){status.textContent="Enter the person's name or organisation contact name.";return;}
-  if([d.website_url,d.social_url].some(v=>v&&!/^https:\/\//i.test(v))){status.textContent="Website and social links must start with https://";return;}
+  if(file&&(!file.type.startsWith("image/")||file.size>5*1024*1024)){status.textContent="Choose an image no larger than 5 MB.";return;}
+  if([d.photo_url,d.website_url,d.social_url].some(v=>v&&!v.toLowerCase().startsWith("https://")) ){status.textContent="Website and social links must start with https://";return;}
   button.disabled=true;
   try{
+    if(file){status.textContent="Uploading profile image...";const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"jpg";const path="industry-profiles/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;const up=await supabaseClient.storage.from(STORAGE_BUCKET).upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});if(up.error)throw new Error("Image upload failed: "+up.error.message);d.photo_url=supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;}
     await networkAdminRequest(editingIndustryProfileId?"/api/admin/network/industry/"+encodeURIComponent(editingIndustryProfileId):"/api/admin/network/industry",{method:editingIndustryProfileId?"PUT":"POST",body:JSON.stringify(d)});
     status.textContent="Industry profile saved.";editingIndustryProfileId=null;
-    ["niName","niOrganisation","niLocation","niBio","niWebsite","niSocial"].forEach(id=>document.getElementById(id).value="");
+    ["niName","niOrganisation","niLocation","niBio","niPhoto","niWebsite","niSocial","niPhotoFile"].forEach(id=>document.getElementById(id).value="");
     document.getElementById("niRole").value="promoter";document.getElementById("niStatus").value="draft";button.textContent="SAVE INDUSTRY PROFILE";
     await loadIndustryProfilesAdmin();
   }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
