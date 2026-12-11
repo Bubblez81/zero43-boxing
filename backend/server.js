@@ -216,6 +216,26 @@ async function initializeNetworkTables() {
     );
     CREATE INDEX IF NOT EXISTS zero43_matchmaker_access_status_idx
       ON zero43_matchmaker_access(status, created_at DESC);
+    CREATE TABLE IF NOT EXISTS zero43_matchmaking_requests (
+      id UUID PRIMARY KEY,
+      matchmaker_access_id UUID NOT NULL REFERENCES zero43_matchmaker_access(id) ON DELETE CASCADE,
+      matchmaker_auth_user_id UUID NOT NULL,
+      target_fighter_id UUID NOT NULL REFERENCES zero43_national_fighters(id) ON DELETE CASCADE,
+      candidate_fighter_id UUID NOT NULL REFERENCES zero43_national_fighters(id) ON DELETE CASCADE,
+      message TEXT DEFAULT '',
+      status VARCHAR(30) NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending','under_review','approved','declined','introduction_made')),
+      admin_notes TEXT DEFAULT '',
+      reviewed_by UUID,
+      reviewed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK (target_fighter_id <> candidate_fighter_id)
+    );
+    CREATE INDEX IF NOT EXISTS zero43_matchmaking_requests_status_created_idx
+      ON zero43_matchmaking_requests(status,created_at DESC);
+    CREATE INDEX IF NOT EXISTS zero43_matchmaking_requests_matchmaker_idx
+      ON zero43_matchmaking_requests(matchmaker_access_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS zero43_partner_enquiries (
       id UUID PRIMARY KEY,
       enquiry_type VARCHAR(40) NOT NULL,
@@ -1262,6 +1282,69 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
     }).sort((a,b)=>b.match_score-a.match_score||a.bout_gap-b.bout_gap);
     res.json({success:true,target,candidates,message:candidates.length?"Potential opponents are ranked using verified division, career type and recorded bout totals.":"No verified opponents currently match this boxer's division and career type."});
   } catch(e) { console.error("Private opponent search failed:",e.message); return sendError(res,500,"Unable to search potential opponents."); }
+});
+
+/* APPROVED MATCHMAKERS: REQUEST A CONTROLLED INTRODUCTION */
+app.post("/api/matchmaker/introductions",verifySupabaseUser,requireApprovedMatchmaker,async(req,res)=>{
+  try {
+    const targetId=String(req.body.target_fighter_id||"").trim();
+    const candidateId=String(req.body.candidate_fighter_id||"").trim();
+    const message=String(req.body.message||"").trim().slice(0,1500);
+    if(!targetId||!candidateId||targetId===candidateId) return sendError(res,400,"Choose a searched boxer and a different potential opponent.");
+    const check=await pool.query(
+      `SELECT id FROM zero43_national_fighters WHERE id=ANY($1::uuid[]) AND verification_status='verified'`,
+      [[targetId,candidateId]]
+    );
+    if(check.rows.length!==2) return sendError(res,404,"Both boxers must be verified records before an introduction can be requested.");
+    const duplicate=await pool.query(
+      `SELECT id,status FROM zero43_matchmaking_requests
+       WHERE matchmaker_access_id=$1 AND target_fighter_id=$2 AND candidate_fighter_id=$3
+       AND status IN ('pending','under_review','approved') LIMIT 1`,
+      [req.matchmaker.id,targetId,candidateId]
+    );
+    if(duplicate.rows.length) return res.json({success:true,request:duplicate.rows[0],message:"You already have an active request for this pairing."});
+    const saved=await pool.query(
+      `INSERT INTO zero43_matchmaking_requests
+       (id,matchmaker_access_id,matchmaker_auth_user_id,target_fighter_id,candidate_fighter_id,message)
+       VALUES($1,$2,$3,$4,$5,$6) RETURNING id,status,created_at`,
+      [randomUUID(),req.matchmaker.id,req.authUser.id,targetId,candidateId,message]
+    );
+    res.status(201).json({success:true,request:saved.rows[0],message:"Your introduction request has been sent to ZERO43 for review."});
+  } catch(e) { console.error("Matchmaking introduction request failed:",e.message); return sendError(res,500,"Unable to submit the introduction request."); }
+});
+
+/* ADMIN: MATCHMAKING INTRODUCTION REQUESTS */
+app.get("/api/admin/network/matchmaking-requests",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const r=await pool.query(
+      `SELECT mr.id,mr.message,mr.status,mr.admin_notes,mr.created_at,mr.reviewed_at,
+        ma.full_name AS matchmaker_name,ma.email AS matchmaker_email,ma.organisation AS matchmaker_organisation,
+        tf.full_name AS target_name,tf.ring_name AS target_ring_name,tf.weight_division AS target_division,
+        cf.full_name AS candidate_name,cf.ring_name AS candidate_ring_name,cf.weight_division AS candidate_division,
+        cf.location AS candidate_location,cf.promoter AS candidate_promoter,cf.trainer AS candidate_trainer,
+        cf.manager AS candidate_manager,cf.coach AS candidate_coach
+       FROM zero43_matchmaking_requests mr
+       JOIN zero43_matchmaker_access ma ON ma.id=mr.matchmaker_access_id
+       JOIN zero43_national_fighters tf ON tf.id=mr.target_fighter_id
+       JOIN zero43_national_fighters cf ON cf.id=mr.candidate_fighter_id
+       ORDER BY CASE mr.status WHEN 'pending' THEN 0 WHEN 'under_review' THEN 1 WHEN 'approved' THEN 2 ELSE 3 END,mr.created_at DESC`
+    );
+    res.json({success:true,data:r.rows});
+  } catch(e) { console.error("Matchmaking request queue failed:",e.message); return sendError(res,500,"Unable to load matchmaking introduction requests."); }
+});
+app.patch("/api/admin/network/matchmaking-requests/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const status=String(req.body.status||"").toLowerCase();
+    const notes=String(req.body.admin_notes||"").trim().slice(0,2000);
+    if(!["pending","under_review","approved","declined","introduction_made"].includes(status)) return sendError(res,400,"Choose a valid introduction request status.");
+    const r=await pool.query(
+      `UPDATE zero43_matchmaking_requests SET status=$2,admin_notes=$3,reviewed_by=$4,reviewed_at=NOW(),updated_at=NOW()
+       WHERE id=$1 RETURNING id,status,admin_notes,reviewed_at`,
+      [req.params.id,status,notes,req.authUser.id]
+    );
+    if(!r.rows.length) return sendError(res,404,"Introduction request not found.");
+    res.json({success:true,data:r.rows[0]});
+  } catch(e) { return sendError(res,500,"Unable to update the introduction request."); }
 });
 
 /* ADMIN: REVIEW MATCHMAKER ACCESS APPLICATIONS */
