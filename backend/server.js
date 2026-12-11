@@ -126,6 +126,20 @@ async function initializeNetworkTables() {
     CREATE INDEX IF NOT EXISTS zero43_industry_profiles_status_role_idx
       ON zero43_industry_profiles(status, role, full_name);
 
+    CREATE TABLE IF NOT EXISTS zero43_rankings (
+      id UUID PRIMARY KEY,
+      fighter_id UUID NOT NULL REFERENCES zero43_fighters(id) ON DELETE CASCADE,
+      weight_division VARCHAR(100) NOT NULL,
+      rank_position INTEGER NOT NULL CHECK (rank_position >= 1 AND rank_position <= 100),
+      designation VARCHAR(30) NOT NULL DEFAULT 'ranked' CHECK (designation IN ('champion','ranked','contender','prospect')),
+      effective_date DATE,
+      source_url TEXT DEFAULT '',
+      notes TEXT DEFAULT '',
+      status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_rankings_public_order_idx ON zero43_rankings(status,weight_division,rank_position);
     CREATE TABLE IF NOT EXISTS zero43_partner_enquiries (
       id UUID PRIMARY KEY,
       enquiry_type VARCHAR(40) NOT NULL,
@@ -1092,6 +1106,12 @@ app.get("/api/network/fighters/:id/fights", async (req,res) => {
     res.json({success:true,data:result.rows});
   } catch(error) { console.error("Public fight history failed:",error.message); return sendError(res,500,"Unable to load this fighter's fight history."); }
 });
+app.get("/api/network/rankings",async(req,res)=>{
+  try{
+    const r=await pool.query(`SELECT r.id,r.weight_division,r.rank_position,r.designation,r.effective_date,r.notes,f.id AS fighter_id,f.full_name,f.ring_name,f.nationality,f.location,f.photo_url FROM zero43_rankings r JOIN zero43_fighters f ON f.id=r.fighter_id WHERE r.status='published' AND f.status='published' ORDER BY LOWER(r.weight_division),r.rank_position,f.full_name`);
+    res.json({success:true,data:r.rows});
+  }catch(e){console.error("Public rankings failed:",e.message);return sendError(res,500,"Unable to load ZERO43 rankings.");}
+});
 app.get("/api/network/events", async (req, res) => {
   try {
     const result = await pool.query(`
@@ -1168,6 +1188,35 @@ app.delete("/api/admin/network/fight-history/:id", verifySupabaseUser, requireAd
   try { const result=await pool.query("DELETE FROM zero43_fight_history WHERE id=$1 RETURNING id",[req.params.id]); if(!result.rows.length)return sendError(res,404,"Fight record not found.");res.json({success:true,deleted_id:result.rows[0].id}); }
   catch(error){console.error("Fight history deletion failed:",error.message);return sendError(res,500,"Unable to delete fight record.");}
 });
+/* ADMIN: MANAGE ZERO43 INDEPENDENT NETWORK RANKINGS */
+app.get("/api/admin/network/rankings",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{const r=await pool.query("SELECT r.*,f.full_name AS fighter_name,f.ring_name FROM zero43_rankings r JOIN zero43_fighters f ON f.id=r.fighter_id ORDER BY LOWER(r.weight_division),r.rank_position");res.json({success:true,data:r.rows});}
+  catch(e){console.error("Rankings list failed:",e.message);return sendError(res,500,"Unable to load rankings.");}
+});
+app.post("/api/admin/network/rankings",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const d=req.body||{},fid=String(d.fighter_id||"").trim(),division=String(d.weight_division||"").trim().slice(0,100),pos=Number(d.rank_position),designation=String(d.designation||"ranked").toLowerCase();
+    if(!fid||division.length<2||!Number.isInteger(pos)||pos<1||pos>100||!["champion","ranked","contender","prospect"].includes(designation))return sendError(res,400,"Choose a fighter, division, valid position and designation.");
+    const f=await pool.query("SELECT id FROM zero43_fighters WHERE id=$1",[fid]);if(!f.rows.length)return sendError(res,404,"Selected fighter was not found.");
+    const r=await pool.query("INSERT INTO zero43_rankings(id,fighter_id,weight_division,rank_position,designation,effective_date,source_url,notes,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",[randomUUID(),fid,division,pos,designation,d.effective_date||null,String(d.source_url||"").slice(0,2000),String(d.notes||"").slice(0,3000),d.status==="published"?"published":"draft"]);
+    res.status(201).json({success:true,data:r.rows[0]});
+  }catch(e){console.error("Ranking creation failed:",e.message);return sendError(res,500,"Unable to save ranking.");}
+});
+app.put("/api/admin/network/rankings/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const d=req.body||{},des=d.designation===undefined?null:String(d.designation).toLowerCase();
+    if(des!==null&&!["champion","ranked","contender","prospect"].includes(des))return sendError(res,400,"Choose a valid ranking designation.");
+    if(d.rank_position!==undefined&&(!Number.isInteger(Number(d.rank_position))||Number(d.rank_position)<1||Number(d.rank_position)>100))return sendError(res,400,"Ranking position must be between 1 and 100.");
+    if(d.status!==undefined&&!["draft","published"].includes(d.status))return sendError(res,400,"Choose a valid publication status.");
+    const r=await pool.query("UPDATE zero43_rankings SET fighter_id=COALESCE($2,fighter_id),weight_division=COALESCE($3,weight_division),rank_position=COALESCE($4,rank_position),designation=COALESCE($5,designation),effective_date=COALESCE($6,effective_date),source_url=COALESCE($7,source_url),notes=COALESCE($8,notes),status=COALESCE($9,status),updated_at=NOW() WHERE id=$1 RETURNING *",[req.params.id,d.fighter_id??null,d.weight_division??null,d.rank_position===undefined?null:Number(d.rank_position),des,d.effective_date??null,d.source_url??null,d.notes??null,d.status??null]);
+    if(!r.rows.length)return sendError(res,404,"Ranking record not found.");res.json({success:true,data:r.rows[0]});
+  }catch(e){console.error("Ranking update failed:",e.message);return sendError(res,500,"Unable to update ranking.");}
+});
+app.delete("/api/admin/network/rankings/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{const r=await pool.query("DELETE FROM zero43_rankings WHERE id=$1 RETURNING id",[req.params.id]);if(!r.rows.length)return sendError(res,404,"Ranking record not found.");res.json({success:true,deleted_id:r.rows[0].id});}
+  catch(e){console.error("Ranking deletion failed:",e.message);return sendError(res,500,"Unable to delete ranking.");}
+});
+
 app.post("/api/admin/network/fighters", verifySupabaseUser, requireAdmin, async (req,res) => {
   try {
     const d=req.body||{};
