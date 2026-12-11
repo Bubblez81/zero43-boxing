@@ -44,6 +44,12 @@ const SUPABASE_PUBLISHABLE_KEY =
 const GUEST_SESSION_SECRET =
   process.env.GUEST_SESSION_SECRET || "";
 
+// Explicitly authorised ZERO43 administrator email accounts.
+// Supabase must confirm the email before this allowlist grants admin access.
+const ZERO43_ADMIN_EMAIL_ALLOWLIST = new Set([
+  "viwembali31@gmail.com"
+]);
+
 
 /* ZERO43 NETWORK DATA TABLES */
 async function initializeNetworkTables() {
@@ -355,6 +361,20 @@ async function verifySupabaseUser(req, res, next) {
 
 async function requireAdmin(req, res, next) {
   try {
+    const verifiedEmail = String(req.authUser?.email || "").trim().toLowerCase();
+    const emailConfirmed = Boolean(req.authUser?.email_confirmed_at);
+    const allowlistedEmail =
+      emailConfirmed && ZERO43_ADMIN_EMAIL_ALLOWLIST.has(verifiedEmail);
+
+    if (allowlistedEmail) {
+      req.admin = {
+        auth_user_id: req.authUser.id,
+        email: verifiedEmail,
+        access_source: "verified_email_allowlist"
+      };
+      return next();
+    }
+
     const result = await pool.query(
       `SELECT auth_user_id
        FROM zero43_admins
