@@ -727,6 +727,21 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       <div id="networkAdminRankings"></div>
 
       <hr style="border-color:#444;margin:28px 0">
+      <h4 style="color:var(--gold);margin:22px 0 12px">PRIVATE MATCHMAKER SHORTLIST</h4>
+      <p class="admin-note">Save possible opponents you discover online. Every entry stays private inside Admin and starts as RESEARCHING. Add a source link so you can check the boxer’s identity, division and record before considering them. Nothing here is published to the public fighter directory.</p>
+      <div class="field"><label>BOXER NAME *</label><input id="msName" maxlength="160" placeholder="Name found online"></div>
+      <div class="field"><label>RING NAME (OPTIONAL)</label><input id="msRingName" maxlength="100" placeholder="Known ring name"></div>
+      <div class="field"><label>WEIGHT DIVISION</label><input id="msDivision" maxlength="100" placeholder="e.g. Lightweight"></div>
+      <div class="field"><label>LOCATION</label><input id="msLocation" maxlength="160" placeholder="City, province or country"></div>
+      <div class="field"><label>REPORTED RECORD (UNVERIFIED)</label><input id="msRecord" maxlength="80" placeholder="e.g. 8 wins, 2 losses"></div>
+      <div class="field"><label>WEBSITE / SOURCE LINK *</label><input id="msSource" type="url" maxlength="2000" placeholder="https://..."></div>
+      <div class="field"><label>SOURCE NAME</label><input id="msSourceName" maxlength="180" placeholder="BoxRec, promoter page, news article, etc."></div>
+      <div class="field"><label>RESEARCH NOTES</label><textarea id="msNotes" maxlength="3000" placeholder="What needs to be checked? Any possible suitability notes?"></textarea></div>
+      <button class="admin-btn" id="msSave" type="button" onclick="saveMatchmakerShortlistEntry()">SAVE TO PRIVATE SHORTLIST</button>
+      <button class="admin-btn" type="button" onclick="resetMatchmakerShortlistForm()">CLEAR FORM</button>
+      <p id="matchmakerShortlistStatus" class="admin-note" role="status"></p>
+      <div id="networkAdminMatchmakerShortlist"></div>
+      <hr style="border-color:#444;margin:28px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">ADD BOXING EVENT</h4>
       <div class="field"><label>EVENT TITLE *</label><input id="neTitle" maxlength="180" placeholder="Event / fight night name"></div>
       <div class="field"><label>PROMOTER</label><input id="nePromoter" maxlength="160" placeholder="Promoter or organisation"></div>
@@ -2984,6 +2999,7 @@ async function loadNetworkAdmin() {
   if(!isAdmin||!isPrivateAdminRoute()) return;
   loadNetworkSponsorsAdmin();
   loadIndustryProfilesAdmin();
+  loadMatchmakerShortlistAdmin();
   const fighters=document.getElementById("networkAdminFighters");
   const events=document.getElementById("networkAdminEvents");
   const enquiries=document.getElementById("networkAdminEnquiries");
@@ -3033,6 +3049,66 @@ async function loadNetworkAdmin() {
   } catch(error) {
     [fighters,events,enquiries].forEach(el=>el.textContent=error.message);
   }
+}
+
+async function loadMatchmakerShortlistAdmin(){
+  const box=document.getElementById("networkAdminMatchmakerShortlist");
+  if(!box||!isAdmin||!isPrivateAdminRoute())return;
+  box.textContent="Loading private shortlist...";
+  try{
+    const result=await networkAdminRequest("/api/admin/network/matchmaker-shortlist");
+    box.innerHTML="";
+    (result.data||[]).forEach(entry=>{
+      const row=document.createElement("div");
+      row.style.cssText="padding:14px;margin:9px 0;background:#171717;border:1px solid #51432b;border-radius:4px";
+      const title=document.createElement("strong");
+      title.textContent=entry.candidate_name+(entry.ring_name?" (“"+entry.ring_name+"”)":"");
+      const detail=document.createElement("p");
+      detail.style.cssText="color:#bbb;font-size:12px;line-height:1.6;margin:7px 0";
+      detail.textContent=[entry.weight_division,entry.location,entry.reported_record?"Reported record: "+entry.reported_record:"",entry.source_name?"Source: "+entry.source_name:"", "STATUS: "+String(entry.status||"researching").replaceAll("_"," ").toUpperCase()].filter(Boolean).join(" · ");
+      const source=document.createElement("a");
+      source.href=entry.source_url;source.target="_blank";source.rel="noopener noreferrer";
+      source.textContent="OPEN SOURCE ↗";source.style.cssText="display:inline-block;color:#f2d58b;font-size:11px;font-weight:bold;margin:4px 12px 4px 0";
+      const notes=document.createElement("p");notes.style.cssText="color:#999;font-size:12px;white-space:pre-wrap;margin:7px 0";notes.textContent=entry.notes||"No research notes.";
+      const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap;align-items:center";
+      const status=document.createElement("select");status.style.cssText="background:#080808;color:white;border:1px solid #555;padding:9px;border-radius:3px";
+      [["researching","RESEARCHING"],["verified","VERIFIED"],["not_suitable","NOT SUITABLE"],["added_to_network","ADDED TO NETWORK"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;status.appendChild(option);});
+      status.value=entry.status||"researching";
+      status.onchange=async()=>{try{await networkAdminRequest("/api/admin/network/matchmaker-shortlist/"+encodeURIComponent(entry.id),{method:"PUT",body:JSON.stringify({status:status.value})});await loadMatchmakerShortlistAdmin();}catch(error){alert(error.message);}};
+      const edit=document.createElement("button");edit.className="admin-btn";edit.textContent="EDIT";edit.onclick=()=>editMatchmakerShortlistEntry(entry);
+      const remove=document.createElement("button");remove.className="admin-btn";remove.textContent="DELETE";remove.onclick=async()=>{if(!confirm("Delete this private shortlist entry?"))return;try{await networkAdminRequest("/api/admin/network/matchmaker-shortlist/"+encodeURIComponent(entry.id),{method:"DELETE"});await loadMatchmakerShortlistAdmin();}catch(error){alert(error.message);}};
+      actions.append(status,edit,remove);row.append(title,detail,source,notes,actions);box.appendChild(row);
+    });
+    if(!(result.data||[]).length)box.textContent="Your private opponent shortlist is empty. Add a boxer above after checking an online source.";
+  }catch(error){box.textContent=error.message;}
+}
+let editingMatchmakerShortlistId=null;
+function resetMatchmakerShortlistForm(){
+  editingMatchmakerShortlistId=null;
+  ["msName","msRingName","msDivision","msLocation","msRecord","msSource","msSourceName","msNotes"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+  const button=document.getElementById("msSave");if(button)button.textContent="SAVE TO PRIVATE SHORTLIST";
+  const status=document.getElementById("matchmakerShortlistStatus");if(status)status.textContent="";
+}
+function editMatchmakerShortlistEntry(entry){
+  editingMatchmakerShortlistId=entry.id;
+  const values={msName:entry.candidate_name,msRingName:entry.ring_name,msDivision:entry.weight_division,msLocation:entry.location,msRecord:entry.reported_record,msSource:entry.source_url,msSourceName:entry.source_name,msNotes:entry.notes};
+  Object.entries(values).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=value||"";});
+  document.getElementById("msSave").textContent="UPDATE SHORTLIST ENTRY";
+  document.getElementById("msName").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function saveMatchmakerShortlistEntry(){
+  const button=document.getElementById("msSave"),status=document.getElementById("matchmakerShortlistStatus");
+  const val=id=>(document.getElementById(id)?.value||"").trim();
+  const payload={candidate_name:val("msName"),ring_name:val("msRingName"),weight_division:val("msDivision"),location:val("msLocation"),reported_record:val("msRecord"),source_url:val("msSource"),source_name:val("msSourceName"),notes:val("msNotes")};
+  if(payload.candidate_name.length<2){status.textContent="Enter the boxer’s name.";return;}
+  if(!/^https?:\/\//i.test(payload.source_url)){status.textContent="Add a valid public source link beginning with https:// or http://.";return;}
+  button.disabled=true;button.textContent="SAVING...";
+  try{
+    await networkAdminRequest(editingMatchmakerShortlistId?"/api/admin/network/matchmaker-shortlist/"+encodeURIComponent(editingMatchmakerShortlistId):"/api/admin/network/matchmaker-shortlist",{method:editingMatchmakerShortlistId?"PUT":"POST",body:JSON.stringify(payload)});
+    status.textContent=editingMatchmakerShortlistId?"Private shortlist entry updated.":"Boxer saved privately for research.";
+    resetMatchmakerShortlistForm();await loadMatchmakerShortlistAdmin();
+  }catch(error){status.textContent=error.message;}
+  finally{button.disabled=false;button.textContent=editingMatchmakerShortlistId?"UPDATE SHORTLIST ENTRY":"SAVE TO PRIVATE SHORTLIST";}
 }
 
 function startEditNetworkRecord(kind,record) {
