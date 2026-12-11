@@ -638,6 +638,20 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       <button class="admin-btn" id="nfSave" type="button" onclick="saveNetworkFighter()">SAVE FIGHTER PROFILE</button>
       <button class="admin-btn" type="button" onclick="loadNetworkAdmin()">REFRESH NETWORK RECORDS</button>
       <div id="networkAdminFighters"></div>
+      <hr style="border-color:#444;margin:28px 0">
+      <h4 style="color:var(--gold);margin:22px 0 12px">FIGHT HISTORY MANAGER</h4>
+      <p class="admin-note">Add verified previous bouts to a fighter's public profile. Only enter confirmed fight information.</p>
+      <div class="field"><label>FIGHTER *</label><select id="nfhFighter"><option value="">Select a fighter</option></select></div>
+      <div class="field"><label>OPPONENT *</label><input id="nfhOpponent" maxlength="160" placeholder="Opponent's full name"></div>
+      <div class="field"><label>FIGHT DATE</label><input id="nfhDate" type="date"></div>
+      <div class="field"><label>EVENT / COMPETITION</label><input id="nfhEvent" maxlength="180" placeholder="Event or competition name"></div>
+      <div class="field"><label>RESULT *</label><select id="nfhResult"><option value="win">Win</option><option value="loss">Loss</option><option value="draw">Draw</option><option value="no contest">No contest</option></select></div>
+      <div class="field"><label>METHOD (OPTIONAL)</label><input id="nfhMethod" maxlength="100" placeholder="Points, KO, TKO, decision, etc."></div>
+      <div class="field"><label>ROUNDS (OPTIONAL)</label><input id="nfhRounds" maxlength="40" placeholder="e.g. 6 rounds"></div>
+      <div class="field"><label>NOTES (OPTIONAL)</label><textarea id="nfhNotes" maxlength="3000" placeholder="Verified bout details"></textarea></div>
+      <div class="field"><label>OFFICIAL RESULT / VIDEO LINK (OPTIONAL)</label><input id="nfhSource" type="url" placeholder="Public link supporting this result"></div>
+      <button class="admin-btn" id="nfhSave" type="button" onclick="saveFightHistory()">SAVE FIGHT RECORD</button>
+      <div id="networkAdminFightHistory"></div>
 
       <hr style="border-color:#444;margin:28px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">ADD BOXING EVENT</h4>
@@ -1112,6 +1126,24 @@ function openFighterProfile(f){
   if(f.ring_name){const ring=document.createElement('p');ring.className='fighter-profile-ringname';ring.textContent='“'+f.ring_name+'”';intro.appendChild(ring);}
   const meta=document.createElement('p');meta.className='fighter-profile-meta';meta.textContent=[f.weight_division?'Weight division: '+f.weight_division:'',f.nationality?'Nationality: '+f.nationality:'',f.location?'Based in: '+f.location:'',f.stance?'Stance: '+f.stance:''].filter(Boolean).join('\n')||'Fighter details will be updated as information becomes available.';intro.appendChild(meta);top.appendChild(intro);panel.appendChild(top);
   const stats=document.createElement('div');stats.className='fighter-record-stats';[[f.wins,'WINS'],[f.losses,'LOSSES'],[f.draws,'DRAWS']].forEach(([value,label])=>{const box=document.createElement('div');box.className='fighter-record-stat';const strong=document.createElement('strong');strong.textContent=Number(value||0);const span=document.createElement('span');span.textContent=label;box.append(strong,span);stats.appendChild(box);});panel.appendChild(stats);
+  const historySection=document.createElement('section');historySection.className='fighter-profile-section';
+  const historyHeading=document.createElement('h3');historyHeading.textContent='FIGHT HISTORY';
+  const historyList=document.createElement('div');historyList.className='fighter-profile-bio';historyList.textContent='Loading verified fight history...';
+  historySection.append(historyHeading,historyList);panel.appendChild(historySection);
+  fetch(`${API_BASE_URL}/api/network/fighters/${encodeURIComponent(f.id)}/fights`).then(response=>response.json()).then(data=>{
+    historyList.replaceChildren();
+    if(!data.success||!data.data||!data.data.length){historyList.textContent='No previous bouts have been added to this profile yet.';return;}
+    data.data.forEach(fight=>{
+      const item=document.createElement('div');item.style.cssText='padding:12px 0;border-bottom:1px solid #383020';
+      const title=document.createElement('strong');title.style.color='#f2d58b';title.textContent=(fight.result||'').toUpperCase()+' · '+(fight.opponent||'Opponent not listed');
+      const detail=document.createElement('p');detail.style.cssText='color:#aaa;font-size:12px;line-height:1.7;margin-top:5px';
+      detail.textContent=[fight.fight_date?new Date(fight.fight_date).toLocaleDateString('en-ZA'):'Date not listed',fight.event_name,fight.method,fight.rounds].filter(Boolean).join(' · ');
+      item.append(title,detail);
+      if(fight.notes){const notes=document.createElement('p');notes.style.cssText='color:#ccc;font-size:13px;line-height:1.6;margin-top:6px';notes.textContent=fight.notes;item.appendChild(notes);}
+      if(fight.source_url&&/^https:\/\//i.test(fight.source_url)){const source=document.createElement('a');source.href=fight.source_url;source.target='_blank';source.rel='noopener noreferrer';source.textContent='VIEW SOURCE ↗';source.style.cssText='display:inline-block;color:#d6ad55;font-size:10px;font-weight:900;margin-top:7px';item.appendChild(source);}
+      historyList.appendChild(item);
+    });
+  }).catch(()=>{historyList.textContent='Fight history is temporarily unavailable.';});
   const section=document.createElement('section');section.className='fighter-profile-section';const heading=document.createElement('h3');heading.textContent='FIGHTER BIOGRAPHY';const bio=document.createElement('p');bio.className='fighter-profile-bio';bio.textContent=f.bio||'A biography has not yet been added to this fighter profile.';section.append(heading,bio);panel.appendChild(section);
   if(f.social_url&&/^https:\/\//i.test(f.social_url)){const links=document.createElement('div');links.className='fighter-profile-links';const link=document.createElement('a');link.href=f.social_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='FOLLOW / FIGHTER LINK ↗';links.appendChild(link);panel.appendChild(links);}
   overlay.replaceChildren(panel);overlay.classList.add('open');document.body.style.overflow='hidden';close.focus();
@@ -2661,13 +2693,18 @@ async function loadNetworkAdmin() {
   events.textContent="Loading event records...";
   enquiries.textContent="Loading enquiries...";
   try {
-    const [f,e,q]=await Promise.all([
+    const [f,e,q,fh]=await Promise.all([
       networkAdminRequest("/api/admin/network/fighters"),
       networkAdminRequest("/api/admin/network/events"),
-      networkAdminRequest("/api/admin/network/enquiries")
+      networkAdminRequest("/api/admin/network/enquiries"),
+      networkAdminRequest("/api/admin/network/fight-history")
     ]);
     fighters.innerHTML=""; events.innerHTML=""; enquiries.innerHTML="";
     (f.data||[]).forEach(x=>addAdminRecordLine(fighters,x.full_name,[x.weight_division,x.location].filter(Boolean).join(" · ")||"Fighter profile",x.id,"fighters",x.status,x));
+    const fighterSelect=document.getElementById("nfhFighter");
+    if(fighterSelect){const selected=fighterSelect.value;fighterSelect.innerHTML='<option value="">Select a fighter</option>';(f.data||[]).forEach(x=>{const option=document.createElement("option");option.value=x.id;option.textContent=x.full_name+(x.ring_name?" (“"+x.ring_name+"”)":"");fighterSelect.appendChild(option);});if(selected)fighterSelect.value=selected;}
+    const fightHistory=document.getElementById("networkAdminFightHistory");
+    if(fightHistory){fightHistory.innerHTML="";(fh.data||[]).forEach(x=>{const row=document.createElement("div");row.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #383838;border-radius:4px";const title=document.createElement("strong");title.textContent=(x.fighter_name||"Fighter")+" vs "+x.opponent;const detail=document.createElement("p");detail.style.cssText="color:#aaa;font-size:12px;margin:5px 0";detail.textContent=[String(x.result||"").toUpperCase(),x.fight_date?new Date(x.fight_date).toLocaleDateString("en-ZA"):"Date not listed",x.event_name].filter(Boolean).join(" · ");const remove=document.createElement("button");remove.className="admin-btn";remove.textContent="DELETE RECORD";remove.onclick=async()=>{if(!confirm("Delete this fight record?"))return;try{await networkAdminRequest("/api/admin/network/fight-history/"+encodeURIComponent(x.id),{method:"DELETE"});await loadNetworkAdmin();}catch(error){alert(error.message);}};row.append(title,detail,remove);fightHistory.appendChild(row);});if(!(fh.data||[]).length)fightHistory.textContent="No fight history added yet.";}
     (e.data||[]).forEach(x=>addAdminRecordLine(events,x.title,[x.city,x.event_date?new Date(x.event_date).toLocaleDateString("en-ZA"):"Date TBC"].filter(Boolean).join(" · ")||"Boxing event",x.id,"events",x.status,x));
     (q.data||[]).forEach(x=>{
       const card=document.createElement("div");card.style.cssText="padding:14px;margin:9px 0;background:#171717;border:1px solid #383838;border-radius:4px";
@@ -2716,6 +2753,16 @@ async function saveNetworkFighter() {
   finally{button.disabled=false;button.textContent="SAVE FIGHTER PROFILE";}
 }
 
+async function saveFightHistory(){
+  const button=document.getElementById("nfhSave"),status=document.getElementById("networkAdminStatus");
+  const val=id=>document.getElementById(id).value.trim();
+  const payload={fighter_id:val("nfhFighter"),opponent:val("nfhOpponent"),fight_date:val("nfhDate")||null,event_name:val("nfhEvent"),result:val("nfhResult"),method:val("nfhMethod"),rounds:val("nfhRounds"),notes:val("nfhNotes"),source_url:val("nfhSource")};
+  if(!payload.fighter_id||payload.opponent.length<2){status.textContent="Select a fighter and enter the opponent's name.";return;}
+  button.disabled=true;button.textContent="SAVING...";
+  try{await networkAdminRequest("/api/admin/network/fight-history",{method:"POST",body:JSON.stringify(payload)});status.textContent="Fight record saved and added to the fighter's public profile.";["nfhOpponent","nfhDate","nfhEvent","nfhMethod","nfhRounds","nfhNotes","nfhSource"].forEach(id=>document.getElementById(id).value="");await loadNetworkAdmin();}
+  catch(error){status.textContent=error.message;}
+  finally{button.disabled=false;button.textContent="SAVE FIGHT RECORD";}
+}
 async function saveNetworkEvent() {
   const button=document.getElementById("neSave"),status=document.getElementById("networkAdminStatus");
   const val=id=>document.getElementById(id).value.trim();
