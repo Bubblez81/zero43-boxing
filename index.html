@@ -411,7 +411,7 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 .partner-process{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#554326;border:1px solid #554326;margin:24px 0}.partner-process>div{padding:20px;background:#111}.partner-process span{display:block;color:var(--gold);font-size:11px;font-weight:900;letter-spacing:2px;margin-bottom:13px}.partner-process strong{font-size:11px;letter-spacing:1px}.partner-process p{font-size:11px;color:#999;line-height:1.6;margin-top:8px}.partner-disclaimer{font-size:11px;color:#888;line-height:1.65;padding:13px 15px;border-left:2px solid #806331;background:#101010;margin:15px 0 28px}
 @media(max-width:800px){.partner-showcase{grid-template-columns:1fr}.partner-showcase-mark{display:none}.partner-opportunity-grid{grid-template-columns:1fr}.partner-opportunity p{min-height:0}.partner-process{grid-template-columns:1fr}.partner-process>div{padding:16px}}
 
-</style>
+.public-sponsor-section{margin:30px 0;padding:25px;background:linear-gradient(145deg,#19160f,#0c0c0c);border:1px solid #66512b;border-radius:5px}.public-sponsor-section h3{font-size:clamp(23px,3vw,32px);margin:9px 0}.public-sponsor-section h3 span{color:var(--gold-bright)}.public-sponsor-section>p{font-size:12px;color:#aaa}.public-sponsor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}.public-sponsor-card{min-height:145px;padding:18px;background:#111;border:1px solid #383024;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}.public-sponsor-card img{max-width:100%;width:150px;height:72px;object-fit:contain}.public-sponsor-card h4{font-size:14px;color:#f0d48d}.public-sponsor-card p{font-size:11px;color:#aaa;line-height:1.6}.public-sponsor-card a{font-size:10px;color:var(--gold);font-weight:900;text-decoration:none;letter-spacing:1px}</style>
 </head>
 
 <body>
@@ -655,6 +655,17 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       <div id="networkAdminEvents"></div>
 
       <hr style="border-color:#444;margin:28px 0">
+      <h4 style="color:var(--gold);margin:22px 0 12px">SPONSOR SHOWCASE MANAGER</h4>
+      <p class="admin-note">Add genuine partners. Drafts stay private; published sponsors appear in the public Partners section.</p>
+      <div class="field"><label>SPONSOR / PARTNER NAME *</label><input id="nsName" maxlength="180"></div>
+      <div class="field"><label>DESCRIPTION</label><textarea id="nsDescription" maxlength="1500"></textarea></div>
+      <div class="field"><label>LOGO IMAGE URL</label><input id="nsLogo" type="url" placeholder="Public HTTPS image URL"></div>
+      <div class="field"><label>WEBSITE URL</label><input id="nsWebsite" type="url" placeholder="https://..."></div>
+      <div class="field"><label>DISPLAY ORDER</label><input id="nsOrder" type="number" min="0" value="0"></div>
+      <div class="field"><label>PUBLICATION STATUS</label><select id="nsStatus"><option value="draft">Save as draft</option><option value="published">Publish publicly</option></select></div>
+      <button class="admin-btn" id="nsSave" type="button" onclick="saveNetworkSponsor()">SAVE SPONSOR</button>
+      <button class="admin-btn" type="button" onclick="loadNetworkSponsorsAdmin()">REFRESH SPONSORS</button>
+      <p id="sponsorAdminStatus" class="admin-note" role="status"></p><div id="networkAdminSponsors"></div>
       <h4 style="color:var(--gold);margin:22px 0 12px">SPONSOR & INDUSTRY ENQUIRIES</h4>
       <p class="admin-note">Review incoming partnership, promoter, matchmaker, fighter and event enquiries.</p>
       <div id="networkAdminEnquiries"></div>
@@ -733,7 +744,13 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
+<script>let editingNetworkSponsorId=null;
+async function loadNetworkSponsorsPublic(){try{const r=await fetch(`${API_BASE_URL}/api/network/sponsors`),j=await r.json();if(!r.ok||!j.success)throw Error(j.error);if(!j.data.length)return;const sec=document.createElement("section");sec.className="public-sponsor-section";sec.innerHTML='<div class="eyebrow">THE PEOPLE WHO BACK THE SPORT</div><h3>OUR <span>PARTNERS</span></h3><p>Recognising the brands and organisations supporting boxing through ZERO43.</p>';const grid=document.createElement("div");grid.className="public-sponsor-grid";j.data.forEach(s=>{const c=document.createElement("article");c.className="public-sponsor-card";if(s.logo_url){const im=document.createElement("img");im.src=s.logo_url;im.alt=s.name+" logo";im.loading="lazy";c.appendChild(im);}const n=document.createElement("h4");n.textContent=s.name;c.appendChild(n);if(s.description){const p=document.createElement("p");p.textContent=s.description;c.appendChild(p);}if(s.website_url&&/^https:\/\//i.test(s.website_url)){const a=document.createElement("a");a.href=s.website_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="VISIT WEBSITE ↗";c.appendChild(a);}grid.appendChild(c);});sec.appendChild(grid);document.getElementById("networkResults").appendChild(sec);}catch(e){console.warn("Sponsors:",e.message);}}
+async function loadNetworkSponsorsAdmin(){const box=document.getElementById("networkAdminSponsors");if(!box||!isAdmin||!isPrivateAdminRoute())return;box.textContent="Loading sponsors...";try{const r=await networkAdminRequest("/api/admin/network/sponsors");box.innerHTML="";(r.data||[]).forEach(s=>{const c=document.createElement("div");c.style.cssText="padding:13px;margin:8px 0;background:#171717;border:1px solid #383838";const t=document.createElement("strong");t.textContent=s.name+" — "+s.status.toUpperCase();const p=document.createElement("p");p.textContent=s.description||"No description";p.style.color="#aaa";const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";const button=(label,fn)=>{const x=document.createElement("button");x.className="admin-btn";x.textContent=label;x.onclick=fn;return x;};actions.append(button("EDIT",()=>editNetworkSponsor(s)),button(s.status==="published"?"UNPUBLISH":"PUBLISH",async()=>{try{await networkAdminRequest("/api/admin/network/sponsors/"+s.id,{method:"PUT",body:JSON.stringify({status:s.status==="published"?"draft":"published"})});loadNetworkSponsorsAdmin();}catch(e){alert(e.message);}}),button("DELETE",async()=>{if(!confirm("Delete "+s.name+"?"))return;try{await networkAdminRequest("/api/admin/network/sponsors/"+s.id,{method:"DELETE"});loadNetworkSponsorsAdmin();}catch(e){alert(e.message);}}));c.append(t,p,actions);box.appendChild(c);});if(!r.data.length)box.textContent="No sponsors added yet.";}catch(e){box.textContent=e.message;}}
+function editNetworkSponsor(s){editingNetworkSponsorId=s.id;[["nsName",s.name],["nsDescription",s.description],["nsLogo",s.logo_url],["nsWebsite",s.website_url],["nsOrder",s.display_order],["nsStatus",s.status]].forEach(([id,v])=>document.getElementById(id).value=v??"");document.getElementById("nsSave").textContent="UPDATE SPONSOR";document.getElementById("sponsorAdminStatus").textContent="Editing "+s.name;}
+async function saveNetworkSponsor(){const v=id=>document.getElementById(id).value.trim(),status=document.getElementById("sponsorAdminStatus"),btn=document.getElementById("nsSave"),d={name:v("nsName"),description:v("nsDescription"),logo_url:v("nsLogo"),website_url:v("nsWebsite"),display_order:Number(v("nsOrder")||0),status:v("nsStatus")};if(d.name.length<2){status.textContent="Enter a sponsor name.";return;}if((d.logo_url&&!/^https:\/\//i.test(d.logo_url))||(d.website_url&&!/^https:\/\//i.test(d.website_url))){status.textContent="Use HTTPS links for the logo and website.";return;}btn.disabled=true;try{await networkAdminRequest(editingNetworkSponsorId?"/api/admin/network/sponsors/"+editingNetworkSponsorId:"/api/admin/network/sponsors",{method:editingNetworkSponsorId?"PUT":"POST",body:JSON.stringify(d)});status.textContent="Sponsor saved.";editingNetworkSponsorId=null;["nsName","nsDescription","nsLogo","nsWebsite"].forEach(id=>document.getElementById(id).value="");document.getElementById("nsOrder").value="0";document.getElementById("nsStatus").value="draft";btn.textContent="SAVE SPONSOR";await loadNetworkSponsorsAdmin();}catch(e){status.textContent=e.message;}finally{btn.disabled=false;}}
+
+
 /* SUPABASE CONNECTION */
 const SUPABASE_URL = "https://oyjxrnwewqryzakyxmmj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nKMinSO_vUTUKQFDcNPdBw_qz_aH7_b";
@@ -1079,6 +1096,7 @@ function showNetworkPage(page,button) {
         <p class="partner-disclaimer">Every partnership is discussed individually. Visibility, deliverables, timing and commercial terms are agreed in writing before any campaign begins. No audience or performance figures are promised unless verified and agreed.</p>
       `;
       results.querySelectorAll(".partner-cta").forEach(link=>link.addEventListener("click",()=>{setTimeout(()=>document.getElementById("networkName").focus({preventScroll:true}),250);}));
+      loadNetworkSponsorsPublic();
     }
   }
   document.querySelectorAll("#mainNavigation button").forEach(b=>b.classList.remove("active"));
@@ -2533,6 +2551,7 @@ function addAdminRecordLine(container,title,detail,id,kind,status,record) {
 
 async function loadNetworkAdmin() {
   if(!isAdmin||!isPrivateAdminRoute()) return;
+  loadNetworkSponsorsAdmin();
   const fighters=document.getElementById("networkAdminFighters");
   const events=document.getElementById("networkAdminEvents");
   const enquiries=document.getElementById("networkAdminEnquiries");
