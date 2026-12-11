@@ -1278,7 +1278,7 @@ app.post("/api/admin/network/industry",verifySupabaseUser,requireAdmin,async(req
     if(name.length<2||!roles.includes(role))return sendError(res,400,"Enter a name and choose a valid boxing industry role.");
     const r=await pool.query(
       "INSERT INTO zero43_industry_profiles(id,full_name,role,organisation,location,bio,photo_url,website_url,social_url,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *",
-      [randomUUID(),name,role,String(d.organisation||"").slice(0,180),String(d.location||"").slice(0,160),String(d.bio||"").slice(0,4000),String(d.website_url||"").slice(0,2000),String(d.social_url||"").slice(0,2000),d.status==="published"?"published":"draft"]
+      [randomUUID(),name,role,String(d.organisation||"").slice(0,180),String(d.location||"").slice(0,160),String(d.bio||"").slice(0,4000),String(d.photo_url||"").slice(0,2000),String(d.website_url||"").slice(0,2000),String(d.social_url||"").slice(0,2000),d.status==="published"?"published":"draft"]
     );
     res.status(201).json({success:true,data:r.rows[0]});
   } catch(e){console.error("Industry profile creation failed:",e.message);return sendError(res,500,"Unable to save industry profile.");}
