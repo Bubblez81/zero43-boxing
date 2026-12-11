@@ -93,6 +93,23 @@ async function initializeNetworkTables() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS zero43_sponsors_status_order_idx ON zero43_sponsors(status,display_order,name);
+
+    CREATE TABLE IF NOT EXISTS zero43_industry_profiles (
+      id UUID PRIMARY KEY,
+      full_name VARCHAR(160) NOT NULL,
+      role VARCHAR(40) NOT NULL CHECK (role IN ('promoter','matchmaker','gym','coach','official','organisation')),
+      organisation VARCHAR(180) DEFAULT '',
+      location VARCHAR(160) DEFAULT '',
+      bio TEXT DEFAULT '',
+      website_url TEXT DEFAULT '',
+      social_url TEXT DEFAULT '',
+      status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_industry_profiles_status_role_idx
+      ON zero43_industry_profiles(status, role, full_name);
+
     CREATE TABLE IF NOT EXISTS zero43_partner_enquiries (
       id UUID PRIMARY KEY,
       enquiry_type VARCHAR(40) NOT NULL,
@@ -1234,6 +1251,55 @@ app.get("/api/admin/network/sponsors",verifySupabaseUser,requireAdmin,async(req,
 app.post("/api/admin/network/sponsors",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const d=req.body||{},name=String(d.name||"").trim().slice(0,180);if(name.length<2)return sendError(res,400,"Sponsor name is required.");const r=await pool.query("INSERT INTO zero43_sponsors(id,name,description,logo_url,website_url,display_order,status) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[randomUUID(),name,String(d.description||"").slice(0,1500),String(d.logo_url||"").slice(0,2000),String(d.website_url||"").slice(0,2000),Number(d.display_order)||0,d.status==="published"?"published":"draft"]);res.status(201).json({success:true,data:r.rows[0]});}catch(e){console.error(e);return sendError(res,500,"Unable to save sponsor.");}});
 app.put("/api/admin/network/sponsors/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const d=req.body||{},r=await pool.query("UPDATE zero43_sponsors SET name=COALESCE($2,name),description=COALESCE($3,description),logo_url=COALESCE($4,logo_url),website_url=COALESCE($5,website_url),display_order=COALESCE($6,display_order),status=COALESCE($7,status),updated_at=NOW() WHERE id=$1 RETURNING *",[req.params.id,d.name??null,d.description??null,d.logo_url??null,d.website_url??null,d.display_order===undefined?null:Number(d.display_order),d.status??null]);if(!r.rows.length)return sendError(res,404,"Sponsor not found.");res.json({success:true,data:r.rows[0]});}catch(e){console.error(e);return sendError(res,500,"Unable to update sponsor.");}});
 app.delete("/api/admin/network/sponsors/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const r=await pool.query("DELETE FROM zero43_sponsors WHERE id=$1 RETURNING id",[req.params.id]);if(!r.rows.length)return sendError(res,404,"Sponsor not found.");res.json({success:true,deleted_id:r.rows[0].id});}catch(e){console.error(e);return sendError(res,500,"Unable to delete sponsor.");}});
+
+
+/* ZERO43 INDUSTRY DIRECTORY: PROMOTERS, MATCHMAKERS AND BOXING PROFESSIONALS */
+app.get("/api/network/industry", async (req,res) => {
+  try {
+    const result=await pool.query(
+      "SELECT id,full_name,role,organisation,location,bio,website_url,social_url FROM zero43_industry_profiles WHERE status='published' ORDER BY role,full_name"
+    );
+    res.json({success:true,data:result.rows});
+  } catch(error) {
+    console.error("Industry directory failed:",error.message);
+    return sendError(res,500,"Unable to load industry profiles.");
+  }
+});
+app.get("/api/admin/network/industry",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try { const r=await pool.query("SELECT * FROM zero43_industry_profiles ORDER BY created_at DESC");res.json({success:true,data:r.rows}); }
+  catch(e){return sendError(res,500,"Unable to load industry profiles.");}
+});
+app.post("/api/admin/network/industry",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const d=req.body||{},name=String(d.full_name||"").trim().slice(0,160);
+    const roles=["promoter","matchmaker","gym","coach","official","organisation"];
+    const role=String(d.role||"").toLowerCase();
+    if(name.length<2||!roles.includes(role))return sendError(res,400,"Enter a name and choose a valid boxing industry role.");
+    const r=await pool.query(
+      "INSERT INTO zero43_industry_profiles(id,full_name,role,organisation,location,bio,website_url,social_url,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",
+      [randomUUID(),name,role,String(d.organisation||"").slice(0,180),String(d.location||"").slice(0,160),String(d.bio||"").slice(0,4000),String(d.website_url||"").slice(0,2000),String(d.social_url||"").slice(0,2000),d.status==="published"?"published":"draft"]
+    );
+    res.status(201).json({success:true,data:r.rows[0]});
+  } catch(e){console.error("Industry profile creation failed:",e.message);return sendError(res,500,"Unable to save industry profile.");}
+});
+app.put("/api/admin/network/industry/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const d=req.body||{},roles=["promoter","matchmaker","gym","coach","official","organisation"];
+    if(d.role!==undefined&&!roles.includes(String(d.role).toLowerCase()))return sendError(res,400,"Choose a valid boxing industry role.");
+    if(d.status!==undefined&&!["draft","published"].includes(d.status))return sendError(res,400,"Choose a valid publication status.");
+    const r=await pool.query(
+      "UPDATE zero43_industry_profiles SET full_name=COALESCE($2,full_name),role=COALESCE($3,role),organisation=COALESCE($4,organisation),location=COALESCE($5,location),bio=COALESCE($6,bio),website_url=COALESCE($7,website_url),social_url=COALESCE($8,social_url),status=COALESCE($9,status),updated_at=NOW() WHERE id=$1 RETURNING *",
+      [req.params.id,d.full_name??null,d.role??null,d.organisation??null,d.location??null,d.bio??null,d.website_url??null,d.social_url??null,d.status??null]
+    );
+    if(!r.rows.length)return sendError(res,404,"Industry profile not found.");
+    res.json({success:true,data:r.rows[0]});
+  } catch(e){console.error("Industry profile update failed:",e.message);return sendError(res,500,"Unable to update industry profile.");}
+});
+app.delete("/api/admin/network/industry/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {const r=await pool.query("DELETE FROM zero43_industry_profiles WHERE id=$1 RETURNING id",[req.params.id]);if(!r.rows.length)return sendError(res,404,"Industry profile not found.");res.json({success:true,deleted_id:r.rows[0].id});}
+  catch(e){return sendError(res,500,"Unable to delete industry profile.");}
+});
+
 
 /* ADMIN: VIEW PARTNER ENQUIRIES */
 app.get("/api/admin/network/enquiries", verifySupabaseUser, requireAdmin, async (req,res) => {
