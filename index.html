@@ -390,6 +390,34 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 @media(max-width:700px){header{padding:10px 8px;gap:9px}.hero{min-height:450px;padding:58px 6%;background-position:60% center;background-image:linear-gradient(90deg,#050505f2 0%,#050505c9 55%,#05050566 100%),linear-gradient(0deg,#070707 0%,transparent 45%),url("https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=1200&q=85")}.hero h1{letter-spacing:-1.5px}.hero p.hero-copy{font-size:14px;line-height:1.7}.network-grid{gap:9px;margin:18px 0 28px}.network-card{padding:17px 14px;min-height:180px}.network-card h3{font-size:15px}.network-card p{font-size:11px}.partner-band{align-items:flex-start;flex-direction:column;padding:22px 18px}.partner-band a{width:100%;text-align:center}main{padding-left:4%;padding-right:4%}.video-thumb{height:130px}}
 @media(max-width:380px){.network-grid{grid-template-columns:1fr}.network-card{min-height:150px}}
 
+
+/* FUNCTIONAL BOXING NETWORK PAGES */
+.network-page-heading{padding:30px 0 18px;border-bottom:1px solid #342b1c}
+.network-page-heading h2{font-size:clamp(32px,5vw,54px);letter-spacing:1px;margin:8px 0;color:#f4d995}
+.network-page-heading p{color:#aaa;line-height:1.7;max-width:720px}
+.network-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.network-tabs button{padding:11px 16px;border:1px solid #51432b;background:#111;color:#d6ad55;border-radius:3px;font-size:10px;font-weight:900;letter-spacing:1px}
+.network-tabs button:hover{background:#2a2112}
+.network-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0 35px}
+.network-record{overflow:hidden;border:1px solid #302b20;background:linear-gradient(145deg,#181818,#0b0b0b);border-radius:5px}
+.network-record img{width:100%;height:210px;object-fit:cover;background:#151515;display:block}
+.network-record-body{padding:18px}
+.network-record h3{font-size:18px;margin:0 0 8px;color:#f2d58b}
+.network-record p{font-size:13px;color:#aaa;line-height:1.65;margin:6px 0}
+.network-record .record-meta{font-size:10px;color:#d6ad55;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.network-record a{display:inline-block;color:#f2d58b;margin-top:12px;font-size:11px;font-weight:900;text-decoration:none}
+.network-notice{color:#bbb;font-size:13px;min-height:20px;margin:12px 0}
+.network-enquiry{display:grid;grid-template-columns:1fr 1.1fr;gap:30px;padding:28px;background:linear-gradient(120deg,#1b170f,#101010);border:1px solid #71592d;border-radius:5px;margin:30px 0}
+.network-enquiry h3{font-size:25px;margin:8px 0}.network-enquiry p{color:#aaa;font-size:13px;line-height:1.7}
+.network-enquiry form{display:grid;gap:9px}
+.network-enquiry label{font-size:11px;color:#d6ad55;font-weight:800;letter-spacing:.5px}
+.network-enquiry input,.network-enquiry textarea,.network-enquiry select{width:100%;padding:12px;background:#090909;border:1px solid #45403a;border-radius:3px;color:#f5f5f5;font:inherit}
+.network-enquiry textarea{resize:vertical}
+.network-enquiry button{justify-self:start;margin-top:8px}
+.network-enquiry #networkFormStatus{min-height:20px}
+@media(max-width:900px){.network-results{grid-template-columns:repeat(2,minmax(0,1fr))}.network-enquiry{grid-template-columns:1fr}}
+@media(max-width:600px){.network-results{grid-template-columns:1fr}.network-record img{height:220px}.network-enquiry{padding:20px 15px}.network-tabs{gap:5px}.network-tabs button{padding:10px 11px;font-size:9px}#mainNavigation{overflow-x:auto;max-width:100%;white-space:nowrap}}
+
 </style>
 </head>
 
@@ -440,6 +468,10 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 7h8M8 11h8M8 15h4M8 18h8"/></svg>
       <span class="nav-label">NEWS</span>
     </button>
+    <button onclick="showNetworkPage('FIGHTERS',this)"><span class="nav-label">FIGHTERS</span></button>
+    <button onclick="showNetworkPage('EVENTS',this)"><span class="nav-label">EVENTS</span></button>
+    <button onclick="showNetworkPage('INDUSTRY',this)"><span class="nav-label">INDUSTRY</span></button>
+    <button onclick="showNetworkPage('PARTNERS',this)"><span class="nav-label">PARTNERS</span></button>
   </nav>
 </header>
 
@@ -509,6 +541,51 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
       <h2 class="section-title">LATEST <span>VIDEOS</span></h2>
       <div class="video-grid" id="videoGrid"></div>
     </div>
+    <section id="networkSection" style="display:none">
+      <div class="network-page-heading">
+        <div class="eyebrow">THE ZERO43 BOXING NETWORK</div>
+        <h2 id="networkPageTitle">FIGHTERS</h2>
+        <p id="networkPageIntro">Discover the people and events shaping boxing.</p>
+      </div>
+      <div class="network-tabs" aria-label="Boxing network sections">
+        <button type="button" onclick="showNetworkPage('FIGHTERS',this)">FIGHTERS</button>
+        <button type="button" onclick="showNetworkPage('EVENTS',this)">EVENTS</button>
+        <button type="button" onclick="showNetworkPage('INDUSTRY',this)">INDUSTRY</button>
+        <button type="button" onclick="showNetworkPage('PARTNERS',this)">PARTNERS</button>
+      </div>
+      <div id="networkNotice" class="network-notice" role="status"></div>
+      <div id="networkResults" class="network-results"></div>
+      <section id="networkEnquiry" class="network-enquiry">
+        <div>
+          <div class="eyebrow">LET'S BUILD THE SPORT</div>
+          <h3 id="networkFormTitle">Connect with ZERO43</h3>
+          <p id="networkFormIntro">Tell us how you would like to work with ZERO43 Media. Our team will review your enquiry and get in touch.</p>
+        </div>
+        <form id="networkEnquiryForm">
+          <label for="networkType">Enquiry type</label>
+          <select id="networkType" name="enquiry_type" required>
+            <option value="sponsorship">Sponsorship / Brand partnership</option>
+            <option value="promoter">Promoter</option>
+            <option value="matchmaker">Matchmaker</option>
+            <option value="fighter">Fighter profile</option>
+            <option value="event">Event coverage / listing</option>
+            <option value="general">General enquiry</option>
+          </select>
+          <label for="networkName">Your name</label>
+          <input id="networkName" name="contact_name" required minlength="2" maxlength="140" autocomplete="name">
+          <label for="networkOrganisation">Organisation / gym / brand (optional)</label>
+          <input id="networkOrganisation" name="organisation" maxlength="180">
+          <label for="networkEmail">Email address</label>
+          <input id="networkEmail" name="email" type="email" required maxlength="254" autocomplete="email">
+          <label for="networkPhone">Phone number (optional)</label>
+          <input id="networkPhone" name="phone" maxlength="60" autocomplete="tel">
+          <label for="networkMessage">How can we work together?</label>
+          <textarea id="networkMessage" name="message" required minlength="10" maxlength="5000" rows="5"></textarea>
+          <button class="gold-btn" id="networkSubmitButton" type="submit">SEND ENQUIRY&nbsp; →</button>
+          <p id="networkFormStatus" role="status"></p>
+        </form>
+      </section>
+    </section>
     <div id="categorySection" style="display:none">
       <h2 class="section-title" id="categoryTitle"></h2>
       <div class="video-grid" id="categoryGrid"></div>
@@ -841,6 +918,142 @@ async function fetchPublicContent() {
     }
   }
 }
+
+
+/* ZERO43 NETWORK PUBLIC PAGES */
+let activeNetworkPage = "FIGHTERS";
+
+function makeNetworkRecordCard(title, meta, description, imageUrl, linkUrl, linkText) {
+  const card=document.createElement("article");
+  card.className="network-record";
+  if(imageUrl && /^https:\/\//i.test(imageUrl)) {
+    const img=document.createElement("img");
+    img.src=imageUrl; img.alt=title; img.loading="lazy";
+    img.onerror=function(){this.style.display="none";};
+    card.appendChild(img);
+  }
+  const body=document.createElement("div"); body.className="network-record-body";
+  const label=document.createElement("div"); label.className="record-meta"; label.textContent=meta||"ZERO43 BOXING";
+  const heading=document.createElement("h3"); heading.textContent=title;
+  const copy=document.createElement("p"); copy.textContent=description||"More information will be shared by ZERO43 Media.";
+  body.append(label,heading,copy);
+  if(linkUrl && /^https:\/\//i.test(linkUrl)) {
+    const link=document.createElement("a"); link.href=linkUrl; link.target="_blank"; link.rel="noopener noreferrer"; link.textContent=linkText||"MORE INFORMATION ↗"; body.appendChild(link);
+  }
+  card.appendChild(body); return card;
+}
+
+async function loadNetworkFighters() {
+  const results=document.getElementById("networkResults");
+  results.innerHTML="";
+  document.getElementById("networkNotice").textContent="Loading fighter profiles...";
+  try {
+    const response=await fetch(`${API_BASE_URL}/api/network/fighters`);
+    const result=await response.json();
+    if(!response.ok||!result.success) throw new Error(result.error||"Unable to load fighters.");
+    const fighters=result.data||[];
+    if(!fighters.length) { document.getElementById("networkNotice").textContent="Fighter profiles will appear here as ZERO43 verifies and publishes them."; return; }
+    document.getElementById("networkNotice").textContent=fighters.length+" published fighter profile"+(fighters.length===1?"":"s")+".";
+    fighters.forEach(f=>{
+      const record=`${Number(f.wins||0)} Wins · ${Number(f.losses||0)} Losses · ${Number(f.draws||0)} Draws`;
+      const meta=[f.weight_division,f.location].filter(Boolean).join(" • ")||"BOXING PROFILE";
+      const desc=[f.ring_name?"Known as "+f.ring_name:"",f.nationality||"",f.stance?"Stance: "+f.stance:"",record,f.bio||""].filter(Boolean).join(" | ");
+      results.appendChild(makeNetworkRecordCard(f.full_name,meta,desc,f.photo_url,f.social_url,"FIGHTER LINK ↗"));
+    });
+  } catch(error) { document.getElementById("networkNotice").textContent=error.message; }
+}
+
+async function loadNetworkEvents() {
+  const results=document.getElementById("networkResults");
+  results.innerHTML="";
+  document.getElementById("networkNotice").textContent="Loading boxing events...";
+  try {
+    const response=await fetch(`${API_BASE_URL}/api/network/events`);
+    const result=await response.json();
+    if(!response.ok||!result.success) throw new Error(result.error||"Unable to load events.");
+    const events=result.data||[];
+    if(!events.length) { document.getElementById("networkNotice").textContent="No published events yet. Promoters can contact ZERO43 to feature an upcoming event."; return; }
+    document.getElementById("networkNotice").textContent=events.length+" published event"+(events.length===1?"":"s")+".";
+    events.forEach(e=>{
+      const date=e.event_date?new Date(e.event_date).toLocaleDateString("en-ZA",{day:"numeric",month:"long",year:"numeric"}):"Date to be announced";
+      const meta=[date,e.city].filter(Boolean).join(" • ");
+      const desc=[e.promoter?"Promoter: "+e.promoter:"",e.venue?"Venue: "+e.venue:"",e.description||""].filter(Boolean).join(" | ");
+      results.appendChild(makeNetworkRecordCard(e.title,meta,desc,e.poster_url,e.ticket_url,"TICKETS / EVENT DETAILS ↗"));
+    });
+  } catch(error) { document.getElementById("networkNotice").textContent=error.message; }
+}
+
+function showNetworkPage(page,button) {
+  page=String(page||"FIGHTERS").toUpperCase();
+  if(!["FIGHTERS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
+  activeNetworkPage=page;
+  hideAllAuthPanels(); closePlayer();
+  document.getElementById("hero").style.display="none";
+  document.getElementById("content").style.display="block";
+  document.getElementById("viewerAccountBar").style.display="flex";
+  document.getElementById("homeSections").style.display="none";
+  document.getElementById("categorySection").style.display="none";
+  document.getElementById("networkSection").style.display="block";
+  const titles={FIGHTERS:"FIGHTER DIRECTORY",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const intros={
+    FIGHTERS:"Discover verified fighter profiles. Records and details are displayed only when supplied and approved by ZERO43.",
+    EVENTS:"Find published boxing events, fight nights and event information from the boxing community.",
+    INDUSTRY:"A place for promoters, matchmakers, gyms, coaches and boxing organisations to connect with ZERO43 Media.",
+    PARTNERS:"Explore meaningful opportunities to support fighters, events and the growth of boxing."
+  };
+  document.getElementById("networkPageTitle").textContent=titles[page];
+  document.getElementById("networkPageIntro").textContent=intros[page];
+  const type=document.getElementById("networkType");
+  const form=document.getElementById("networkEnquiry");
+  const results=document.getElementById("networkResults");
+  form.style.display=page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
+  document.getElementById("networkFormTitle").textContent=page==="PARTNERS"?"Become a ZERO43 partner":page==="INDUSTRY"?"Connect with the ZERO43 network":"Work with ZERO43 Media";
+  document.getElementById("networkFormIntro").textContent=page==="PARTNERS"?"Tell us about your brand and the boxing partnership you have in mind.":page==="INDUSTRY"?"Promoters, matchmakers, gyms, coaches and organisations can introduce themselves here.":"Send ZERO43 Media your details and we will review your enquiry.";
+  type.value=page==="PARTNERS"?"sponsorship":page==="INDUSTRY"?"general":page==="FIGHTERS"?"fighter":"event";
+  if(page==="FIGHTERS") loadNetworkFighters();
+  else if(page==="EVENTS") loadNetworkEvents();
+  else {
+    results.innerHTML="";
+    document.getElementById("networkNotice").textContent=page==="PARTNERS"?"ZERO43 welcomes responsible brand partnerships. Enquiries are reviewed by our team.":"Connect with ZERO43 Media about boxing coverage, opportunities and collaboration.";
+    if(page==="INDUSTRY") {
+      const roles=[["PROMOTERS","Event visibility, coverage and collaboration."],["MATCHMAKERS","Connect with ZERO43 about fighter stories and boxing opportunities."],["GYMS & ACADEMIES","Showcase your gym, coaches and athletes."],["OFFICIALS & ORGANISATIONS","Build stronger connections across the boxing community."]];
+      roles.forEach(r=>results.appendChild(makeNetworkRecordCard(r[0],"BOXING NETWORK",r[1],"","","")));
+    } else {
+      const offers=[["SPONSOR A FIGHTER","Help talented boxers access visibility and meaningful support."],["SUPPORT AN EVENT","Put your brand alongside boxing events and their audiences."],["MEDIA PARTNERSHIPS","Work with ZERO43 on content, coverage and campaigns."]];
+      offers.forEach(r=>results.appendChild(makeNetworkRecordCard(r[0],"PARTNERSHIP OPPORTUNITY",r[1],"","","")));
+    }
+  }
+  document.querySelectorAll("#mainNavigation button").forEach(b=>b.classList.remove("active"));
+  if(button) button.classList.add("active");
+  document.querySelectorAll(".network-tabs button").forEach(b=>{if(b.textContent.trim()===page)b.classList.add("active");else b.classList.remove("active");});
+  recordZero43Visit(page);
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+document.addEventListener("DOMContentLoaded",function(){
+  const form=document.getElementById("networkEnquiryForm");
+  if(!form) return;
+  form.addEventListener("submit",async function(event){
+    event.preventDefault();
+    const button=document.getElementById("networkSubmitButton");
+    const status=document.getElementById("networkFormStatus");
+    const payload=Object.fromEntries(new FormData(form).entries());
+    button.disabled=true; button.textContent="SENDING...";
+    status.textContent="Sending your enquiry...";
+    try {
+      const response=await fetch(`${API_BASE_URL}/api/network/enquiries`,{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)
+      });
+      const result=await response.json();
+      if(!response.ok||!result.success) throw new Error(result.error||"Unable to send enquiry.");
+      status.textContent="Thank you. Your enquiry has been sent to ZERO43 Media.";
+      status.style.color="#f2d58b"; form.reset();
+    } catch(error) {
+      status.textContent=error.message; status.style.color="#ff8585";
+    } finally { button.disabled=false; button.textContent="SEND ENQUIRY →"; }
+  });
+});
+
 
 /* LOAD SHARED LOGO */
 function loadSharedLogo() {
@@ -1415,6 +1628,8 @@ function showPage(page,button) {
   const categorySection = document.getElementById("categorySection");
   const categoryTitle = document.getElementById("categoryTitle");
   const categoryGrid = document.getElementById("categoryGrid");
+  const networkSection = document.getElementById("networkSection");
+  if(networkSection) networkSection.style.display = "none";
 
   if(page === "HOME") {
     homeSections.style.display = "block";
