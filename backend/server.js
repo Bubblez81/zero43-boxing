@@ -199,6 +199,23 @@ async function initializeNetworkTables() {
     );
     CREATE INDEX IF NOT EXISTS zero43_matchmaker_shortlist_status_created_idx
       ON zero43_matchmaker_shortlist(status, created_at DESC);
+    CREATE TABLE IF NOT EXISTS zero43_matchmaker_access (
+      id UUID PRIMARY KEY,
+      auth_user_id UUID NOT NULL UNIQUE,
+      email VARCHAR(254) NOT NULL,
+      full_name VARCHAR(160) NOT NULL,
+      organisation VARCHAR(180) DEFAULT '',
+      role_title VARCHAR(100) DEFAULT 'Matchmaker',
+      contact_number VARCHAR(60) DEFAULT '',
+      reason TEXT DEFAULT '',
+      status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','suspended')),
+      reviewed_by UUID,
+      reviewed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_matchmaker_access_status_idx
+      ON zero43_matchmaker_access(status, created_at DESC);
     CREATE TABLE IF NOT EXISTS zero43_partner_enquiries (
       id UUID PRIMARY KEY,
       enquiry_type VARCHAR(40) NOT NULL,
@@ -1154,6 +1171,115 @@ app.get(
   }
 );
 
+
+/* --------------------------------------------------
+   ZERO43 MATCHMAKER ACCESS AND PRIVATE OPPONENT SEARCH
+-------------------------------------------------- */
+
+async function requireApprovedMatchmaker(req,res,next) {
+  try {
+    const result=await pool.query(
+      "SELECT id,status FROM zero43_matchmaker_access WHERE auth_user_id=$1 LIMIT 1",
+      [req.authUser.id]
+    );
+    if(!result.rows.length) return sendError(res,403,"Apply for matchmaker access first.");
+    if(result.rows[0].status!=="approved") return res.status(403).json({success:false,error:"Your matchmaker account is "+result.rows[0].status+". Access is available only after administrator approval.",status:result.rows[0].status});
+    req.matchmaker=result.rows[0];
+    next();
+  } catch(error) {
+    console.error("Matchmaker access check failed:",error.message);
+    return sendError(res,500,"Unable to verify matchmaker access.");
+  }
+}
+
+app.get("/api/matchmaker/access",verifySupabaseUser,async(req,res)=>{
+  try {
+    const r=await pool.query("SELECT id,email,full_name,organisation,role_title,status,created_at,reviewed_at FROM zero43_matchmaker_access WHERE auth_user_id=$1 LIMIT 1",[req.authUser.id]);
+    res.json({success:true,application:r.rows[0]||null});
+  } catch(e) { return sendError(res,500,"Unable to check your matchmaker application."); }
+});
+
+app.post("/api/matchmaker/apply",verifySupabaseUser,async(req,res)=>{
+  try {
+    const email=String(req.authUser.email||"").trim().toLowerCase();
+    const fullName=String(req.body.full_name||"").trim().slice(0,160);
+    const organisation=String(req.body.organisation||"").trim().slice(0,180);
+    const roleTitle=String(req.body.role_title||"Matchmaker").trim().slice(0,100);
+    const contact=String(req.body.contact_number||"").trim().slice(0,60);
+    const reason=String(req.body.reason||"").trim().slice(0,2000);
+    if(!req.authUser.email_confirmed_at) return sendError(res,403,"Please confirm your email address before applying.");
+    if(fullName.length<2) return sendError(res,400,"Enter your full name.");
+    if(!email) return sendError(res,400,"A verified email address is required.");
+    const r=await pool.query(
+      `INSERT INTO zero43_matchmaker_access(id,auth_user_id,email,full_name,organisation,role_title,contact_number,reason)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+       ON CONFLICT(auth_user_id) DO UPDATE SET
+         email=EXCLUDED.email,full_name=EXCLUDED.full_name,organisation=EXCLUDED.organisation,
+         role_title=EXCLUDED.role_title,contact_number=EXCLUDED.contact_number,reason=EXCLUDED.reason,
+         status=CASE WHEN zero43_matchmaker_access.status='approved' THEN 'approved' ELSE 'pending' END,
+         updated_at=NOW()
+       RETURNING id,email,full_name,organisation,role_title,status,created_at`,
+      [randomUUID(),req.authUser.id,email,fullName,organisation,roleTitle,contact,reason]
+    );
+    res.status(201).json({success:true,application:r.rows[0]});
+  } catch(e) { console.error("Matchmaker application failed:",e.message); return sendError(res,500,"Unable to submit your application."); }
+});
+
+app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,async(req,res)=>{
+  try {
+    const q=String(req.query.q||"").trim().slice(0,160);
+    const division=String(req.query.division||"").trim().slice(0,100);
+    if(q.length<2) return sendError(res,400,"Type at least two letters of the boxer's name or ring name.");
+    const targetResult=await pool.query(
+      `SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,
+        (wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation
+       FROM zero43_national_fighters
+       WHERE verification_status='verified'
+         AND (full_name ILIKE $1 OR COALESCE(ring_name,'') ILIKE $1)
+       ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) OR LOWER(COALESCE(ring_name,''))=LOWER($2) THEN 0 ELSE 1 END,full_name
+       LIMIT 10`,
+      ["%"+q+"%",q]
+    );
+    if(!targetResult.rows.length) return res.json({success:true,target:null,candidates:[],message:"No verified boxer found by that name in the national database."});
+    const target=targetResult.rows[0];
+    if(!target.weight_division) return res.json({success:true,target,candidates:[],message:"This boxer's division has not been confirmed. An administrator must update the profile before opponent matching."});
+    const candidateResult=await pool.query(
+      `SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,
+        (wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation
+       FROM zero43_national_fighters
+       WHERE verification_status='verified' AND id<>$1
+         AND LOWER(COALESCE(weight_division,''))=LOWER($2)
+         AND ($3='' OR LOWER(career_type)=LOWER($3))
+         AND ($4='' OR LOWER(COALESCE(location,'')) LIKE LOWER($4))
+       ORDER BY ABS((wins+losses+draws+no_contests)-$5),full_name
+       LIMIT 60`,
+      [target.id,target.weight_division,target.career_type==="unknown"?"":target.career_type,division?"%"+division+"%":"",target.total_bouts]
+    );
+    const candidates=candidateResult.rows.map(f=>{
+      const boutGap=Math.abs(Number(target.total_bouts)-Number(f.total_bouts));
+      const score=Math.max(0,Math.min(100,85-Math.min(50,boutGap*5)+(target.stance&&f.stance&&target.stance===f.stance?0:0)));
+      return {...f,match_score:score,match_label:score>=75?"Strong potential match":score>=50?"Possible match":"Needs closer review",bout_gap:boutGap};
+    }).sort((a,b)=>b.match_score-a.match_score||a.bout_gap-b.bout_gap);
+    res.json({success:true,target,candidates,message:candidates.length?"Potential opponents are ranked using verified division, career type and recorded bout totals.":"No verified opponents currently match this boxer's division and career type."});
+  } catch(e) { console.error("Private opponent search failed:",e.message); return sendError(res,500,"Unable to search potential opponents."); }
+});
+
+/* ADMIN: REVIEW MATCHMAKER ACCESS APPLICATIONS */
+app.get("/api/admin/network/matchmakers",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const r=await pool.query("SELECT id,auth_user_id,email,full_name,organisation,role_title,contact_number,reason,status,created_at,reviewed_at FROM zero43_matchmaker_access ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,created_at DESC");
+    res.json({success:true,data:r.rows});
+  } catch(e) { return sendError(res,500,"Unable to load matchmaker applications."); }
+});
+app.patch("/api/admin/network/matchmakers/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const status=String(req.body.status||"").toLowerCase();
+    if(!["approved","rejected","suspended","pending"].includes(status)) return sendError(res,400,"Choose a valid access status.");
+    const r=await pool.query("UPDATE zero43_matchmaker_access SET status=$2,reviewed_by=$3,reviewed_at=NOW(),updated_at=NOW() WHERE id=$1 RETURNING id,email,full_name,organisation,role_title,status,reviewed_at",[req.params.id,status,req.authUser.id]);
+    if(!r.rows.length) return sendError(res,404,"Matchmaker application not found.");
+    res.json({success:true,data:r.rows[0]});
+  } catch(e) { return sendError(res,500,"Unable to update matchmaker access."); }
+});
 
 /* --------------------------------------------------
    ZERO43 BOXING NETWORK: PUBLIC DATA AND ENQUIRIES
