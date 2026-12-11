@@ -107,6 +107,7 @@ async function initializeNetworkTables() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE zero43_industry_profiles ADD COLUMN IF NOT EXISTS photo_url TEXT DEFAULT '';
     CREATE INDEX IF NOT EXISTS zero43_industry_profiles_status_role_idx
       ON zero43_industry_profiles(status, role, full_name);
 
@@ -1257,7 +1258,7 @@ app.delete("/api/admin/network/sponsors/:id",verifySupabaseUser,requireAdmin,asy
 app.get("/api/network/industry", async (req,res) => {
   try {
     const result=await pool.query(
-      "SELECT id,full_name,role,organisation,location,bio,website_url,social_url FROM zero43_industry_profiles WHERE status='published' ORDER BY role,full_name"
+      "SELECT id,full_name,role,organisation,location,bio,photo_url,website_url,social_url FROM zero43_industry_profiles WHERE status='published' ORDER BY role,full_name"
     );
     res.json({success:true,data:result.rows});
   } catch(error) {
@@ -1276,7 +1277,7 @@ app.post("/api/admin/network/industry",verifySupabaseUser,requireAdmin,async(req
     const role=String(d.role||"").toLowerCase();
     if(name.length<2||!roles.includes(role))return sendError(res,400,"Enter a name and choose a valid boxing industry role.");
     const r=await pool.query(
-      "INSERT INTO zero43_industry_profiles(id,full_name,role,organisation,location,bio,website_url,social_url,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",
+      "INSERT INTO zero43_industry_profiles(id,full_name,role,organisation,location,bio,photo_url,website_url,social_url,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *",
       [randomUUID(),name,role,String(d.organisation||"").slice(0,180),String(d.location||"").slice(0,160),String(d.bio||"").slice(0,4000),String(d.website_url||"").slice(0,2000),String(d.social_url||"").slice(0,2000),d.status==="published"?"published":"draft"]
     );
     res.status(201).json({success:true,data:r.rows[0]});
@@ -1288,8 +1289,8 @@ app.put("/api/admin/network/industry/:id",verifySupabaseUser,requireAdmin,async(
     if(d.role!==undefined&&!roles.includes(String(d.role).toLowerCase()))return sendError(res,400,"Choose a valid boxing industry role.");
     if(d.status!==undefined&&!["draft","published"].includes(d.status))return sendError(res,400,"Choose a valid publication status.");
     const r=await pool.query(
-      "UPDATE zero43_industry_profiles SET full_name=COALESCE($2,full_name),role=COALESCE($3,role),organisation=COALESCE($4,organisation),location=COALESCE($5,location),bio=COALESCE($6,bio),website_url=COALESCE($7,website_url),social_url=COALESCE($8,social_url),status=COALESCE($9,status),updated_at=NOW() WHERE id=$1 RETURNING *",
-      [req.params.id,d.full_name??null,d.role??null,d.organisation??null,d.location??null,d.bio??null,d.website_url??null,d.social_url??null,d.status??null]
+      "UPDATE zero43_industry_profiles SET full_name=COALESCE($2,full_name),role=COALESCE($3,role),organisation=COALESCE($4,organisation),location=COALESCE($5,location),bio=COALESCE($6,bio),photo_url=COALESCE($7,photo_url),website_url=COALESCE($8,website_url),social_url=COALESCE($9,social_url),status=COALESCE($10,status),updated_at=NOW() WHERE id=$1 RETURNING *",
+      [req.params.id,d.full_name??null,d.role??null,d.organisation??null,d.location??null,d.bio??null,d.photo_url??null,d.website_url??null,d.social_url??null,d.status??null]
     );
     if(!r.rows.length)return sendError(res,404,"Industry profile not found.");
     res.json({success:true,data:r.rows[0]});
