@@ -69,6 +69,21 @@ async function initializeNetworkTables() {
     CREATE INDEX IF NOT EXISTS zero43_fighters_status_name_idx
       ON zero43_fighters(status, full_name);
 
+    CREATE TABLE IF NOT EXISTS zero43_fight_history (
+      id UUID PRIMARY KEY,
+      fighter_id UUID NOT NULL REFERENCES zero43_fighters(id) ON DELETE CASCADE,
+      opponent VARCHAR(160) NOT NULL,
+      fight_date DATE,
+      event_name VARCHAR(180) DEFAULT '',
+      result VARCHAR(20) NOT NULL CHECK (result IN ('win','loss','draw','no contest')),
+      method VARCHAR(100) DEFAULT '',
+      rounds VARCHAR(40) DEFAULT '',
+      notes TEXT DEFAULT '',
+      source_url TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_fight_history_fighter_date_idx ON zero43_fight_history(fighter_id, fight_date DESC NULLS LAST);
     CREATE TABLE IF NOT EXISTS zero43_events (
       id UUID PRIMARY KEY,
       title VARCHAR(180) NOT NULL,
@@ -1069,6 +1084,14 @@ app.get("/api/network/fighters", async (req, res) => {
   }
 });
 
+app.get("/api/network/fighters/:id/fights", async (req,res) => {
+  try {
+    const fighter=await pool.query("SELECT id FROM zero43_fighters WHERE id=$1 AND status='published'",[req.params.id]);
+    if(!fighter.rows.length) return sendError(res,404,"Fighter profile not found.");
+    const result=await pool.query("SELECT id,opponent,fight_date,event_name,result,method,rounds,notes,source_url FROM zero43_fight_history WHERE fighter_id=$1 ORDER BY fight_date DESC NULLS LAST,created_at DESC",[req.params.id]);
+    res.json({success:true,data:result.rows});
+  } catch(error) { console.error("Public fight history failed:",error.message); return sendError(res,500,"Unable to load this fighter's fight history."); }
+});
 app.get("/api/network/events", async (req, res) => {
   try {
     const result = await pool.query(`
@@ -1124,6 +1147,27 @@ app.get("/api/admin/network/fighters", verifySupabaseUser, requireAdmin, async (
   }
 });
 
+app.get("/api/admin/network/fight-history", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const result=await pool.query("SELECT h.*,f.full_name AS fighter_name FROM zero43_fight_history h JOIN zero43_fighters f ON f.id=h.fighter_id ORDER BY h.fight_date DESC NULLS LAST,h.created_at DESC");
+    res.json({success:true,data:result.rows});
+  } catch(error) { console.error("Admin fight history list failed:",error.message); return sendError(res,500,"Unable to load fight history."); }
+});
+app.post("/api/admin/network/fight-history", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const d=req.body||{},fighterId=String(d.fighter_id||"").trim(),opponent=String(d.opponent||"").trim().slice(0,160),resultValue=String(d.result||"").trim().toLowerCase();
+    if(!fighterId||opponent.length<2||!["win","loss","draw","no contest"].includes(resultValue)) return sendError(res,400,"Select a fighter, enter the opponent and choose a valid result.");
+    const fighter=await pool.query("SELECT id FROM zero43_fighters WHERE id=$1",[fighterId]);
+    if(!fighter.rows.length) return sendError(res,404,"Selected fighter was not found.");
+    const result=await pool.query(`INSERT INTO zero43_fight_history (id,fighter_id,opponent,fight_date,event_name,result,method,rounds,notes,source_url) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+      [randomUUID(),fighterId,opponent,d.fight_date||null,String(d.event_name||"").slice(0,180),resultValue,String(d.method||"").slice(0,100),String(d.rounds||"").slice(0,40),String(d.notes||"").slice(0,3000),String(d.source_url||"").slice(0,2000)]);
+    res.status(201).json({success:true,data:result.rows[0]});
+  } catch(error) { console.error("Fight history creation failed:",error.message); return sendError(res,500,"Unable to save fight history."); }
+});
+app.delete("/api/admin/network/fight-history/:id", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try { const result=await pool.query("DELETE FROM zero43_fight_history WHERE id=$1 RETURNING id",[req.params.id]); if(!result.rows.length)return sendError(res,404,"Fight record not found.");res.json({success:true,deleted_id:result.rows[0].id}); }
+  catch(error){console.error("Fight history deletion failed:",error.message);return sendError(res,500,"Unable to delete fight record.");}
+});
 app.post("/api/admin/network/fighters", verifySupabaseUser, requireAdmin, async (req,res) => {
   try {
     const d=req.body||{};
