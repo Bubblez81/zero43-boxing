@@ -44,6 +44,64 @@ const SUPABASE_PUBLISHABLE_KEY =
 const GUEST_SESSION_SECRET =
   process.env.GUEST_SESSION_SECRET || "";
 
+
+/* ZERO43 NETWORK DATA TABLES */
+async function initializeNetworkTables() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS zero43_fighters (
+      id UUID PRIMARY KEY,
+      full_name VARCHAR(140) NOT NULL,
+      ring_name VARCHAR(100) DEFAULT '',
+      location VARCHAR(160) DEFAULT '',
+      nationality VARCHAR(100) DEFAULT 'South African',
+      weight_division VARCHAR(100) DEFAULT '',
+      stance VARCHAR(40) DEFAULT '',
+      wins INTEGER NOT NULL DEFAULT 0 CHECK (wins >= 0),
+      losses INTEGER NOT NULL DEFAULT 0 CHECK (losses >= 0),
+      draws INTEGER NOT NULL DEFAULT 0 CHECK (draws >= 0),
+      bio TEXT DEFAULT '',
+      photo_url TEXT DEFAULT '',
+      social_url TEXT DEFAULT '',
+      status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_fighters_status_name_idx
+      ON zero43_fighters(status, full_name);
+
+    CREATE TABLE IF NOT EXISTS zero43_events (
+      id UUID PRIMARY KEY,
+      title VARCHAR(180) NOT NULL,
+      promoter VARCHAR(160) DEFAULT '',
+      venue VARCHAR(180) DEFAULT '',
+      city VARCHAR(120) DEFAULT '',
+      event_date DATE,
+      description TEXT DEFAULT '',
+      poster_url TEXT DEFAULT '',
+      ticket_url TEXT DEFAULT '',
+      status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_events_status_date_idx
+      ON zero43_events(status, event_date);
+
+    CREATE TABLE IF NOT EXISTS zero43_partner_enquiries (
+      id UUID PRIMARY KEY,
+      enquiry_type VARCHAR(40) NOT NULL,
+      contact_name VARCHAR(140) NOT NULL,
+      organisation VARCHAR(180) DEFAULT '',
+      email VARCHAR(254) NOT NULL,
+      phone VARCHAR(60) DEFAULT '',
+      message TEXT NOT NULL,
+      status VARCHAR(20) NOT NULL DEFAULT 'new',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_partner_enquiries_created_idx
+      ON zero43_partner_enquiries(created_at DESC);
+  `);
+}
+
 // --------------------------------------------------
 // GENERAL HELPERS
 // --------------------------------------------------
@@ -964,6 +1022,230 @@ app.get(
   }
 );
 
+
+/* --------------------------------------------------
+   ZERO43 BOXING NETWORK: PUBLIC DATA AND ENQUIRIES
+-------------------------------------------------- */
+
+app.get("/api/network/fighters", async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT id, full_name, ring_name, location, nationality,
+             weight_division, stance, wins, losses, draws,
+             bio, photo_url, social_url
+      FROM zero43_fighters
+      WHERE status = 'published'
+      ORDER BY full_name ASC
+    `);
+    res.json({ success: true, data: result.rows });
+  } catch (error) {
+    console.error("Public fighter directory failed:", error.message);
+    return sendError(res, 500, "Unable to load fighter profiles.");
+  }
+});
+
+app.get("/api/network/events", async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT id, title, promoter, venue, city, event_date,
+             description, poster_url, ticket_url
+      FROM zero43_events
+      WHERE status = 'published'
+        AND (event_date IS NULL OR event_date >= CURRENT_DATE - INTERVAL '30 days')
+      ORDER BY event_date ASC NULLS LAST, created_at DESC
+    `);
+    res.json({ success: true, data: result.rows });
+  } catch (error) {
+    console.error("Public event listing failed:", error.message);
+    return sendError(res, 500, "Unable to load boxing events.");
+  }
+});
+
+app.post("/api/network/enquiries", async (req, res) => {
+  try {
+    const type = String(req.body.enquiry_type || "").trim().toLowerCase();
+    const name = String(req.body.contact_name || "").trim().slice(0, 140);
+    const organisation = String(req.body.organisation || "").trim().slice(0, 180);
+    const email = String(req.body.email || "").trim().toLowerCase().slice(0, 254);
+    const phone = String(req.body.phone || "").trim().slice(0, 60);
+    const message = String(req.body.message || "").trim().slice(0, 5000);
+    const allowedTypes = ["sponsorship","promoter","matchmaker","fighter","event","general"];
+    if (!allowedTypes.includes(type)) return sendError(res, 400, "Please select a valid enquiry type.");
+    if (name.length < 2 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || message.length < 10) {
+      return sendError(res, 400, "Please provide your name, a valid email address and a message of at least 10 characters.");
+    }
+    await pool.query(
+      `INSERT INTO zero43_partner_enquiries
+       (id, enquiry_type, contact_name, organisation, email, phone, message)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [randomUUID(), type, name, organisation, email, phone, message]
+    );
+    res.status(201).json({ success: true, message: "Your enquiry has been sent to ZERO43 Media." });
+  } catch (error) {
+    console.error("Partner enquiry submission failed:", error.message);
+    return sendError(res, 500, "We could not send your enquiry. Please try again.");
+  }
+});
+
+/* ADMIN: MANAGE FIGHTER PROFILES */
+app.get("/api/admin/network/fighters", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const result = await pool.query("SELECT * FROM zero43_fighters ORDER BY created_at DESC");
+    res.json({success:true,data:result.rows});
+  } catch(error) {
+    console.error("Admin fighter list failed:",error.message);
+    return sendError(res,500,"Unable to load fighter records.");
+  }
+});
+
+app.post("/api/admin/network/fighters", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const d=req.body||{};
+    const name=String(d.full_name||"").trim().slice(0,140);
+    if(name.length<2) return sendError(res,400,"A fighter's full name is required.");
+    const status=d.status==="published"?"published":"draft";
+    const number=(v)=>Number.isInteger(Number(v))&&Number(v)>=0?Number(v):0;
+    const result=await pool.query(
+      `INSERT INTO zero43_fighters
+       (id,full_name,ring_name,location,nationality,weight_division,stance,wins,losses,draws,bio,photo_url,social_url,status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+      [randomUUID(),name,String(d.ring_name||"").slice(0,100),String(d.location||"").slice(0,160),
+       String(d.nationality||"South African").slice(0,100),String(d.weight_division||"").slice(0,100),
+       String(d.stance||"").slice(0,40),number(d.wins),number(d.losses),number(d.draws),
+       String(d.bio||"").slice(0,5000),String(d.photo_url||"").slice(0,2000),
+       String(d.social_url||"").slice(0,2000),status]
+    );
+    res.status(201).json({success:true,data:result.rows[0]});
+  } catch(error) {
+    console.error("Fighter creation failed:",error.message);
+    return sendError(res,500,"Unable to save fighter profile.");
+  }
+});
+
+app.put("/api/admin/network/fighters/:id", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const d=req.body||{};
+    const result=await pool.query(
+      `UPDATE zero43_fighters SET
+       full_name=COALESCE($2,full_name), ring_name=COALESCE($3,ring_name),
+       location=COALESCE($4,location), nationality=COALESCE($5,nationality),
+       weight_division=COALESCE($6,weight_division), stance=COALESCE($7,stance),
+       wins=COALESCE($8,wins), losses=COALESCE($9,losses), draws=COALESCE($10,draws),
+       bio=COALESCE($11,bio), photo_url=COALESCE($12,photo_url),
+       social_url=COALESCE($13,social_url), status=COALESCE($14,status), updated_at=NOW()
+       WHERE id=$1 RETURNING *`,
+      [req.params.id,d.full_name??null,d.ring_name??null,d.location??null,d.nationality??null,
+       d.weight_division??null,d.stance??null,d.wins??null,d.losses??null,d.draws??null,
+       d.bio??null,d.photo_url??null,d.social_url??null,d.status??null]
+    );
+    if(!result.rows.length) return sendError(res,404,"Fighter profile not found.");
+    res.json({success:true,data:result.rows[0]});
+  } catch(error) {
+    console.error("Fighter update failed:",error.message);
+    return sendError(res,500,"Unable to update fighter profile.");
+  }
+});
+
+app.delete("/api/admin/network/fighters/:id", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const result=await pool.query("DELETE FROM zero43_fighters WHERE id=$1 RETURNING id",[req.params.id]);
+    if(!result.rows.length) return sendError(res,404,"Fighter profile not found.");
+    res.json({success:true,deleted_id:result.rows[0].id});
+  } catch(error) {
+    console.error("Fighter deletion failed:",error.message);
+    return sendError(res,500,"Unable to delete fighter profile.");
+  }
+});
+
+/* ADMIN: MANAGE BOXING EVENTS */
+app.get("/api/admin/network/events", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const result=await pool.query("SELECT * FROM zero43_events ORDER BY event_date DESC NULLS LAST, created_at DESC");
+    res.json({success:true,data:result.rows});
+  } catch(error) {
+    console.error("Admin event list failed:",error.message);
+    return sendError(res,500,"Unable to load event records.");
+  }
+});
+
+app.post("/api/admin/network/events", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const d=req.body||{};
+    const title=String(d.title||"").trim().slice(0,180);
+    if(title.length<3) return sendError(res,400,"An event title is required.");
+    const status=d.status==="published"?"published":"draft";
+    const result=await pool.query(
+      `INSERT INTO zero43_events
+       (id,title,promoter,venue,city,event_date,description,poster_url,ticket_url,status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+      [randomUUID(),title,String(d.promoter||"").slice(0,160),String(d.venue||"").slice(0,180),
+       String(d.city||"").slice(0,120),d.event_date||null,String(d.description||"").slice(0,5000),
+       String(d.poster_url||"").slice(0,2000),String(d.ticket_url||"").slice(0,2000),status]
+    );
+    res.status(201).json({success:true,data:result.rows[0]});
+  } catch(error) {
+    console.error("Event creation failed:",error.message);
+    return sendError(res,500,"Unable to save boxing event.");
+  }
+});
+
+app.put("/api/admin/network/events/:id", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const d=req.body||{};
+    const result=await pool.query(
+      `UPDATE zero43_events SET
+       title=COALESCE($2,title),promoter=COALESCE($3,promoter),
+       venue=COALESCE($4,venue),city=COALESCE($5,city),event_date=COALESCE($6,event_date),
+       description=COALESCE($7,description),poster_url=COALESCE($8,poster_url),
+       ticket_url=COALESCE($9,ticket_url),status=COALESCE($10,status),updated_at=NOW()
+       WHERE id=$1 RETURNING *`,
+      [req.params.id,d.title??null,d.promoter??null,d.venue??null,d.city??null,
+       d.event_date??null,d.description??null,d.poster_url??null,d.ticket_url??null,d.status??null]
+    );
+    if(!result.rows.length) return sendError(res,404,"Boxing event not found.");
+    res.json({success:true,data:result.rows[0]});
+  } catch(error) {
+    console.error("Event update failed:",error.message);
+    return sendError(res,500,"Unable to update boxing event.");
+  }
+});
+
+app.delete("/api/admin/network/events/:id", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const result=await pool.query("DELETE FROM zero43_events WHERE id=$1 RETURNING id",[req.params.id]);
+    if(!result.rows.length) return sendError(res,404,"Boxing event not found.");
+    res.json({success:true,deleted_id:result.rows[0].id});
+  } catch(error) {
+    console.error("Event deletion failed:",error.message);
+    return sendError(res,500,"Unable to delete boxing event.");
+  }
+});
+
+/* ADMIN: VIEW PARTNER ENQUIRIES */
+app.get("/api/admin/network/enquiries", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const result=await pool.query("SELECT * FROM zero43_partner_enquiries ORDER BY created_at DESC");
+    res.json({success:true,data:result.rows});
+  } catch(error) {
+    console.error("Partner enquiries failed:",error.message);
+    return sendError(res,500,"Unable to load partner enquiries.");
+  }
+});
+
+app.patch("/api/admin/network/enquiries/:id", verifySupabaseUser, requireAdmin, async (req,res) => {
+  try {
+    const status=String(req.body.status||"").toLowerCase();
+    if(!["new","contacted","closed"].includes(status)) return sendError(res,400,"Invalid enquiry status.");
+    const result=await pool.query("UPDATE zero43_partner_enquiries SET status=$2 WHERE id=$1 RETURNING *",[req.params.id,status]);
+    if(!result.rows.length) return sendError(res,404,"Enquiry not found.");
+    res.json({success:true,data:result.rows[0]});
+  } catch(error) {
+    console.error("Enquiry status update failed:",error.message);
+    return sendError(res,500,"Unable to update enquiry.");
+  }
+});
+
+
 // --------------------------------------------------
 // UNKNOWN API ROUTE
 // --------------------------------------------------
@@ -989,7 +1271,14 @@ app.use((error, req, res, next) => {
 // --------------------------------------------------
 // START SERVER
 // --------------------------------------------------
-
-app.listen(PORT, () => {
-  console.log(`ZERO43 Boxing API running on port ${PORT}`);
-});
+initializeNetworkTables()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`ZERO43 Boxing API running on port ${PORT}`);
+      console.log("ZERO43 boxing network tables are ready.");
+    });
+  })
+  .catch(error => {
+    console.error("ZERO43 network database setup failed:", error.message);
+    process.exit(1);
+  });
