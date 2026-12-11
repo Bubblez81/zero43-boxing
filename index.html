@@ -444,6 +444,10 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 .stats-division strong{display:block;color:#f2d58b;font-size:13px;text-transform:uppercase}
 .stats-division span{display:block;color:#aaa;font-size:11px;margin-top:7px;line-height:1.7}
 .stats-footnote{color:#888;font-size:11px;line-height:1.7;margin:18px 0}
+#networkResults:has(.video-grid){display:block}
+#networkResults .video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:17px;margin:18px 0 35px}
+#networkResults .network-tabs{margin:18px 0}
+@media(max-width:700px){#networkResults .video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 </style>
 </head>
 
@@ -565,6 +569,7 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
         <p id="networkPageIntro">Discover the people and events shaping boxing.</p>
       </div>
       <div class="network-tabs" aria-label="Boxing network sections">
+        <button type="button" onclick="showNetworkPage('HIGHLIGHTS',this)">HIGHLIGHTS</button>
         <button type="button" onclick="showNetworkPage('FIGHTERS',this)">FIGHTERS</button>
         <button type="button" onclick="showNetworkPage('STATS',this)">STATS</button>
         <button type="button" onclick="showNetworkPage('RANKINGS',this)">RANKINGS</button>
@@ -766,6 +771,18 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
         <option>FEATURED</option><option>LIVE</option><option>VIDEOS</option>
         <option>TRAINING</option><option>LIFESTYLE</option><option>NEWS</option>
       </select>
+    </div>
+    <div class="field">
+      <label>HIGHLIGHT TYPE</label>
+      <select id="videoHighlightType">
+        <option value="GENERAL">General Boxing Video</option>
+        <option value="FIGHT HIGHLIGHTS">Fight Highlights</option>
+        <option value="INTERVIEWS">Fighter Interviews</option>
+        <option value="PRESS CONFERENCES">Press Conferences</option>
+        <option value="WEIGH-INS">Weigh-ins & Face-offs</option>
+        <option value="BEHIND THE SCENES">Behind the Scenes</option>
+      </select>
+      <p class="admin-note">Choose how this video should appear in the public ZERO43 Highlights Centre.</p>
     </div>
     <div class="field">
       <label>VIDEO PLATFORM</label>
@@ -1076,6 +1093,7 @@ function mapDatabaseVideo(row) {
     image:row.thumbnail_url || "",
     description:row.body || row.excerpt || "",
     uploaded:metadata.uploaded === true,
+    highlightType:metadata.highlight_type || "GENERAL",
     createdAt:row.published_at || row.created_at || ""
   };
 }
@@ -1132,6 +1150,28 @@ function makeNetworkRecordCard(title, meta, description, imageUrl, linkUrl, link
     const link=document.createElement("a"); link.href=linkUrl; link.target="_blank"; link.rel="noopener noreferrer"; link.textContent=linkText||"MORE INFORMATION ↗"; body.appendChild(link);
   }
   card.appendChild(body); return card;
+}
+
+let activeHighlightFilter="ALL";
+function loadNetworkHighlights(){
+  const results=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
+  results.innerHTML="";
+  const eligible=videos.filter(v=>["VIDEOS","FEATURED","LIVE"].includes(v.category));
+  if(!eligible.length){notice.textContent="The ZERO43 Highlights Centre is ready. Published fight footage, interviews and boxing features will appear here as they are added by ZERO43 Media.";return;}
+  const types=["ALL","FIGHT HIGHLIGHTS","INTERVIEWS","PRESS CONFERENCES","WEIGH-INS","BEHIND THE SCENES","GENERAL"];
+  const filters=document.createElement("div");filters.className="network-tabs";filters.style.gridColumn="1/-1";
+  const cards=document.createElement("div");cards.className="video-grid";cards.style.gridColumn="1/-1";
+  function render(filter){
+    activeHighlightFilter=filter;cards.innerHTML="";
+    const chosen=eligible.filter(v=>filter==="ALL"||(v.highlightType||"GENERAL")===filter);
+    types.forEach(type=>{const button=filters.querySelector('[data-highlight="'+type+'"]');if(button)button.classList.toggle("active",type===filter);});
+    if(!chosen.length){const empty=document.createElement("p");empty.className="empty-message";empty.textContent="No "+filter.toLowerCase()+" have been published yet. Check back as ZERO43 adds verified boxing content.";cards.appendChild(empty);return;}
+    chosen.forEach(video=>cards.appendChild(makeCard(video)));
+  }
+  types.forEach(type=>{const button=document.createElement("button");button.type="button";button.dataset.highlight=type;button.textContent=type==="ALL"?"ALL HIGHLIGHTS":type;button.onclick=()=>render(type);filters.appendChild(button);});
+  results.append(filters,cards);
+  notice.textContent=eligible.length+" published video"+(eligible.length===1?"":"s")+" in the ZERO43 video library.";
+  render("ALL");
 }
 
 async function loadNetworkStatistics(){
@@ -1271,7 +1311,7 @@ async function loadNetworkEvents() {
 
 function showNetworkPage(page,button) {
   page=String(page||"FIGHTERS").toUpperCase();
-  if(!["FIGHTERS","RANKINGS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
+  if(!["HIGHLIGHTS","FIGHTERS","RANKINGS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
   activeNetworkPage=page;
   hideAllAuthPanels(); closePlayer();
   document.getElementById("hero").style.display="none";
@@ -1280,8 +1320,9 @@ function showNetworkPage(page,button) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={FIGHTERS:"FIGHTER DIRECTORY",RANKINGS:"RANKINGS & CHAMPIONS",STATS:"BOXING STATISTICS",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER DIRECTORY",RANKINGS:"RANKINGS & CHAMPIONS",STATS:"BOXING STATISTICS",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
+    HIGHLIGHTS:"The home of ZERO43 fight footage, interviews, press conferences, weigh-ins and behind-the-scenes boxing stories. Every video shown here comes from content published by ZERO43.",
     FIGHTERS:"Discover verified fighter profiles. Records and details are displayed only when supplied and approved by ZERO43.",
     RANKINGS:"Explore independently verified ZERO43 network rankings, champions, contenders and prospects by weight division.",
     STATS:"Explore the ZERO43 network-wide boxing statistics dashboard, including published fighter records and documented knockout results.",
@@ -1294,12 +1335,13 @@ function showNetworkPage(page,button) {
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
-  form.style.display=page==="RANKINGS"||page==="STATS"?"none":page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
+  form.style.display=page==="RANKINGS"||page==="STATS"||page==="HIGHLIGHTS"?"none":page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
   const disclaimer=document.getElementById("rankingsDisclaimer");if(disclaimer)disclaimer.style.display=page==="RANKINGS"?"block":"none";
   document.getElementById("networkFormTitle").textContent=page==="PARTNERS"?"Become a ZERO43 partner":page==="INDUSTRY"?"Connect with the ZERO43 network":"Work with ZERO43 Media";
   document.getElementById("networkFormIntro").textContent=page==="PARTNERS"?"Tell us about your brand and the boxing partnership you have in mind.":page==="INDUSTRY"?"Promoters, matchmakers, gyms, coaches and organisations can introduce themselves here.":"Send ZERO43 Media your details and we will review your enquiry.";
   type.value=page==="PARTNERS"?"sponsorship":page==="INDUSTRY"?"general":page==="FIGHTERS"?"fighter":"event";
-  if(page==="FIGHTERS") loadNetworkFighters();
+  if(page==="HIGHLIGHTS") loadNetworkHighlights();
+  else if(page==="FIGHTERS") loadNetworkFighters();
   else if(page==="RANKINGS") loadNetworkRankings();
   else if(page==="STATS") loadNetworkStatistics();
   else if(page==="EVENTS") loadNetworkEvents();
@@ -1803,6 +1845,7 @@ async function publishVideo() {
         category: category,
         platform: platform,
         uploaded: uploaded,
+        highlight_type: document.getElementById("videoHighlightType").value || "GENERAL",
         original_link: uploaded ? "" : link
       }
     };
@@ -1830,6 +1873,7 @@ async function publishVideo() {
     document.getElementById("videoLink").value = "";
     document.getElementById("videoImage").value = "";
     document.getElementById("videoDescription").value = "";
+    document.getElementById("videoHighlightType").value = "GENERAL";
     document.getElementById("videoFile").value = "";
 
     renderVideos();
