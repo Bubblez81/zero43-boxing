@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v7-no-opening-splash";
+const CACHE_NAME = "zero43-boxing-v8-industry-directory";
 
 const APP_FILES = [
   "./",
