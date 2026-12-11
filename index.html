@@ -402,6 +402,15 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 @media(max-width:900px){.network-results{grid-template-columns:repeat(2,minmax(0,1fr))}.network-enquiry{grid-template-columns:1fr}}
 @media(max-width:600px){.network-results{grid-template-columns:1fr}.network-record img{height:220px}.network-enquiry{padding:20px 15px}.network-tabs{gap:5px}.network-tabs button{padding:10px 11px;font-size:9px}#mainNavigation{overflow-x:auto;max-width:100%;white-space:nowrap}}
 
+
+/* PREMIUM PARTNER EXPERIENCE */
+.partner-showcase{display:grid;grid-template-columns:1.35fr .65fr;gap:25px;align-items:center;position:relative;overflow:hidden;padding:clamp(25px,5vw,58px);margin:22px 0 20px;border:1px solid #806331;border-radius:6px;background:radial-gradient(circle at 85% 45%,#d6ad5524,transparent 34%),linear-gradient(115deg,#211b10,#101010 68%)}
+.partner-showcase-copy{max-width:720px}.partner-showcase h3{font-size:clamp(35px,5vw,64px);line-height:.98;letter-spacing:-1.5px;margin:15px 0 18px}.partner-showcase h3 span{color:var(--gold-bright)}.partner-showcase-copy>p{max-width:650px;color:#c7c2b7;font-size:14px;line-height:1.8;margin-bottom:24px}.partner-cta{display:inline-flex;align-items:center;text-decoration:none}
+.partner-showcase-mark{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px}.partner-mark-ring{width:min(230px,22vw);aspect-ratio:1;border:1px solid #d6ad55aa;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;box-shadow:0 0 0 12px #d6ad550d,0 0 55px #d6ad5520,inset 0 0 45px #d6ad5510}.partner-mark-ring span{font-size:clamp(75px,10vw,125px);font-weight:1000;line-height:.9;color:var(--gold-bright);letter-spacing:-8px}.partner-mark-ring small{font-size:9px;letter-spacing:3px;color:#ddd;margin-top:12px}.partner-showcase-mark>p{font-size:9px;letter-spacing:2px;color:#b9a477;text-align:center}
+.partner-opportunity-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 24px}.partner-opportunity{padding:23px 20px;background:linear-gradient(145deg,#191919,#0c0c0c);border:1px solid #383024;border-top:2px solid var(--gold);border-radius:4px}.partner-index{font-size:10px;letter-spacing:2px;color:var(--gold);font-weight:900}.partner-opportunity h3{font-size:19px;margin:17px 0 10px}.partner-opportunity p{font-size:12px;color:#aaa;line-height:1.7;min-height:82px}.partner-opportunity ul{list-style:none;margin-top:15px}.partner-opportunity li{font-size:11px;color:#ddd;padding:8px 0;border-top:1px solid #292929}.partner-opportunity li:before{content:"✓";color:var(--gold);font-weight:900;margin-right:9px}
+.partner-process{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#554326;border:1px solid #554326;margin:24px 0}.partner-process>div{padding:20px;background:#111}.partner-process span{display:block;color:var(--gold);font-size:11px;font-weight:900;letter-spacing:2px;margin-bottom:13px}.partner-process strong{font-size:11px;letter-spacing:1px}.partner-process p{font-size:11px;color:#999;line-height:1.6;margin-top:8px}.partner-disclaimer{font-size:11px;color:#888;line-height:1.65;padding:13px 15px;border-left:2px solid #806331;background:#101010;margin:15px 0 28px}
+@media(max-width:800px){.partner-showcase{grid-template-columns:1fr}.partner-showcase-mark{display:none}.partner-opportunity-grid{grid-template-columns:1fr}.partner-opportunity p{min-height:0}.partner-process{grid-template-columns:1fr}.partner-process>div{padding:16px}}
+
 </style>
 </head>
 
@@ -1047,8 +1056,29 @@ function showNetworkPage(page,button) {
       const roles=[["PROMOTERS","Event visibility, coverage and collaboration."],["MATCHMAKERS","Connect with ZERO43 about fighter stories and boxing opportunities."],["GYMS & ACADEMIES","Showcase your gym, coaches and athletes."],["OFFICIALS & ORGANISATIONS","Build stronger connections across the boxing community."]];
       roles.forEach(r=>results.appendChild(makeNetworkRecordCard(r[0],"BOXING NETWORK",r[1],"","","")));
     } else {
-      const offers=[["SPONSOR A FIGHTER","Help talented boxers access visibility and meaningful support."],["SUPPORT AN EVENT","Put your brand alongside boxing events and their audiences."],["MEDIA PARTNERSHIPS","Work with ZERO43 on content, coverage and campaigns."]];
-      offers.forEach(r=>results.appendChild(makeNetworkRecordCard(r[0],"PARTNERSHIP OPPORTUNITY",r[1],"","","")));
+      results.innerHTML = `
+        <section class="partner-showcase">
+          <div class="partner-showcase-copy">
+            <div class="eyebrow">BUILD THE FUTURE OF BOXING WITH US</div>
+            <h3>YOUR BRAND.<br><span>OUR SPORT.</span><br>SHARED IMPACT.</h3>
+            <p>ZERO43 Media connects brands with the people, stories and opportunities that move boxing forward. We welcome businesses that want to contribute to the sport while building meaningful visibility.</p>
+            <a href="#networkEnquiry" class="gold-btn partner-cta">START A PARTNERSHIP CONVERSATION&nbsp; →</a>
+          </div>
+          <div class="partner-showcase-mark"><div class="partner-mark-ring"><span>43</span><small>BOXING NETWORK</small></div><p>PROUDLY MARKETED BY ZERO43 MEDIA</p></div>
+        </section>
+        <div class="partner-opportunity-grid">
+          <article class="partner-opportunity"><span class="partner-index">01 / FIGHTER SUPPORT</span><h3>BACK THE FIGHTER</h3><p>Support an individual boxer through equipment, training needs, development opportunities or a tailored brand partnership.</p><ul><li>Fighter-focused campaigns</li><li>Brand storytelling opportunities</li><li>Support shaped around agreed needs</li></ul></article>
+          <article class="partner-opportunity"><span class="partner-index">02 / EVENT SUPPORT</span><h3>POWER THE EVENT</h3><p>Associate your business with boxing events and help create stronger experiences for athletes, organisers and fans.</p><ul><li>Event-related brand visibility</li><li>Promotional content opportunities</li><li>Coverage plans agreed per event</li></ul></article>
+          <article class="partner-opportunity"><span class="partner-index">03 / MEDIA COLLABORATION</span><h3>AMPLIFY YOUR BRAND</h3><p>Work with ZERO43 Media on boxing-focused content, interviews, campaigns and digital storytelling.</p><ul><li>Sponsored content concepts</li><li>Digital campaign collaboration</li><li>Custom media proposals</li></ul></article>
+        </div>
+        <section class="partner-process">
+          <div><span>01</span><strong>INTRODUCE YOUR BRAND</strong><p>Tell us about your organisation and objectives.</p></div>
+          <div><span>02</span><strong>SHAPE THE OPPORTUNITY</strong><p>We discuss the right boxing connection and approach.</p></div>
+          <div><span>03</span><strong>AGREE THE PLAN</strong><p>Scope, deliverables and terms are confirmed together.</p></div>
+        </section>
+        <p class="partner-disclaimer">Every partnership is discussed individually. Visibility, deliverables, timing and commercial terms are agreed in writing before any campaign begins. No audience or performance figures are promised unless verified and agreed.</p>
+      `;
+      results.querySelectorAll(".partner-cta").forEach(link=>link.addEventListener("click",()=>{setTimeout(()=>document.getElementById("networkName").focus({preventScroll:true}),250);}));
     }
   }
   document.querySelectorAll("#mainNavigation button").forEach(b=>b.classList.remove("active"));
