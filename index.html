@@ -449,7 +449,7 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 #networkResults .network-tabs{margin:18px 0}
 @media(max-width:700px){#networkResults .video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 
-.matchmaker-shell{display:grid;gap:18px;margin:18px 0 36px}
+.matchmaker-online-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.matchmaker-online-tools input{flex:1;min-width:180px;margin:0}.matchmaker-online-tools button{white-space:normal}.matchmaker-shell{display:grid;gap:18px;margin:18px 0 36px}
 .matchmaker-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .matchmaker-panel{background:#151515;border:1px solid #39332a;border-radius:9px;padding:18px;min-width:0}
 .matchmaker-panel h3{color:#d6ad55;font-size:16px;letter-spacing:1px;margin:0 0 13px}
@@ -1240,6 +1240,17 @@ function loadMatchmakerDesk(){
   renderMatchmakerCard();
  }).catch(e=>{notice.textContent=e.message;});
 }
+
+function searchOnlineMatchmakerOpponents(fighter){
+ const location=(document.getElementById("mmOnlineLocation")?.value||"").trim();
+ const division=(fighter.weight_division||"").trim();
+ const record=Number(fighter.wins||0)+" wins "+Number(fighter.losses||0)+" losses "+Number(fighter.draws||0)+" draws";
+ const terms=["boxing opponent","boxer",division,location,"boxing record rankings",record].filter(Boolean);
+ const query=terms.join(" ");
+ const url="https://www.google.com/search?q="+encodeURIComponent(query);
+ const opened=window.open(url,"_blank","noopener,noreferrer");
+ if(!opened)window.location.href=url;
+}
 function renderMatchmakerCandidates(){
  const fighter=matchmakerFighters.find(f=>f.id===matchmakerSelectedId),list=document.getElementById("mmCandidates"),summary=document.getElementById("mmSummary");
  if(!list||!summary)return;list.innerHTML="";
@@ -1261,7 +1272,13 @@ function renderMatchmakerCandidates(){
  const title=matchmakerEl("strong","",fighter.full_name+" · "+(fighter.weight_division||"Division not listed"));
  const detail=matchmakerEl("p","",Number(fighter.wins||0)+" Wins · "+Number(fighter.losses||0)+" Losses · "+Number(fighter.draws||0)+" Draws · "+matchmakerRecord(fighter)+" recorded bouts");
  const rank=matchmakerEl("p","","ZERO43 ranking: "+matchmakerRank(fighter));
- summary.append(title,detail,rank);
+ const onlineTools=matchmakerEl("div","matchmaker-online-tools");
+ const onlineLocation=matchmakerEl("input");onlineLocation.type="search";onlineLocation.id="mmOnlineLocation";onlineLocation.placeholder="Optional: country, province or city";
+ const onlineButton=matchmakerEl("button","gold-btn","SEARCH ONLINE FOR OPPONENTS");onlineButton.type="button";
+ onlineButton.onclick=()=>searchOnlineMatchmakerOpponents(fighter);
+ onlineTools.append(onlineLocation,onlineButton);
+ const onlineHelp=matchmakerEl("p","matchmaker-help","Searches the wider web for boxers, rankings and published fight records. Online information must be checked against reliable records before any bout is considered.");
+ summary.append(title,detail,rank,onlineTools,onlineHelp);
  if(!same.length){list.appendChild(matchmakerEl("p","matchmaker-empty","There are currently no other published fighters in this weight division."));return;}
  if(!candidates.length){list.appendChild(matchmakerEl("p","matchmaker-empty","No opponents match these filters. Try widening the experience range or clearing the search."));return;}
  candidates.forEach(item=>{
