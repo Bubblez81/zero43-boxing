@@ -86,6 +86,13 @@ async function initializeNetworkTables() {
     CREATE INDEX IF NOT EXISTS zero43_events_status_date_idx
       ON zero43_events(status, event_date);
 
+    CREATE TABLE IF NOT EXISTS zero43_sponsors (
+      id UUID PRIMARY KEY,name VARCHAR(180) NOT NULL,description TEXT DEFAULT '',logo_url TEXT DEFAULT '',
+      website_url TEXT DEFAULT '',display_order INTEGER NOT NULL DEFAULT 0,
+      status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_sponsors_status_order_idx ON zero43_sponsors(status,display_order,name);
     CREATE TABLE IF NOT EXISTS zero43_partner_enquiries (
       id UUID PRIMARY KEY,
       enquiry_type VARCHAR(40) NOT NULL,
@@ -1061,6 +1068,7 @@ app.get("/api/network/events", async (req, res) => {
   }
 });
 
+app.get("/api/network/sponsors",async(req,res)=>{try{const r=await pool.query("SELECT id,name,description,logo_url,website_url FROM zero43_sponsors WHERE status='published' ORDER BY display_order,name");res.json({success:true,data:r.rows});}catch(e){console.error(e);return sendError(res,500,"Unable to load sponsors.");}});
 app.post("/api/network/enquiries", async (req, res) => {
   try {
     const type = String(req.body.enquiry_type || "").trim().toLowerCase();
@@ -1220,6 +1228,12 @@ app.delete("/api/admin/network/events/:id", verifySupabaseUser, requireAdmin, as
     return sendError(res,500,"Unable to delete boxing event.");
   }
 });
+
+/* ADMIN SPONSOR MANAGEMENT */
+app.get("/api/admin/network/sponsors",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const r=await pool.query("SELECT * FROM zero43_sponsors ORDER BY display_order,name");res.json({success:true,data:r.rows});}catch(e){return sendError(res,500,"Unable to load sponsors.");}});
+app.post("/api/admin/network/sponsors",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const d=req.body||{},name=String(d.name||"").trim().slice(0,180);if(name.length<2)return sendError(res,400,"Sponsor name is required.");const r=await pool.query("INSERT INTO zero43_sponsors(id,name,description,logo_url,website_url,display_order,status) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[randomUUID(),name,String(d.description||"").slice(0,1500),String(d.logo_url||"").slice(0,2000),String(d.website_url||"").slice(0,2000),Number(d.display_order)||0,d.status==="published"?"published":"draft"]);res.status(201).json({success:true,data:r.rows[0]});}catch(e){console.error(e);return sendError(res,500,"Unable to save sponsor.");}});
+app.put("/api/admin/network/sponsors/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const d=req.body||{},r=await pool.query("UPDATE zero43_sponsors SET name=COALESCE($2,name),description=COALESCE($3,description),logo_url=COALESCE($4,logo_url),website_url=COALESCE($5,website_url),display_order=COALESCE($6,display_order),status=COALESCE($7,status),updated_at=NOW() WHERE id=$1 RETURNING *",[req.params.id,d.name??null,d.description??null,d.logo_url??null,d.website_url??null,d.display_order===undefined?null:Number(d.display_order),d.status??null]);if(!r.rows.length)return sendError(res,404,"Sponsor not found.");res.json({success:true,data:r.rows[0]});}catch(e){console.error(e);return sendError(res,500,"Unable to update sponsor.");}});
+app.delete("/api/admin/network/sponsors/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const r=await pool.query("DELETE FROM zero43_sponsors WHERE id=$1 RETURNING id",[req.params.id]);if(!r.rows.length)return sendError(res,404,"Sponsor not found.");res.json({success:true,deleted_id:r.rows[0].id});}catch(e){console.error(e);return sendError(res,500,"Unable to delete sponsor.");}});
 
 /* ADMIN: VIEW PARTNER ENQUIRIES */
 app.get("/api/admin/network/enquiries", verifySupabaseUser, requireAdmin, async (req,res) => {
