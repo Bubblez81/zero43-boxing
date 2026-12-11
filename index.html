@@ -623,6 +623,50 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
     <div id="zero43Analytics"><p class="empty-message">Loading visitor statistics...</p></div>
     <button class="admin-btn" onclick="renderAnalytics()">REFRESH ANALYTICS</button>
 
+    <hr style="border-color:#444;margin:30px 0">
+    <section id="zero43NetworkAdmin">
+      <h3 style="color:var(--gold);margin-bottom:12px">ZERO43 NETWORK ADMINISTRATION</h3>
+      <p class="admin-note">Add and publish verified fighter profiles and boxing events. Draft records remain private. Only publish information that has been checked and approved.</p>
+      <p id="networkAdminStatus" role="status"></p>
+
+      <h4 style="color:var(--gold);margin:22px 0 12px">ADD FIGHTER PROFILE</h4>
+      <div class="field"><label>FIGHTER FULL NAME *</label><input id="nfName" maxlength="140" placeholder="Full name"></div>
+      <div class="field"><label>RING NAME / NICKNAME</label><input id="nfRingName" maxlength="100" placeholder="Ring name (optional)"></div>
+      <div class="field"><label>LOCATION</label><input id="nfLocation" maxlength="160" placeholder="City, province, country"></div>
+      <div class="field"><label>NATIONALITY</label><input id="nfNationality" maxlength="100" value="South African"></div>
+      <div class="field"><label>WEIGHT DIVISION</label><input id="nfWeight" maxlength="100" placeholder="e.g. Bantamweight"></div>
+      <div class="field"><label>STANCE</label><select id="nfStance"><option value="">Not specified</option><option>Orthodox</option><option>Southpaw</option><option>Switch</option></select></div>
+      <div class="field"><label>PROFESSIONAL / RECORDED WINS</label><input id="nfWins" type="number" min="0" value="0"></div>
+      <div class="field"><label>LOSSES</label><input id="nfLosses" type="number" min="0" value="0"></div>
+      <div class="field"><label>DRAWS</label><input id="nfDraws" type="number" min="0" value="0"></div>
+      <div class="field"><label>FIGHTER BIO</label><textarea id="nfBio" maxlength="5000" placeholder="Career background, achievements and other verified information"></textarea></div>
+      <div class="field"><label>PHOTO URL (OPTIONAL)</label><input id="nfPhoto" type="url" placeholder="Public image URL"></div>
+      <div class="field"><label>FIGHTER / SOCIAL LINK (OPTIONAL)</label><input id="nfSocial" type="url" placeholder="Public profile or social link"></div>
+      <div class="field"><label>PUBLICATION STATUS</label><select id="nfStatus"><option value="draft">Save as draft (private)</option><option value="published">Publish publicly</option></select></div>
+      <button class="admin-btn" id="nfSave" type="button" onclick="saveNetworkFighter()">SAVE FIGHTER PROFILE</button>
+      <button class="admin-btn" type="button" onclick="loadNetworkAdmin()">REFRESH NETWORK RECORDS</button>
+      <div id="networkAdminFighters"></div>
+
+      <hr style="border-color:#444;margin:28px 0">
+      <h4 style="color:var(--gold);margin:22px 0 12px">ADD BOXING EVENT</h4>
+      <div class="field"><label>EVENT TITLE *</label><input id="neTitle" maxlength="180" placeholder="Event / fight night name"></div>
+      <div class="field"><label>PROMOTER</label><input id="nePromoter" maxlength="160" placeholder="Promoter or organisation"></div>
+      <div class="field"><label>VENUE</label><input id="neVenue" maxlength="180" placeholder="Venue name"></div>
+      <div class="field"><label>CITY / LOCATION</label><input id="neCity" maxlength="120" placeholder="City, province"></div>
+      <div class="field"><label>EVENT DATE</label><input id="neDate" type="date"></div>
+      <div class="field"><label>EVENT DESCRIPTION</label><textarea id="neDescription" maxlength="5000" placeholder="Fight card information and event details"></textarea></div>
+      <div class="field"><label>POSTER IMAGE URL (OPTIONAL)</label><input id="nePoster" type="url" placeholder="Public event poster URL"></div>
+      <div class="field"><label>TICKET / EVENT LINK (OPTIONAL)</label><input id="neTicket" type="url" placeholder="Official ticket or event information link"></div>
+      <div class="field"><label>PUBLICATION STATUS</label><select id="neStatus"><option value="draft">Save as draft (private)</option><option value="published">Publish publicly</option></select></div>
+      <button class="admin-btn" id="neSave" type="button" onclick="saveNetworkEvent()">SAVE BOXING EVENT</button>
+      <div id="networkAdminEvents"></div>
+
+      <hr style="border-color:#444;margin:28px 0">
+      <h4 style="color:var(--gold);margin:22px 0 12px">SPONSOR & INDUSTRY ENQUIRIES</h4>
+      <p class="admin-note">Review incoming partnership, promoter, matchmaker, fighter and event enquiries.</p>
+      <div id="networkAdminEnquiries"></div>
+    </section>
+
     <hr style="border-color:#444;margin:25px 0">
 
     <div class="field">
@@ -1093,6 +1137,7 @@ function showAdminPanel() {
   renderAdmin();
   renderAnalytics();
   renderCommentModeration();
+  loadNetworkAdmin();
 }
 
 /* LOGO DISPLAY */
@@ -2425,6 +2470,108 @@ async function renderAnalytics() {
     panel.innerHTML = '<p class="empty-message">Could not load analytics: ' + safeText(error.message) + '</p>';
   }
 }
+
+
+/* ZERO43 NETWORK ADMIN TOOLS */
+async function getNetworkAdminToken() {
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error||!data.session?.access_token) throw new Error("Your administrator session has expired. Please sign in again.");
+  return data.session.access_token;
+}
+
+async function networkAdminRequest(path,options={}) {
+  const token=await getNetworkAdminToken();
+  const response=await fetch(`${API_BASE_URL}${path}`,{
+    ...options,
+    headers:{"Content-Type":"application/json","Authorization":`Bearer ${token}`,...(options.headers||{})}
+  });
+  const result=await response.json();
+  if(!response.ok||!result.success) throw new Error(result.error||"Network management request failed.");
+  return result;
+}
+
+function addAdminRecordLine(container,title,detail,id,kind,status) {
+  const row=document.createElement("div");
+  row.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #383838;border-radius:4px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap";
+  const info=document.createElement("div");
+  const strong=document.createElement("strong"); strong.textContent=title;
+  const small=document.createElement("p"); small.style.cssText="color:#aaa;font-size:12px;margin:5px 0 0"; small.textContent=detail+" · "+status.toUpperCase();
+  info.append(strong,small);
+  const actions=document.createElement("div");
+  const toggle=document.createElement("button"); toggle.className="admin-btn"; toggle.textContent=status==="published"?"UNPUBLISH":"PUBLISH";
+  toggle.onclick=async()=>{
+    toggle.disabled=true;
+    try {
+      await networkAdminRequest(`/api/admin/network/${kind}/${encodeURIComponent(id)}`,{method:"PUT",body:JSON.stringify({status:status==="published"?"draft":"published"})});
+      await loadNetworkAdmin();
+    } catch(error){alert(error.message);toggle.disabled=false;}
+  };
+  const remove=document.createElement("button"); remove.className="admin-btn"; remove.textContent="DELETE";
+  remove.onclick=async()=>{
+    if(!confirm("Delete this "+kind.slice(0,-1)+" record? This cannot be undone.")) return;
+    remove.disabled=true;
+    try { await networkAdminRequest(`/api/admin/network/${kind}/${encodeURIComponent(id)}`,{method:"DELETE"}); await loadNetworkAdmin(); }
+    catch(error){alert(error.message);remove.disabled=false;}
+  };
+  actions.append(toggle,remove); row.append(info,actions); container.appendChild(row);
+}
+
+async function loadNetworkAdmin() {
+  if(!isAdmin||!isPrivateAdminRoute()) return;
+  const fighters=document.getElementById("networkAdminFighters");
+  const events=document.getElementById("networkAdminEvents");
+  const enquiries=document.getElementById("networkAdminEnquiries");
+  if(!fighters||!events||!enquiries) return;
+  fighters.textContent="Loading fighter records...";
+  events.textContent="Loading event records...";
+  enquiries.textContent="Loading enquiries...";
+  try {
+    const [f,e,q]=await Promise.all([
+      networkAdminRequest("/api/admin/network/fighters"),
+      networkAdminRequest("/api/admin/network/events"),
+      networkAdminRequest("/api/admin/network/enquiries")
+    ]);
+    fighters.innerHTML=""; events.innerHTML=""; enquiries.innerHTML="";
+    (f.data||[]).forEach(x=>addAdminRecordLine(fighters,x.full_name,[x.weight_division,x.location].filter(Boolean).join(" · ")||"Fighter profile",x.id,"fighters",x.status));
+    (e.data||[]).forEach(x=>addAdminRecordLine(events,x.title,[x.city,x.event_date?new Date(x.event_date).toLocaleDateString("en-ZA"):"Date TBC"].filter(Boolean).join(" · ")||"Boxing event",x.id,"events",x.status));
+    (q.data||[]).forEach(x=>{
+      const card=document.createElement("div");card.style.cssText="padding:14px;margin:9px 0;background:#171717;border:1px solid #383838;border-radius:4px";
+      const title=document.createElement("strong");title.textContent=x.enquiry_type.toUpperCase()+" — "+x.contact_name;
+      const detail=document.createElement("p");detail.style.cssText="color:#bbb;font-size:12px;white-space:pre-wrap";detail.textContent=[x.organisation,x.email,x.phone,x.message].filter(Boolean).join(" | ");
+      const select=document.createElement("select");["new","contacted","closed"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v.toUpperCase();select.appendChild(o);});select.value=x.status;
+      select.onchange=async()=>{try{await networkAdminRequest("/api/admin/network/enquiries/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:select.value})});}catch(error){alert(error.message);}};
+      card.append(title,detail,select);enquiries.appendChild(card);
+    });
+    if(!(f.data||[]).length) fighters.textContent="No fighter profiles added yet.";
+    if(!(e.data||[]).length) events.textContent="No boxing events added yet.";
+    if(!(q.data||[]).length) enquiries.textContent="No enquiries received yet.";
+  } catch(error) {
+    [fighters,events,enquiries].forEach(el=>el.textContent=error.message);
+  }
+}
+
+async function saveNetworkFighter() {
+  const button=document.getElementById("nfSave"),status=document.getElementById("networkAdminStatus");
+  const val=id=>document.getElementById(id).value.trim();
+  const payload={full_name:val("nfName"),ring_name:val("nfRingName"),location:val("nfLocation"),nationality:val("nfNationality"),weight_division:val("nfWeight"),stance:val("nfStance"),wins:Number(val("nfWins")||0),losses:Number(val("nfLosses")||0),draws:Number(val("nfDraws")||0),bio:val("nfBio"),photo_url:val("nfPhoto"),social_url:val("nfSocial"),status:val("nfStatus")};
+  if(payload.full_name.length<2){status.textContent="Please enter the fighter's full name.";return;}
+  button.disabled=true;button.textContent="SAVING...";
+  try {await networkAdminRequest("/api/admin/network/fighters",{method:"POST",body:JSON.stringify(payload)});status.textContent="Fighter profile saved.";["nfName","nfRingName","nfLocation","nfWeight","nfStance","nfWins","nfLosses","nfDraws","nfBio","nfPhoto","nfSocial"].forEach(id=>document.getElementById(id).value="");document.getElementById("nfNationality").value="South African";document.getElementById("nfWins").value="0";document.getElementById("nfLosses").value="0";document.getElementById("nfDraws").value="0";await loadNetworkAdmin();}
+  catch(error){status.textContent=error.message;}
+  finally{button.disabled=false;button.textContent="SAVE FIGHTER PROFILE";}
+}
+
+async function saveNetworkEvent() {
+  const button=document.getElementById("neSave"),status=document.getElementById("networkAdminStatus");
+  const val=id=>document.getElementById(id).value.trim();
+  const payload={title:val("neTitle"),promoter:val("nePromoter"),venue:val("neVenue"),city:val("neCity"),event_date:val("neDate")||null,description:val("neDescription"),poster_url:val("nePoster"),ticket_url:val("neTicket"),status:val("neStatus")};
+  if(payload.title.length<3){status.textContent="Please enter the event title.";return;}
+  button.disabled=true;button.textContent="SAVING...";
+  try {await networkAdminRequest("/api/admin/network/events",{method:"POST",body:JSON.stringify(payload)});status.textContent="Boxing event saved.";["neTitle","nePromoter","neVenue","neCity","neDate","neDescription","nePoster","neTicket"].forEach(id=>document.getElementById(id).value="");await loadNetworkAdmin();}
+  catch(error){status.textContent=error.message;}
+  finally{button.disabled=false;button.textContent="SAVE BOXING EVENT";}
+}
+
 
 /* ADMIN PUBLISHED CONTENT LIST */
 
