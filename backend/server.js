@@ -16,7 +16,7 @@ app.use(helmet());
 
 app.use(cors({
   origin: ["https://bubblez81.github.io"],
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true
 }));
