@@ -354,6 +354,42 @@ n {padding:30px 5% 80px}
   .video-grid {grid-template-columns:1fr}
 }
 /* PUBLIC NAVIGATION NEVER SHOWS AN ADMIN BUTTON */
+
+/* ZERO43 PREMIUM NETWORK UPGRADE */
+:root{--gold:#d6ad55;--gold-bright:#f2d58b;--black:#070707;--panel:#111214;--red:#e32636}
+html{scroll-behavior:smooth}body{background:#070707;color:#f7f7f7;letter-spacing:.01em}
+header{background:rgba(8,8,8,.96);backdrop-filter:blur(16px);border-bottom:1px solid #8f7137;box-shadow:0 10px 35px #0008;padding-left:5.5%;padding-right:5.5%}
+.brand{font-size:25px;letter-spacing:1px;text-shadow:0 2px 18px #d6ad5522}.brand small{font-size:9px;letter-spacing:4.2px;color:#c9c9c9}
+nav{gap:3px}nav button{border-radius:5px;padding:10px 13px;letter-spacing:.8px}nav button.active,nav button:hover{background:#d6ad5514;color:var(--gold-bright)}
+.hero{min-height:540px;padding:90px 7%;position:relative;isolation:isolate;background-image:linear-gradient(90deg,#050505 0%,#050505ed 30%,#05050588 67%,#05050535 100%),linear-gradient(0deg,#070707 0%,transparent 34%),url("https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=2000&q=90");background-position:center;background-size:cover}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 78% 35%,#d6ad5520,transparent 42%)}
+.hero-content{max-width:760px}.hero-kicker{display:inline-flex;align-items:center;gap:10px;color:var(--gold-bright);font-size:11px;font-weight:900;letter-spacing:4px;margin-bottom:22px}.hero-kicker:before{content:"";width:34px;height:2px;background:var(--gold)}
+.hero h1{font-size:clamp(42px,7.2vw,88px);line-height:.96;letter-spacing:-2px;text-transform:uppercase;text-shadow:0 5px 35px #000}.hero h1 span{color:var(--gold-bright)}
+.hero p.hero-copy{max-width:610px;margin:23px 0 28px;color:#dedede;font-size:16px;line-height:1.8}.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+.gold-btn,.outline-btn{min-height:48px;padding:14px 23px;border-radius:3px;font-size:11px;font-weight:900;letter-spacing:1.2px;transition:.2s}
+.gold-btn{background:linear-gradient(135deg,#f0d58d,#c49a43);color:#080808;box-shadow:0 8px 25px #d6ad5528}.gold-btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.outline-btn{background:#08080866;border:1px solid #d6ad55;color:#f4d995}.outline-btn:hover{background:#d6ad5518}
+main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-inset-bottom, 0px))}
+#viewerAccountBar{background:linear-gradient(110deg,#171717,#0d0d0d);border:1px solid #30291b;border-radius:5px}
+.network-intro{padding:30px 0 12px}.eyebrow{color:var(--gold);font-size:10px;font-weight:900;letter-spacing:3px;text-transform:uppercase;margin-bottom:10px}
+.network-intro h2{font-size:clamp(25px,3vw,38px);line-height:1.12;max-width:780px}.network-intro h2 span{color:var(--gold)}
+.network-intro p{max-width:800px;color:#aaa;line-height:1.75;margin-top:12px;font-size:14px}
+.network-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0 38px}
+.network-card{position:relative;min-height:190px;padding:23px 20px;background:linear-gradient(145deg,#191919,#0c0c0c);border:1px solid #302b20;border-radius:5px;overflow:hidden;transition:transform .25s,border-color .25s}
+.network-card:after{content:"";position:absolute;width:120px;height:120px;right:-45px;bottom:-55px;border:1px solid #d6ad5525;border-radius:50%;box-shadow:0 0 0 18px #d6ad5508,0 0 0 38px #d6ad5505}
+.network-card:hover{transform:translateY(-4px);border-color:#b18b42}.network-card .card-number{font-size:11px;color:var(--gold);font-weight:900;letter-spacing:2px}
+.network-card h3{font-size:17px;margin:17px 0 9px}.network-card p{font-size:12px;line-height:1.65;color:#aaa;max-width:260px}
+.network-card a{display:inline-block;margin-top:15px;color:var(--gold-bright);font-size:10px;font-weight:900;letter-spacing:1px;text-decoration:none}
+.partner-band{display:flex;align-items:center;justify-content:space-between;gap:25px;padding:26px 28px;margin:10px 0 38px;background:linear-gradient(100deg,#211b10,#111);border:1px solid #7d6332;border-radius:5px}
+.partner-band h3{font-size:clamp(18px,2.5vw,26px);margin-bottom:7px}.partner-band p{font-size:13px;color:#bbb;line-height:1.6;max-width:700px}
+.partner-band a{flex-shrink:0;display:inline-block;padding:14px 18px;background:var(--gold);color:#080808;text-decoration:none;font-size:10px;font-weight:900;letter-spacing:1px;border-radius:3px}
+.section-title{font-size:21px;letter-spacing:1px;text-transform:uppercase;margin:34px 0 18px;border-left:3px solid var(--gold);padding-left:13px}
+.video-grid{gap:17px}.video-card{background:linear-gradient(145deg,#171717,#0d0d0d);border:1px solid #292929;border-radius:5px}.video-card:hover{box-shadow:0 12px 30px #0008}
+.video-thumb{height:175px}.video-info h3{line-height:1.35}footer{border-top:1px solid #544326!important;background:#090909!important;color:#aaa}footer strong{color:var(--gold-bright);letter-spacing:2px}
+@media(max-width:900px){.network-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{min-height:470px}}
+@media(max-width:700px){header{padding:10px 8px;gap:9px}.hero{min-height:450px;padding:58px 6%;background-position:60% center;background-image:linear-gradient(90deg,#050505f2 0%,#050505c9 55%,#05050566 100%),linear-gradient(0deg,#070707 0%,transparent 45%),url("https://images.unsplash.com/photo-1549719386-74dfcbf7dbed?auto=format&fit=crop&w=1200&q=85")}.hero h1{letter-spacing:-1.5px}.hero p.hero-copy{font-size:14px;line-height:1.7}.network-grid{gap:9px;margin:18px 0 28px}.network-card{padding:17px 14px;min-height:180px}.network-card h3{font-size:15px}.network-card p{font-size:11px}.partner-band{align-items:flex-start;flex-direction:column;padding:22px 18px}.partner-band a{width:100%;text-align:center}main{padding-left:4%;padding-right:4%}.video-thumb{height:130px}}
+@media(max-width:380px){.network-grid{grid-template-columns:1fr}.network-card{min-height:150px}}
+
 </style>
 </head>
 
@@ -409,10 +445,13 @@ n {padding:30px 5% 80px}
 
 <section class="hero" id="hero">
   <div class="hero-content">
-    <p style="color:var(--gold);font-weight:bold;letter-spacing:4px">ZERO43 MEDIA PRESENTS</p>
-    <h1>THE HOME OF <span>BOXING.</span></h1>
-    <p>Live fights. Exclusive videos. Training. Boxing culture. Real fighters. Real stories. Experience the world of boxing with Zero43.</p>
-    <button class="gold-btn" onclick="showPage('VIDEOS')">EXPLORE BOXING →</button>
+    <div class="hero-kicker">ZERO43 MEDIA PRESENTS</div>
+    <h1>THE HOME OF<br><span>BOXING.</span></h1>
+    <p class="hero-copy">A platform built for the fighters, the people behind the fights and everyone who lives the sport. Discover boxing stories, watch the action and connect with the ZERO43 boxing network.</p>
+    <div class="hero-actions">
+      <button class="gold-btn" onclick="showPage('VIDEOS')">EXPLORE THE NETWORK&nbsp; →</button>
+      <a class="outline-btn" href="mailto:zero43media01@gmail.com?subject=ZERO43%20Partnership%20Enquiry" style="display:inline-flex;align-items:center;text-decoration:none">PARTNER WITH ZERO43</a>
+    </div>
   </div>
 </section>
 
@@ -453,6 +492,18 @@ n {padding:30px 5% 80px}
 
   <div id="content">
     <div id="homeSections">
+      <section class="network-intro">
+        <div class="eyebrow">ONE SPORT. ONE CONNECTED NETWORK.</div>
+        <h2>MORE THAN A MEDIA PLATFORM. <span>A HOME FOR THE BOXING COMMUNITY.</span></h2>
+        <p>ZERO43 brings boxing into one place — the fighters and their stories, the events that move the sport, the people who build opportunities, and the partners who help boxing grow. Explore what is happening and connect with us to be part of the journey.</p>
+      </section>
+      <section class="network-grid" aria-label="ZERO43 boxing network">
+        <article class="network-card"><div class="card-number">01 / FIGHTERS</div><h3>Fighter Stories</h3><p>Discover boxing talent, follow their journeys and watch the moments that define their careers.</p><a href="mailto:zero43media01@gmail.com?subject=ZERO43%20Fighter%20Feature">SUBMIT A FIGHTER STORY ↗</a></article>
+        <article class="network-card"><div class="card-number">02 / EVENTS</div><h3>Events & Fight Nights</h3><p>Stay close to fight announcements, event coverage, results and the action inside the ring.</p><a href="mailto:zero43media01@gmail.com?subject=ZERO43%20Event%20Coverage">FEATURE AN EVENT ↗</a></article>
+        <article class="network-card"><div class="card-number">03 / INDUSTRY</div><h3>Promoters & Matchmakers</h3><p>Build visibility for your events and connect with a media platform focused on boxing.</p><a href="mailto:zero43media01@gmail.com?subject=ZERO43%20Industry%20Enquiry">CONNECT WITH ZERO43 ↗</a></article>
+        <article class="network-card"><div class="card-number">04 / PARTNERS</div><h3>Sponsors & Brands</h3><p>Explore opportunities to support fighters, boxing events and stories through meaningful partnerships.</p><a href="mailto:zero43media01@gmail.com?subject=ZERO43%20Sponsorship%20Enquiry">EXPLORE PARTNERSHIPS ↗</a></article>
+      </section>
+      <section class="partner-band"><div><div class="eyebrow">GROW THE SPORT WITH US</div><h3>PUT YOUR BRAND IN THE CORNER OF BOXING.</h3><p>ZERO43 Media welcomes conversations with sponsors, businesses, boxing organisations, promoters and people investing in the future of the sport.</p></div><a href="mailto:zero43media01@gmail.com?subject=ZERO43%20Sponsorship%20and%20Partnership">START A CONVERSATION ↗</a></section>
       <h2 class="section-title">FEATURED <span>BOXING</span></h2>
       <div class="video-grid" id="featuredGrid"></div>
       <h2 class="section-title">LATEST <span>VIDEOS</span></h2>
