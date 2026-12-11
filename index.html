@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080808">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="zero43-icon-192.png">
@@ -471,113 +471,6 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 .matchmaker-compare-box p{font-size:12px;color:#ddd;border-top:1px solid #282828;padding-top:7px;margin:7px 0}
 .matchmaker-card-bout select{max-width:130px}
 @media(max-width:720px){.matchmaker-controls,.matchmaker-compare-grid{grid-template-columns:1fr}.matchmaker-candidate{align-items:flex-start}.matchmaker-actions{width:100%}.matchmaker-actions button{flex:1}}
-
-/* ZERO43 RESPONSIVE DEVICE FIX — Android, iPhone, tablet and desktop */
-html{width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{width:100%;max-width:100%;min-width:0;overflow-x:hidden}
-img,video,iframe,canvas,svg{max-width:100%}
-button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
-button,a{touch-action:manipulation}
-input,select,textarea{max-width:100%;min-width:0}
-main,#homePage,#networkPage,#admin,.page,.network-page{min-width:0;max-width:100%}
-#admin{width:min(100% - 32px,1000px);overflow-wrap:anywhere}
-#admin *{min-width:0}
-#admin input,#admin select,#admin textarea{font-size:16px}
-.video-card,.network-card,.network-record,.matchmaker-panel,.matchmaker-compare-box{min-width:0}
-.video-info h3,.video-info p,.network-record p,.network-card p{overflow-wrap:anywhere}
-footer{padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))!important}
-#mainNavigation{min-width:0;max-width:100%}
-@media(min-width:701px) and (max-width:1100px){
-  header{padding-left:3%;padding-right:3%;gap:12px;flex-wrap:wrap}
-  .brand{font-size:22px}
-  nav{flex:1;min-width:0;justify-content:flex-end;flex-wrap:wrap}
-  nav button{padding:9px 8px;min-width:58px}
-}
-@media(max-width:700px){
-  html,body{overscroll-behavior-x:none}
-  header{
-    position:sticky;top:0;left:0;right:0;width:100%;
-    padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px!important;
-    gap:8px!important;align-items:center;flex-direction:column;
-  }
-  .brand{width:100%;justify-content:center;gap:9px;font-size:21px;line-height:1.1}
-  .brand img{width:38px;height:38px}
-  .brand small{font-size:8px;letter-spacing:3px}
-  #mainNavigation{
-    display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;
-    align-items:stretch;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;
-    gap:3px;padding:2px 1px 5px;scrollbar-width:none;
-    -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
-  }
-  #mainNavigation::-webkit-scrollbar{display:none}
-  #mainNavigation button{
-    flex:0 0 66px;min-width:66px;min-height:54px;padding:6px 3px;
-    display:flex;align-items:center;justify-content:center;white-space:nowrap;
-  }
-  #mainNavigation .nav-icon{width:20px;height:20px;margin:0 auto 3px}
-  #mainNavigation .nav-label{font-size:8px;line-height:1.15;letter-spacing:.1px}
-  main{width:100%;padding:18px 14px calc(58px + env(safe-area-inset-bottom,0px))!important}
-  .hero{width:100%;min-height:360px;padding:38px 18px;background-position:58% center}
-  .hero h1{font-size:clamp(34px,9vw,52px);overflow-wrap:anywhere}
-  .hero p{font-size:14px;line-height:1.65}
-  .section-title{font-size:18px;line-height:1.25;margin:25px 0 14px}
-  .video-grid,#networkResults .video-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .video-thumb{height:auto;aspect-ratio:16/10}
-  .video-info{padding:11px}
-  .video-info h3{font-size:13px;line-height:1.35}
-  .video-info p{font-size:11px;line-height:1.5}
-  .network-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .network-results{grid-template-columns:1fr}
-  .network-record img{height:auto;max-height:300px;aspect-ratio:16/10}
-  .network-enquiry{grid-template-columns:minmax(0,1fr);padding:17px 14px;gap:16px}
-  .partner-showcase{grid-template-columns:minmax(0,1fr);padding:22px 17px}
-  .partner-showcase h3{font-size:clamp(31px,8vw,46px);overflow-wrap:anywhere}
-  .partner-opportunity-grid,.partner-process{grid-template-columns:1fr}
-  .partner-band{width:100%;padding:18px 15px;gap:14px}
-  .partner-band a{width:100%;text-align:center}
-  .matchmaker-controls,.matchmaker-compare-grid{grid-template-columns:minmax(0,1fr)}
-  .matchmaker-panel{padding:14px}
-  .matchmaker-online-tools{flex-direction:column}
-  .matchmaker-online-tools input,.matchmaker-online-tools button{width:100%;min-width:0}
-  #player{margin:15px 0;padding:10px}
-  #player iframe,#player video{width:100%;height:auto;aspect-ratio:16/9}
-  #admin{width:calc(100% - 20px);max-width:none;margin:16px auto;padding:16px 12px;border-radius:7px}
-  #admin .admin-btn,.admin-btn{min-height:44px;padding:12px 14px;max-width:100%;white-space:normal}
-  #admin [style*="grid-template-columns:repeat(4"]{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
-  #admin .field{width:100%;margin-bottom:14px}
-  #admin .field input,#admin .field select,#admin .field textarea,
-  .field input,.field select,.field textarea{width:100%;min-height:44px;font-size:16px}
-  #admin h3,#admin h4{line-height:1.35;overflow-wrap:anywhere}
-  #viewerAccountBar{flex-direction:column;align-items:stretch}
-  #commentsSection{padding:14px}
-  #fighterProfileOverlay{padding:6px}
-  .fighter-profile-panel{width:100%;max-height:calc(100dvh - 12px);padding:13px;overflow-y:auto;overscroll-behavior:contain}
-  .fighter-profile-top{grid-template-columns:minmax(0,1fr);gap:12px}
-  .fighter-profile-photo{width:100%;max-height:260px;aspect-ratio:16/10}
-  .fighter-record-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .fighter-record-stat{padding:11px 4px}
-  .fighter-record-stat strong{font-size:21px}
-  .ranking-row{grid-template-columns:38px minmax(0,1fr);gap:8px;padding:12px}
-  .ranking-designation{grid-column:2;justify-self:start}
-  footer{padding-left:14px!important;padding-right:14px!important}
-}
-@media(max-width:390px){
-  main{padding-left:11px!important;padding-right:11px!important}
-  .video-grid,#networkResults .video-grid{grid-template-columns:minmax(0,1fr)}
-  .video-thumb{aspect-ratio:16/9}
-  .network-grid{grid-template-columns:minmax(0,1fr)}
-  #mainNavigation button{flex-basis:61px;min-width:61px}
-  .brand{font-size:19px}
-}
-@media(min-width:701px) and (max-width:900px){
-  .network-results{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .partner-showcase{grid-template-columns:minmax(0,1fr)}
-  .partner-showcase-mark{display:none}
-}
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-}
-
 </style>
 </head>
 
