@@ -1870,6 +1870,31 @@ function renderApprovedMatchmakerDesk(root,notice){
     results.appendChild(matchmakerEl("p","matchmaker-help","No adjacent BSA-ranked matchup suggestions could be generated. Check whether the boxer has a confirmed gender, division and current published rating."));
    }
 
+   if(r.target && r.target.id && r.target.gender && r.target.weight_division){
+    const international=matchmakerEl("section","matchmaker-panel");
+    international.appendChild(matchmakerEl("h3","","INTERNATIONAL OPPONENTS — WORLDWIDE"));
+    international.appendChild(matchmakerEl("p","matchmaker-help","Search professional boxers outside South Africa in the same gender and weight division. Results come from sourced profiles stored in the ZERO43 Boxer Vault; verification status is shown."));
+    const country=matchmakerEl("input");country.type="search";country.placeholder="Optional country — leave blank for worldwide";
+    const find=matchmakerEl("button","gold-btn","FIND INTERNATIONAL OPPONENTS");find.type="button";
+    const internationalStatus=matchmakerEl("p","matchmaker-help","Ready to search the international boxer directory.");
+    const internationalResults=matchmakerEl("div","matchmaker-candidates");
+    const searchInternational=async()=>{
+     find.disabled=true;internationalStatus.textContent="Searching international ZERO43 boxer records...";internationalResults.innerHTML="";
+     try{
+      const params=new URLSearchParams({gender:r.target.gender,division:r.target.weight_division,exclude_id:r.target.id});
+      if(country.value.trim())params.set("country",country.value.trim());
+      const found=await matchmakerApi("/api/matchmaker/international-opponents?"+params.toString());
+      internationalStatus.textContent=found.message||("Found "+found.count+" international profiles.");
+      found.data.forEach(boxer=>internationalResults.appendChild(renderVaultBoxerCard(boxer,boxer.verification_status==="verified"?"INTERNATIONAL — VERIFIED PROFILE":"INTERNATIONAL — UNDER REVIEW",r.target.id)));
+     }catch(error){internationalStatus.textContent=error.message;}
+     finally{find.disabled=false;}
+    };
+    find.onclick=searchInternational;country.addEventListener("keydown",e=>{if(e.key==="Enter")searchInternational();});
+    international.append(country,find,internationalStatus,internationalResults);results.appendChild(international);
+   }else if(r.target){
+    results.appendChild(matchmakerEl("p","matchmaker-help","International opponent search requires a saved ZERO43 boxer profile with confirmed gender and weight division."));
+   }
+
    status.textContent=r.message||"Search complete.";
    if(!r.target&&!r.bsa_matches?.length&&!r.licensee_matches?.length)status.textContent=r.message||"No boxer record found.";
   }catch(e){status.textContent=e.message;}
