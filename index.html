@@ -1573,7 +1573,7 @@ function renderApprovedManagerDesk(root){
  function showPublicReferences(query=""){
   const q=query.trim().toLowerCase();
   if(q.length<2)return 0;
-  const list=ZERO43_BOXREC_REFERENCE_RECORDS.filter(b=>b.name.toLowerCase().includes(q));
+  const terms=q.split(/\\s+/).filter(Boolean);\n  const list=ZERO43_BOXREC_REFERENCE_RECORDS.filter(b=>{const name=b.name.toLowerCase();return name.includes(q)||terms.every(term=>name.includes(term));});
   if(!list.length)return 0;
   results.appendChild(matchmakerEl("h3","","PUBLIC BOXING RECORD REFERENCES ("+list.length+")"));
   list.forEach(b=>results.appendChild(renderBoxRecReferenceCard(b)));
