@@ -4,7 +4,7 @@
   "description": "ZERO43 Boxing Network",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "browser",
   "orientation": "any",
   "background_color": "#080808",
   "theme_color": "#080808",
