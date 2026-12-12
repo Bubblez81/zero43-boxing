@@ -631,8 +631,7 @@ async function initializeNetworkTables() {
         source_url='https://boxrec.com/en/box-pro/1005709', source_name='BoxRec',
         source_checked_at=NOW(), profile_url='https://boxrec.com/en/box-pro/1005709',
         private_notes='BoxRec profile ID 1005709. Captured record: 11 wins, 2 losses, 0 draws, 8 KO wins, 13 total bouts. Career shown: 2021-2026.'
-    WHERE normalized_name='lindelani sibisi'
-      AND LOWER(COALESCE(weight_division,''))='featherweight';
+    WHERE normalized_name='lindelani sibisi';
   `);
   await pool.query(`
     INSERT INTO zero43_national_fighters
@@ -647,7 +646,6 @@ async function initializeNetworkTables() {
     WHERE NOT EXISTS (
       SELECT 1 FROM zero43_national_fighters
       WHERE normalized_name='lindelani sibisi'
-        AND LOWER(COALESCE(weight_division,''))='featherweight'
     );
   `);
 }
@@ -1991,7 +1989,7 @@ app.get("/api/network/fighters", async (req, res) => {
       "EXISTS(SELECT 1 FROM zero43_bsa_rankings b WHERE LOWER(TRIM(b.full_name))=LOWER(TRIM(n.full_name)) AND b.designation='champion') OR EXISTS(SELECT 1 FROM zero43_rankings r WHERE r.fighter_id=n.linked_public_fighter_id AND r.status='published' AND r.designation='champion') AS is_champion,"+
       "EXISTS(SELECT 1 FROM zero43_bsa_rankings b WHERE LOWER(TRIM(b.full_name))=LOWER(TRIM(n.full_name)) AND b.rank_position=1) OR EXISTS(SELECT 1 FROM zero43_rankings r WHERE r.fighter_id=n.linked_public_fighter_id AND r.status='published' AND r.rank_position=1) AS is_number_one "+
       "FROM zero43_national_fighters n LEFT JOIN LATERAL (SELECT COUNT(*)::int AS total_fights,COUNT(*) FILTER(WHERE result='win' AND (method ILIKE '%KO%' OR method ILIKE '%TKO%' OR method ILIKE '%knockout%'))::int AS ko_wins,COUNT(*) FILTER(WHERE result='win')::int AS history_wins,COUNT(*) FILTER(WHERE result='loss')::int AS history_losses,COUNT(*) FILTER(WHERE result='draw')::int AS history_draws FROM zero43_national_fight_history fh WHERE fh.national_fighter_id=n.id) h ON TRUE "+
-      "WHERE n.verification_status<>'rejected' AND (n.full_name ILIKE $1 OR n.ring_name ILIKE $1) ORDER BY CASE WHEN LOWER(n.full_name)=LOWER($2) THEN 0 ELSE 1 END,LOWER(n.full_name) LIMIT 20",
+      "WHERE n.verification_status<>'rejected' AND (n.full_name ILIKE $1 OR n.ring_name ILIKE $1) ORDER BY CASE WHEN LOWER(n.full_name)=LOWER($2) THEN 0 ELSE 1 END,CASE WHEN (n.wins+n.losses+n.draws+n.no_contests)>0 THEN 0 ELSE 1 END,LOWER(n.full_name) LIMIT 20",
       ["%"+query+"%",query]
     );
     res.json({success:true,data:result.rows});
