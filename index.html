@@ -834,7 +834,7 @@ footer{
 
 <header>
   <div class="brand">
-    <img id="headerLogo" style="display:none" alt="ZERO43 Logo">
+    <img id="headerLogo" src="./zero43-icon-192.png" alt="ZERO43 Logo">
     <div>
       <span id="brandName">ZERO43</span>
       <small>BOXING NETWORK</small>
@@ -1275,7 +1275,7 @@ footer{
   <p style="margin-top:8px;font-size:11px">THE HOME OF BOXING</p>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2';"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js';"></script>
 <script>let editingNetworkSponsorId=null;
 let editingNetworkRankingId=null;
 
@@ -2367,7 +2367,7 @@ function applyLogo() {
     return;
   }
   if(headerLogo) {
-    headerLogo.onerror = function(){this.style.display="none";};
+    headerLogo.onerror = function(){this.onerror=null;this.src="./zero43-icon-192.png";this.style.display="block";};
     headerLogo.src = logo;
     headerLogo.style.display = "block";
   }
