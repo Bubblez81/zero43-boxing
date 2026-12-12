@@ -1953,8 +1953,8 @@ app.get("/api/network/fighters", async (req, res) => {
     if(query.length<2) return res.json({success:true,data:[]});
     const result=await pool.query(
       "SELECT n.id,n.full_name,n.ring_name,n.location,'South African' AS nationality,n.weight_division,n.stance,n.career_type,n.wins,n.losses,n.draws,n.no_contests,n.photo_url,"+
-      "COALESCE(h.total_fights,0)::int AS documented_fights,COALESCE(h.ko_wins,0)::int AS knockouts,"+
-      "COALESCE(h.history_wins,n.wins)::int AS record_wins,COALESCE(h.history_losses,n.losses)::int AS record_losses,COALESCE(h.history_draws,n.draws)::int AS record_draws,"+
+      "COALESCE(NULLIF(h.total_fights,0),n.wins+n.losses+n.draws+n.no_contests)::int AS total_fights,COALESCE(h.total_fights,0)::int AS documented_fights,COALESCE(h.ko_wins,0)::int AS knockouts,"+
+      "CASE WHEN h.total_fights>0 THEN h.history_wins ELSE n.wins END::int AS record_wins,CASE WHEN h.total_fights>0 THEN h.history_losses ELSE n.losses END::int AS record_losses,CASE WHEN h.total_fights>0 THEN h.history_draws ELSE n.draws END::int AS record_draws,"+
       "COALESCE(n.linked_public_fighter_id::text,'') AS linked_public_fighter_id,"+
       "EXISTS(SELECT 1 FROM zero43_bsa_rankings b WHERE LOWER(TRIM(b.full_name))=LOWER(TRIM(n.full_name)) AND b.designation='champion') OR EXISTS(SELECT 1 FROM zero43_rankings r WHERE r.fighter_id=n.linked_public_fighter_id AND r.status='published' AND r.designation='champion') AS is_champion,"+
       "EXISTS(SELECT 1 FROM zero43_bsa_rankings b WHERE LOWER(TRIM(b.full_name))=LOWER(TRIM(n.full_name)) AND b.rank_position=1) OR EXISTS(SELECT 1 FROM zero43_rankings r WHERE r.fighter_id=n.linked_public_fighter_id AND r.status='published' AND r.rank_position=1) AS is_number_one "+
