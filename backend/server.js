@@ -205,6 +205,49 @@ async function initializeNetworkTables() {
       ON zero43_bsa_licensees(normalized_name);
     CREATE INDEX IF NOT EXISTS zero43_bsa_licensees_type_province_idx
       ON zero43_bsa_licensees(licence_type,province,verification_status);
+
+    /* Seed verified names transcribed from the public BSA 2026/2027 register.
+       These are listed records, not licence-number verification. */
+    INSERT INTO zero43_bsa_licensees
+      (id,full_name,normalized_name,licence_type,gender,province,register_row_number,register_year,verification_status,source_url)
+    VALUES
+      (gen_random_uuid(),'Sivenathi Adonis','sivenathi adonis','Boxer','Male','EASTERN CAPE',3,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Iviwe April','iviwe april','Boxer','Female','EASTERN CAPE',8,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Malibongwe Balakisi','malibongwe balakisi','Boxer','Male','EASTERN CAPE',11,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Monde Banjwa','monde banjwa','Manager','Male','EASTERN CAPE',14,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Siphiwe Emihle Base','sip h iwe emihle base','Boxer','Male','EASTERN CAPE',17,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Vuyokazi Bashe','vuyokazi bashe','Ring Official','Female','EASTERN CAPE',18,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Achumile Bashe','achumile bashe','Ring Official','Female','EASTERN CAPE',19,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Zolisa Batyi','zolisa batyi','Boxer','Male','EASTERN CAPE',21,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Asemahle Bayeni','asema hle bayeni','Boxer','Female','EASTERN CAPE',23,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Ncedo Cecane','ncedo cecane','Trainer','Male','EASTERN CAPE',75,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Kholisile Cengani','kholisile cengani','Manager','Male','EASTERN CAPE',78,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Sandiso Centani','sandiso centani','Boxer','Male','EASTERN CAPE',79,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Bamanye Maqhawesiwe Damoyi','bamanye maqhawesiwe damoyi','Boxer','Male','EASTERN CAPE',98,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Velile Damoyi','velile damoyi','Trainer','Male','EASTERN CAPE',99,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Yongama Damoyi','yongama damoyi','Boxer','Male','EASTERN CAPE',100,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Mzuvukile Daniels','mzuvukile daniels','Second','Male','EASTERN CAPE',101,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Dumisa Danisa Danisa','dumisa danisa danisa','Trainer','Male','EASTERN CAPE',102,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Makaroo Daweti','makaroo daweti','Trainer','Male','EASTERN CAPE',105,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Nkosinathi Dipa','nkosinathi dipa','Promoter','Male','EASTERN CAPE',116,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Sifisokuhle Dlamini','sifisokuhle dlamini','Matchmaker','Male','KWAZULU/NATAL',130,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Amzolele Dyeyi','amzolele dyeyi','Boxer','Male','EASTERN CAPE',153,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Madoda Dyonase','madoda dyonase','Manager','Male','EASTERN CAPE',154,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'David Faas','david faas','Promoter','Male','EASTERN CAPE',156,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Bongani Fule','bongani fule','Boxer','Male','EASTERN CAPE',173,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Azinga Fuzile Fuzile','azinga fuzile fuzile','Boxer','Male','EASTERN CAPE',174,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Lethu Gafina','lethu gafina','Boxer','Male','EASTERN CAPE',177,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Ayanda Gangqa','ayanda gangqa','Boxer','Male','EASTERN CAPE',178,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Dumisani Ganyaza','dumisani ganyaza','Manager','Male','EASTERN CAPE',179,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Simphiwe Gceba','simphiwe gceba','Ring Official','Male','EASTERN CAPE',183,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Sibabale Gcwabe Gcwabe','sibabale gcwabe gcwabe','Boxer','Male','EASTERN CAPE',184,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Milani George George','milani george george','Boxer','Male','EASTERN CAPE',186,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Oyisa Gingxana','oyisa gingxana','Boxer','Male','EASTERN CAPE',189,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Hlumelo Gingxana','hlumelo gingxana','Boxer','Male','EASTERN CAPE',190,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Monica Goci','monica goci','Promoter','Female','EASTERN CAPE',192,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Thinumzi Gqola','thinumzi gqola','Boxer','Male','EASTERN CAPE',199,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Siyamkela Gqubule','siyamkela gqubule','Boxer','Male','EASTERN CAPE',200,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/')
+    ON CONFLICT (normalized_name,licence_type,province,register_year) DO NOTHING;
     CREATE TABLE IF NOT EXISTS zero43_matchmaker_shortlist (
       id UUID PRIMARY KEY,
       candidate_name VARCHAR(160) NOT NULL,
