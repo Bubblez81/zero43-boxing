@@ -764,9 +764,9 @@ async function initializeNetworkTables() {
         (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
          wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,
          verification_status,source_name,source_checked_at,private_notes)
-      SELECT gen_random_uuid(),$2,$1,$3,'professional','Male',$4,$5,$6,$7,$8,0,NULL,
+      SELECT gen_random_uuid(),$2,$1::varchar(200),$3,'professional','Male',$4,$5,$6,$7,$8,0,NULL,
              $9,$10,'in_review','User-supplied details; verification pending',NOW(),$11
-      WHERE NOT EXISTS (SELECT 1 FROM zero43_national_fighters WHERE normalized_name=$1)
+      WHERE NOT EXISTS (SELECT 1 FROM zero43_national_fighters WHERE normalized_name=$1::varchar(200))
     `, [boxer.normalized,boxer.name,boxer.ring,boxer.division,boxer.location,
          boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
   }
