@@ -6,6 +6,8 @@ const helmet = require("helmet");
 const BSA_NOVEMBER_2026_RANKINGS = require("./data/bsa-rankings-2026-11");
 const {
   randomUUID,
+  randomBytes,
+  createHash,
   createHmac,
   timingSafeEqual
 } = require("crypto");
@@ -70,9 +72,11 @@ async function initializeNetworkTables() {
       photo_url TEXT DEFAULT '',
       social_url TEXT DEFAULT '',
       status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+      edit_token_hash TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE zero43_events ADD COLUMN IF NOT EXISTS edit_token_hash TEXT;
     CREATE INDEX IF NOT EXISTS zero43_fighters_status_name_idx
       ON zero43_fighters(status, full_name);
 
@@ -1988,18 +1992,36 @@ app.post("/api/network/events", async (req,res) => {
     const today=await pool.query("SELECT (NOW() AT TIME ZONE 'Africa/Johannesburg')::date::text AS today");
     if(eventDate<today.rows[0].today) return sendError(res,400,"Only upcoming events can be submitted.");
     for(const field of ["poster_url","ticket_url"]) if(d[field]&&!/^https:\/\//i.test(String(d[field]))) return sendError(res,400,"Poster and ticket links must begin with https://.");
-    const result=await pool.query(
-      `INSERT INTO zero43_events(id,title,promoter,venue,city,event_date,description,poster_url,ticket_url,status)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft') RETURNING id`,
-      [randomUUID(),title,String(d.promoter||"").trim().slice(0,160),String(d.venue||"").trim().slice(0,180),
-       String(d.city||"").trim().slice(0,120),eventDate,String(d.description||"").trim().slice(0,5000),
-       String(d.poster_url||"").trim().slice(0,2000),String(d.ticket_url||"").trim().slice(0,2000)]
-    );
-    res.status(201).json({success:true,message:"Event submitted for ZERO43 review.",data:{id:result.rows[0].id}});
+    const editCode=randomBytes(24).toString("base64url");
+    const editHash=createHash("sha256").update(editCode).digest("hex");
+    const result=await pool.query("INSERT INTO zero43_events(id,title,promoter,venue,city,event_date,description,poster_url,ticket_url,status,edit_token_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft',$10) RETURNING id",
+      [randomUUID(),title,String(d.promoter||"").trim().slice(0,160),String(d.venue||"").trim().slice(0,180),String(d.city||"").trim().slice(0,120),eventDate,String(d.description||"").trim().slice(0,5000),String(d.poster_url||"").trim().slice(0,2000),String(d.ticket_url||"").trim().slice(0,2000),editHash]);
+    res.status(201).json({success:true,message:"Event submitted for ZERO43 review.",data:{id:result.rows[0].id,edit_code:editCode}});
   } catch(error) {
     console.error("Public event submission failed:",error.message);
     return sendError(res,500,"Unable to submit this event. Please try again.");
   }
+});
+
+app.put("/api/network/events/:id",async(req,res)=>{
+  try{
+    const d=req.body||{},code=String(d.edit_code||"").trim();
+    if(code.length<20)return sendError(res,403,"Enter the private edit code provided when this event was submitted.");
+    const supplied=createHash("sha256").update(code).digest();
+    const found=await pool.query("SELECT id,edit_token_hash FROM zero43_events WHERE id=$1",[req.params.id]);
+    if(!found.rows.length||!found.rows[0].edit_token_hash)return sendError(res,404,"Event not found or no longer editable.");
+    const stored=Buffer.from(found.rows[0].edit_token_hash,"hex");
+    if(stored.length!==supplied.length||!timingSafeEqual(stored,supplied))return sendError(res,403,"The event ID and private edit code do not match.");
+    const title=String(d.title||"").trim().slice(0,180),eventDate=String(d.event_date||"").trim();
+    if(title.length<3)return sendError(res,400,"Please provide an event or tournament name.");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(eventDate))return sendError(res,400,"Please provide a valid event date.");
+    const today=await pool.query("SELECT (NOW() AT TIME ZONE 'Africa/Johannesburg')::date::text AS today");
+    if(eventDate<today.rows[0].today)return sendError(res,400,"The event date must be today or a future date.");
+    for(const field of ["poster_url","ticket_url"])if(d[field]&&!/^https:\/\//i.test(String(d[field])))return sendError(res,400,"Poster and ticket links must begin with https://.");
+    const updated=await pool.query("UPDATE zero43_events SET title=$2,promoter=$3,venue=$4,city=$5,event_date=$6,description=$7,poster_url=$8,ticket_url=$9,status='draft',updated_at=NOW() WHERE id=$1 RETURNING id",
+      [req.params.id,title,String(d.promoter||"").trim().slice(0,160),String(d.venue||"").trim().slice(0,180),String(d.city||"").trim().slice(0,120),eventDate,String(d.description||"").trim().slice(0,5000),String(d.poster_url||"").trim().slice(0,2000),String(d.ticket_url||"").trim().slice(0,2000)]);
+    res.json({success:true,message:"Your changes have been sent to ZERO43 for review. The event will be checked again before publication.",data:{id:updated.rows[0].id}});
+  }catch(error){console.error("Public event edit failed:",error.message);return sendError(res,500,"Unable to update this event. Please try again.");}
 });
 
 app.post("/api/network/enquiries", async (req, res) => {
