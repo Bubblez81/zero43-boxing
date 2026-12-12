@@ -868,7 +868,7 @@ footer{
     </button>
     <button onclick="showNetworkPage('FIGHTERS',this)"><span class="nav-label">FIGHTERS</span></button>
     <button onclick="showNetworkPage('STATS',this)"><span class="nav-label">STATS</span></button>
-    <button onclick="showNetworkPage('EVENTS',this)"><span class="nav-label">EVENTS</span></button>
+    <button onclick="showNetworkPage('EVENTS',this)"><span class="nav-label">PROMOTER DESK</span></button>
     <button onclick="showNetworkPage('INDUSTRY',this)"><span class="nav-label">INDUSTRY</span></button>
     <button onclick="showNetworkPage('PARTNERS',this)"><span class="nav-label">PARTNERS</span></button>
   </nav>
@@ -930,7 +930,7 @@ footer{
       </section>
       <section class="network-grid" aria-label="ZERO43 boxing network">
         <article class="network-card"><div class="card-number">01 / FIGHTERS</div><h3>Fighter Stories</h3><p>Discover boxing talent, follow their journeys and watch the moments that define their careers.</p><a href="mailto:zero43media01@gmail.com?subject=ZERO43%20Fighter%20Feature">SUBMIT A FIGHTER STORY ↗</a></article>
-        <article class="network-card"><div class="card-number">02 / EVENTS</div><h3>Events & Fight Nights</h3><p>Stay close to fight announcements, event coverage, results and the action inside the ring.</p><a href="mailto:zero43media01@gmail.com?subject=ZERO43%20Event%20Coverage">FEATURE AN EVENT ↗</a></article>
+        <article class="network-card"><div class="card-number">02 / PROMOTER INTELLIGENCE</div><h3>Promoter Intelligence Desk</h3><p>Find suitable boxers, analyse potential matchups and turn searches into real fight opportunities.</p><a href="#" onclick="showNetworkPage('EVENTS');return false">OPEN PROMOTER DESK ↗</a></article>
         <article class="network-card"><div class="card-number">03 / INDUSTRY</div><h3>Promoters & Matchmakers</h3><p>Build visibility for your events and connect with a media platform focused on boxing.</p><a href="mailto:zero43media01@gmail.com?subject=ZERO43%20Industry%20Enquiry">CONNECT WITH ZERO43 ↗</a></article>
         <article class="network-card"><div class="card-number">04 / PARTNERS</div><h3>Sponsors & Brands</h3><p>Explore opportunities to support fighters, boxing events and stories through meaningful partnerships.</p><a href="mailto:zero43media01@gmail.com?subject=ZERO43%20Sponsorship%20Enquiry">EXPLORE PARTNERSHIPS ↗</a></article>
       </section>
@@ -952,36 +952,6 @@ footer{
         <button type="button" onclick="showNetworkPage('MANAGER',this)">MANAGER DESK</button>
         <button type="button" onclick="showNetworkPage('HIGHLIGHTS',this)">HIGHLIGHTS</button>
       </div>
-      <section id="publicEventSubmit" class="network-enquiry" style="display:none;margin:18px 0">
-        <div><div class="eyebrow">SHARE WITH THE BOXING COMMUNITY</div><h3>Share an Upcoming Boxing Event</h3><p>Promoters, gyms, boxers and fans can submit upcoming events and tournaments. ZERO43 will review the details before they appear publicly.</p></div>
-        <form id="publicEventForm" onsubmit="submitPublicBoxingEvent(event)">
-          <div class="field"><label for="peTitle">EVENT / TOURNAMENT NAME *</label><input id="peTitle" maxlength="180" required placeholder="Name of the event"></div>
-          <div class="field"><label for="pePromoter">PROMOTER / ORGANISER</label><input id="pePromoter" maxlength="160" placeholder="Promoter or organisation"></div>
-          <div class="field"><label for="peVenue">VENUE</label><input id="peVenue" maxlength="180" placeholder="Venue name"></div>
-          <div class="field"><label for="peCity">CITY / LOCATION</label><input id="peCity" maxlength="120" placeholder="Town, province, country"></div>
-          <div class="field"><label for="peDate">EVENT DATE *</label><input id="peDate" type="date" required></div>
-          <div class="field"><label for="peDescription">EVENT DETAILS</label><textarea id="peDescription" maxlength="5000" rows="4" placeholder="Tell the community about the tournament, fight card or event"></textarea></div>
-          <div class="field">
-            <label for="pePosterFile">UPLOAD EVENT POSTER (OPTIONAL)</label>
-            <input id="pePosterFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="width:100%;background:#080808;color:white;border:1px solid #444;padding:12px;border-radius:4px">
-            <p class="admin-note">Choose a poster image from your phone or computer. JPG, PNG, WEBP or GIF · maximum 5 MB.</p>
-            <img id="pePosterPreview" alt="Event poster preview" style="display:none;max-width:220px;max-height:280px;object-fit:contain;margin:10px 0;border:1px solid #806331;border-radius:4px">
-            <label for="pePoster" style="margin-top:10px">OR PASTE A POSTER IMAGE LINK</label>
-            <input id="pePoster" type="url" placeholder="https://...">
-          </div>
-          <div class="field"><label for="peTicket">TICKET / INFORMATION LINK (OPTIONAL)</label><input id="peTicket" type="url" placeholder="https://..."></div>
-          <button class="admin-btn" id="peSubmit" type="submit">SUBMIT EVENT FOR REVIEW</button><p id="peStatus" class="admin-note" role="status"></p>
-        </form>
-        <div class="network-enquiry" style="grid-column:1/-1;margin:8px 0 0;padding:20px">
-          <div><div class="eyebrow">ALREADY SHARED AN EVENT?</div><h3>Edit Your Event Submission</h3><p>Enter the event ID and private edit code you received when you submitted the event. Your changes will be sent to ZERO43 for review again.</p></div>
-          <form id="publicEventEditLookup" onsubmit="loadMyPublicBoxingEvent(event)">
-            <div class="field"><label for="peEditId">EVENT ID</label><input id="peEditId" required placeholder="Paste your event ID"></div>
-            <div class="field"><label for="peEditCode">PRIVATE EDIT CODE</label><input id="peEditCode" required autocomplete="off" placeholder="Paste your private edit code"></div>
-            <button class="admin-btn" type="submit" id="peEditLoad">LOAD MY EVENT</button><p id="peEditStatus" class="admin-note" role="status"></p>
-          </form>
-        </div>
-        <p id="peCredentials" class="admin-note" style="grid-column:1/-1;display:none;padding:14px;background:#17130c;border:1px solid #806331;overflow-wrap:anywhere" role="status"></p>
-      </section>
       <div id="networkNotice" class="network-notice" role="status"></div>
       <div id="networkResults" class="network-results"></div>
       <section id="networkEnquiry" class="network-enquiry">
@@ -2205,109 +2175,62 @@ function makeFighterPhotoPlaceholder(){const el=document.createElement('div');el
 function closeFighterProfile(){const overlay=document.getElementById('fighterProfileOverlay');if(overlay)overlay.classList.remove('open');document.body.style.overflow='';}
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeFighterProfile();});
 let activePublicEventEditCode="";
-async function uploadPublicEventPoster(file){
-  if(!file)return "";
-  const allowed=["image/jpeg","image/png","image/webp","image/gif"];
-  if(!allowed.includes(file.type))throw new Error("Choose a JPG, PNG, WEBP or GIF poster image.");
-  if(file.size>5*1024*1024)throw new Error("The event poster must be 5 MB or smaller.");
-  const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"jpg";
-  const path="event-posters/"+Date.now()+"-"+Math.random().toString(36).slice(2,9)+"."+ext;
-  const {error}=await supabaseClient.storage.from(STORAGE_BUCKET).upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});
-  if(error)throw new Error("Poster upload failed: "+error.message+". Please try a smaller image or paste a public poster link.");
-  return supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+
+/* ZERO43 PROMOTER INTELLIGENCE DESK — replacement for Events */
+function loadPromoterDesk(){
+ const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");root.innerHTML="";notice.textContent="Checking promoter access...";
+ try{
+  const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
+  if(!data.session){renderPromoterSignIn(root,notice);return;}
+  const access=await matchmakerApi("/api/matchmaker/access");
+  if(!access.application){renderPromoterApplication(root,notice);return;}
+  if(access.application.status!=="approved"){
+   const p=matchmakerGate(root,notice,"PROMOTER ACCESS "+access.application.status.toUpperCase(),"Your promoter application is "+access.application.status+". ZERO43 Admin must approve your account before boxer searching is enabled.");
+   p.appendChild(matchmakerEl("p","matchmaker-help","Account: "+access.application.email));
+   const refresh=matchmakerEl("button","gold-btn","CHECK APPROVAL STATUS");refresh.type="button";refresh.onclick=loadPromoterDesk;p.appendChild(refresh);
+   const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();loadPromoterDesk();};p.appendChild(out);return;
+  }
+  renderApprovedPromoterDesk(root,notice);
+ }catch(e){notice.textContent=e.message;matchmakerGate(root,notice,"PROMOTER SIGN-IN REQUIRED","Sign in with your registered promoter account. ZERO43 Admin approval is required.");}
 }
-document.getElementById("pePosterFile")?.addEventListener("change",function(){
-  const file=this.files&&this.files[0],preview=document.getElementById("pePosterPreview");
-  if(!file){preview.style.display="none";preview.removeAttribute("src");return;}
-  if(!file.type.startsWith("image/")||file.size>5*1024*1024){preview.style.display="none";document.getElementById("peStatus").textContent="Choose an image no larger than 5 MB.";this.value="";return;}
-  preview.src=URL.createObjectURL(file);preview.style.display="block";
-  document.getElementById("peStatus").textContent="Poster selected. It will upload when you submit the event.";
-});
-async function submitPublicBoxingEvent(event) {
-  event.preventDefault();
-  const status=document.getElementById("peStatus"),button=document.getElementById("peSubmit");
-  const value=id=>document.getElementById(id).value.trim();
-  const posterFile=document.getElementById("pePosterFile").files[0];
-  const payload={title:value("peTitle"),promoter:value("pePromoter"),venue:value("peVenue"),city:value("peCity"),event_date:value("peDate"),description:value("peDescription"),poster_url:value("pePoster"),ticket_url:value("peTicket")};
-  if(!payload.title||!payload.event_date){status.textContent="Please enter the event name and date.";return;}
-  button.disabled=true;button.textContent=activePublicEventEditCode?"SAVING CHANGES...":"SUBMITTING...";
-  try {
-    if(posterFile){status.textContent="Uploading your event poster...";payload.poster_url=await uploadPublicEventPoster(posterFile);}
-    const editing=Boolean(activePublicEventEditCode),url=editing?API_BASE_URL+"/api/network/events/"+encodeURIComponent(document.getElementById("peEditId").value.trim()):API_BASE_URL+"/api/network/events";
-    if(editing)payload.edit_code=activePublicEventEditCode;
-    const response=await fetch(url,{method:editing?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-    const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Could not save this event.");
-    if(editing){
-      status.textContent="Your changes have been sent to ZERO43 for review. The event will be checked again before publication.";
-      document.getElementById("peCredentials").style.display="none";
-      activePublicEventEditCode="";
-      document.getElementById("peEditCode").value="";
-      document.getElementById("pePosterFile").value="";
-      button.textContent="SUBMIT EVENT FOR REVIEW";
-    }else{
-      const id=result.data.id,code=result.data.edit_code;
-      document.getElementById("peCredentials").style.display="block";
-      document.getElementById("peCredentials").textContent="SAVE THESE DETAILS — THEY WILL NOT BE SHOWN AGAIN. Event ID: "+id+" | Private edit code: "+code+". Keep both safe. You need them to edit your event later.";
-      status.textContent="Thank you. Your event and poster have been sent to ZERO43 for review. It will appear in the Events section after approval.";
-      document.getElementById("publicEventForm").reset();
-      document.getElementById("pePosterPreview").style.display="none";
-    }
-  } catch(error){status.textContent=error.message;}
-  finally{button.disabled=false;button.textContent=activePublicEventEditCode?"SAVE CHANGES FOR REVIEW":"SUBMIT EVENT FOR REVIEW";}
+function renderPromoterSignIn(root,notice){
+ const p=matchmakerGate(root,notice,"REGISTERED PROMOTERS ONLY","Sign in or create an account and apply for ZERO43 promoter approval. Boxer search remains locked until approval.");
+ const email=matchmakerEl("input"),password=matchmakerEl("input"),status=matchmakerEl("p","matchmaker-help","");
+ email.type="email";email.placeholder="Email address";password.type="password";password.placeholder="Password (minimum 8 characters)";
+ const signin=matchmakerEl("button","gold-btn","SIGN IN");signin.type="button";signin.onclick=async()=>{status.textContent="Signing in...";try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await loadPromoterDesk();}catch(e){status.textContent=e.message;}};
+ const signup=matchmakerEl("button","admin-btn","CREATE PROMOTER ACCOUNT");signup.type="button";signup.onclick=async()=>{if(!email.value.trim()||password.value.length<8){status.textContent="Enter an email and a password of at least 8 characters.";return;}status.textContent="Creating account...";try{const {data,error}=await supabaseClient.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(!data.session)status.textContent="Account created. Confirm your email, then return here to sign in and apply.";else await loadPromoterDesk();}catch(e){status.textContent=e.message;}};
+ p.append(matchmakerEl("label","","EMAIL ADDRESS"),email,matchmakerEl("label","","PASSWORD"),password,signin,signup,status);
 }
-async function loadMyPublicBoxingEvent(event){
-  event.preventDefault();
-  const status=document.getElementById("peEditStatus"),button=document.getElementById("peEditLoad"),id=document.getElementById("peEditId").value.trim(),code=document.getElementById("peEditCode").value.trim();
-  if(!id||!code){status.textContent="Enter both the event ID and private edit code.";return;}
-  button.disabled=true;button.textContent="LOADING...";
+function renderPromoterApplication(root,notice){
+ const p=matchmakerGate(root,notice,"APPLY FOR PROMOTER ACCESS","Tell ZERO43 about your promotion or boxing organisation. An administrator reviews applications before boxer search is enabled.");
+ const fields=[["full_name","Full name","text"],["organisation","Promotion / organisation","text"],["contact_number","Contact number","tel"],["reason","Tell us about your boxing promotion and experience","textarea"]],inputs={};
+ fields.forEach(([key,label,type])=>{p.appendChild(matchmakerEl("label","",label));const el=matchmakerEl(type==="textarea"?"textarea":"input");if(type!=="textarea")el.type=type;el.placeholder=label;inputs[key]=el;p.appendChild(el);});
+ const status=matchmakerEl("p","matchmaker-help",""),submit=matchmakerEl("button","gold-btn","SUBMIT PROMOTER APPLICATION");submit.type="button";
+ submit.onclick=async()=>{if(inputs.full_name.value.trim().length<2){status.textContent="Enter your full name.";return;}submit.disabled=true;status.textContent="Submitting...";try{const body={};Object.keys(inputs).forEach(k=>body[k]=inputs[k].value.trim());body.role_title="Promoter";await matchmakerApi("/api/matchmaker/apply",{method:"POST",body:JSON.stringify(body)});await loadPromoterDesk();}catch(e){status.textContent=e.message;}finally{submit.disabled=false;}};
+ p.append(submit,status);
+}
+function renderApprovedPromoterDesk(root,notice){
+ const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
+ p.append(matchmakerEl("h3","","PROMOTER INTELLIGENCE — FIND BOXERS & BUILD FIGHTS"),matchmakerEl("p","matchmaker-help","Search a boxer by name. ZERO43 Intelligence checks available Boxer Vault profiles, BSA rankings and sourced international profiles. It identifies relevant same-gender, same-division opponents. Suggestions are research leads, not confirmed fight agreements."));
+ const search=matchmakerEl("input");search.type="search";search.placeholder="Enter a boxer's full name or ring name";
+ const button=matchmakerEl("button","gold-btn","SEARCH BOXER & BUILD MATCHUP OPTIONS");button.type="button";
+ const status=matchmakerEl("p","matchmaker-help",""),results=matchmakerEl("div","matchmaker-candidates");
+ async function run(){
+  const q=search.value.trim();if(q.length<2){status.textContent="Type at least two letters of the boxer's name.";return;}
+  button.disabled=true;status.textContent="ZERO43 Intelligence is checking boxer records, division and opponent options...";results.innerHTML="";
   try{
-    const response=await fetch(API_BASE_URL+"/api/network/events/"+encodeURIComponent(id)+"/edit-preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({edit_code:code})});
-    const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Unable to load this event.");
-    const e=result.data;
-    const values={peTitle:e.title,pePromoter:e.promoter,peVenue:e.venue,peCity:e.city,peDate:String(e.event_date||"").slice(0,10),peDescription:e.description,pePoster:e.poster_url,peTicket:e.ticket_url};
-    document.getElementById("pePosterFile").value="";const posterPreview=document.getElementById("pePosterPreview");if(e.poster_url){posterPreview.src=e.poster_url;posterPreview.style.display="block";}else{posterPreview.style.display="none";posterPreview.removeAttribute("src");}
-    Object.entries(values).forEach(([field,value])=>{document.getElementById(field).value=value||"";});
-    activePublicEventEditCode=code;
-    document.getElementById("peSubmit").textContent="SAVE CHANGES FOR REVIEW";
-    status.textContent="Your event has been loaded into the form above. Make your corrections and choose SAVE CHANGES FOR REVIEW.";
-    document.getElementById("peStatus").textContent="You are editing event "+id+".";
-    document.getElementById("peTitle").scrollIntoView({behavior:"smooth",block:"center"});
-  }catch(error){status.textContent=error.message;}
-  finally{button.disabled=false;button.textContent="LOAD MY EVENT";}
-}
-
-let eventExpiryRefreshTimer=null;
-function scheduleEventExpiryRefresh(){
-  if(eventExpiryRefreshTimer)clearTimeout(eventExpiryRefreshTimer);
-  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Johannesburg",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
-  const part=name=>Number(parts.find(x=>x.type===name).value);
-  const nextMidnightUtc=Date.UTC(part("year"),part("month")-1,part("day")+1)-2*60*60*1000;
-  const delay=Math.max(1000,nextMidnightUtc-Date.now()+250);
-  eventExpiryRefreshTimer=setTimeout(()=>{
-    if(activeNetworkPage==="EVENTS")loadNetworkEvents();
-    else scheduleEventExpiryRefresh();
-  },delay);
-}
-
-async function loadNetworkEvents() {
-  const results=document.getElementById("networkResults");
-  results.innerHTML="";
-  document.getElementById("networkNotice").textContent="Loading boxing events...";
-  try {
-    const response=await fetch(`${API_BASE_URL}/api/network/events`);
-    const result=await response.json();
-    if(!response.ok||!result.success) throw new Error(result.error||"Unable to load events.");
-    const events=result.data||[];
-    if(!events.length) { document.getElementById("networkNotice").textContent="No published events yet. Share an upcoming event above and ZERO43 will review it for publication."; return; }
-    document.getElementById("networkNotice").textContent=events.length+" published event"+(events.length===1?"":"s")+".";
-    events.forEach(e=>{
-      const date=e.event_date?new Date(e.event_date).toLocaleDateString("en-ZA",{day:"numeric",month:"long",year:"numeric"}):"Date to be announced";
-      const meta=[date,e.city].filter(Boolean).join(" • ");
-      const desc=[e.promoter?"Promoter: "+e.promoter:"",e.venue?"Venue: "+e.venue:"",e.description||""].filter(Boolean).join(" | ");
-      results.appendChild(makeNetworkRecordCard(e.title,meta,desc,e.poster_url,e.ticket_url,"TICKETS / EVENT DETAILS ↗"));
-    });
-  } catch(error) { document.getElementById("networkNotice").textContent=error.message; }
-  scheduleEventExpiryRefresh();
+   const r=await matchmakerApi("/api/matchmaker/search?q="+encodeURIComponent(q));
+   if(r.target){results.appendChild(matchmakerEl("h3","","SELECTED BOXER"));if(r.target.source_type==="BSA_RANKING"){results.appendChild(renderBsaRankingLead(r.target.bsa_rankings?.[0]||r.target));results.appendChild(matchmakerEl("p","matchmaker-help","BSA ranking found, but a matching verified Vault profile and full record were not found."));}else results.appendChild(renderVaultBoxerCard(r.target,"SELECTED BOXER"));}
+   const higher=(r.bsa_matchmaking_suggestions||[]).filter(x=>x.matchmaking_side==="higher"),lower=(r.bsa_matchmaking_suggestions||[]).filter(x=>x.matchmaking_side==="lower");
+   if(higher.length||lower.length){results.appendChild(matchmakerEl("h3","","SUGGESTED DOMESTIC MATCHUPS"));higher.forEach(x=>{const c=renderBsaRankingLead(x);c.appendChild(matchmakerEl("p","matchmaker-help",x.matchmaking_reason));results.appendChild(c);});lower.forEach(x=>{const c=renderBsaRankingLead(x);c.appendChild(matchmakerEl("p","matchmaker-help",x.matchmaking_reason));results.appendChild(c);});}
+   if(r.target?.gender&&r.target?.weight_division){results.appendChild(matchmakerEl("h3","","INTERNATIONAL OPPONENT OPTIONS"));const overseas=r.international_opponents||[];if(overseas.length)overseas.forEach(x=>results.appendChild(renderVaultBoxerCard(x,x.verification_status==="verified"?"INTERNATIONAL — VERIFIED":"INTERNATIONAL — UNDER REVIEW",r.target.id||"")));else results.appendChild(matchmakerEl("p","matchmaker-help","No international profiles are currently stored for this gender and division. ZERO43 will not invent candidates."));}
+   status.textContent=r.message||"Search complete. Check verification status and sources before proposing a bout.";
+  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
+ }
+ button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});p.append(search,button,status,results);
+ const guidance=matchmakerEl("section","matchmaker-panel");guidance.append(matchmakerEl("h3","","FIGHT OPPORTUNITIES & EVENT PLANNING"),matchmakerEl("p","matchmaker-help","Use the request action on a boxer profile to ask ZERO43 for an introduction. For help building a fight card, filling a division or finding local and international talent, contact ZERO43."));
+ const contact=matchmakerEl("a","gold-btn","CONTACT ZERO43 ABOUT A FIGHT CARD");contact.href="mailto:zero43media01@gmail.com?subject=ZERO43%20Promoter%20Fight%20Card%20Opportunity";contact.style.cssText="display:inline-block;text-decoration:none;margin-top:12px";guidance.appendChild(contact);
+ shell.append(p,guidance);root.appendChild(shell);notice.textContent="Promoter access active. ZERO43 Intelligence searches available Vault profiles and sourced BSA information.";
 }
 
 function showNetworkPage(page,button) {
@@ -2321,7 +2244,7 @@ function showNetworkPage(page,button) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MANAGER:"ZERO43 MANAGER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER DIRECTORY",STATS:"BOXING STATISTICS",EVENTS:"BOXING EVENTS & TOURNAMENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MANAGER:"ZERO43 MANAGER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER DIRECTORY",STATS:"BOXING STATISTICS",EVENTS:"ZERO43 PROMOTER INTELLIGENCE DESK",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
     RECORDS:"Search the public ZERO43 boxer-record reference library by full name, surname or ring name. Available career totals and sourced fight history appear only after you search. Private National Boxer Vault notes remain protected.",
     MATCHMAKER:"A professional workspace for approved matchmakers to search boxer records and review published ratings by organisation and weight division.",
@@ -2329,13 +2252,12 @@ function showNetworkPage(page,button) {
     HIGHLIGHTS:"The home of ZERO43 fight footage, interviews, press conferences, weigh-ins and behind-the-scenes boxing stories. Every video shown here comes from content published by ZERO43.",
     FIGHTERS:"Discover verified fighter profiles. Records and details are displayed only when supplied and approved by ZERO43.",
     STATS:"Explore the ZERO43 network-wide boxing statistics dashboard, including published fighter records and documented knockout results.",
-    EVENTS:"One community space to share upcoming boxing events and tournaments, correct your own submissions, and discover approved events. Past events automatically expire after their event date.",
+    EVENTS:"A professional promoter workspace powered by ZERO43 Intelligence. Search boxer profiles, review domestic and international opponent options, and turn matchup research into fight opportunities.",
     INDUSTRY:"A place for promoters, matchmakers, gyms, coaches and boxing organisations to connect with ZERO43 Media.",
     PARTNERS:"Explore meaningful opportunities to support fighters, events and the growth of boxing."
   };
   document.getElementById("networkPageTitle").textContent=titles[page];
   document.getElementById("networkPageIntro").textContent=intros[page];
-  const eventSubmit=document.getElementById("publicEventSubmit");if(eventSubmit)eventSubmit.style.display=page==="EVENTS"?"grid":"none";
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
@@ -2349,7 +2271,7 @@ function showNetworkPage(page,button) {
   else if(page==="HIGHLIGHTS") loadNetworkHighlights();
   else if(page==="FIGHTERS") loadNetworkFighters();
   else if(page==="STATS") loadNetworkStatistics();
-  else if(page==="EVENTS") loadNetworkEvents();
+  else if(page==="EVENTS") loadPromoterDesk();
   else {
     results.innerHTML="";
     document.getElementById("networkNotice").textContent=page==="PARTNERS"?"ZERO43 welcomes responsible brand partnerships. Enquiries are reviewed by our team.":"Connect with ZERO43 Media about boxing coverage, opportunities and collaboration.";
