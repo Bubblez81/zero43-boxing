@@ -173,6 +173,8 @@ async function initializeNetworkTables() {
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS no_contests INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS source_checked_at TIMESTAMPTZ;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS linked_public_fighter_id UUID REFERENCES zero43_fighters(id) ON DELETE SET NULL;
+    ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS boxrec_current_active BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS boxrec_last_fight_date DATE;
     CREATE INDEX IF NOT EXISTS zero43_national_fighters_name_idx ON zero43_national_fighters(normalized_name);
     CREATE INDEX IF NOT EXISTS zero43_national_fighters_division_idx ON zero43_national_fighters(weight_division,verification_status);
     CREATE TABLE IF NOT EXISTS zero43_national_fight_history (
@@ -1948,6 +1950,67 @@ app.delete("/api/admin/network/national-fighters/:id",verifySupabaseUser,require
 app.post("/api/admin/network/national-fighters/import-preview",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const rows=Array.isArray(req.body?.rows)?req.body.rows:[];if(!rows.length||rows.length>1000)return sendError(res,400,"Provide 1 to 1,000 rows.");const importable=[],duplicates=[],invalid=[],seen=new Set();for(const raw of rows){try{const d=nationalData(raw),key=nationalKey(d.name)+"|"+d.division.toLowerCase();if(seen.has(key)){duplicates.push({full_name:d.name,reason:"Repeated in this CSV."});continue;}seen.add(key);const found=await pool.query("SELECT full_name FROM zero43_national_fighters WHERE normalized_name=$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2) LIMIT 1",[nationalKey(d.name),d.division]);if(found.rows.length){duplicates.push({full_name:d.name,reason:"Already stored: "+found.rows[0].full_name});continue;}importable.push({...d});}catch(e){invalid.push({full_name:String(raw.full_name||""),reason:e.message});}}res.json({success:true,importable,duplicates,invalid});}catch(e){return sendError(res,500,"Unable to preview import.");}});
 app.post("/api/admin/network/national-fighters/import",verifySupabaseUser,requireAdmin,async(req,res)=>{const client=await pool.connect();try{const rows=Array.isArray(req.body?.rows)?req.body.rows:[];if(!rows.length||rows.length>1000){client.release();return sendError(res,400,"Provide 1 to 1,000 rows.");}await client.query("BEGIN");let imported=0,skipped=0;for(const raw of rows){const d=nationalData(raw),key=nationalKey(d.name),dupe=await client.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2) LIMIT 1",[key,d.division]);if(dupe.rows.length){skipped++;continue;}await client.query("INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,verification_status,source_url,source_name,source_checked_at,private_notes,photo_url,promoter,trainer,manager,coach,gym,federation,profile_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW(),$16,$17,$18,$19,$20,$21,$22,$23)",[randomUUID(),d.name,key,d.ring,d.career,d.division,d.location,d.stance,d.wins,d.losses,d.draws,d.nc,d.verify,d.source,d.sourceName,d.notes,d.photo,d.promoter,d.trainer,d.manager,d.coach,d.gym,d.federation,d.profile]);imported++;}await client.query("COMMIT");res.status(201).json({success:true,imported,skipped});}catch(e){await client.query("ROLLBACK");return sendError(res,400,e.message);}finally{client.release();}});
 
+
+/* BOXREC DATA IMPORT — ADMIN ONLY. Imports authorised/verified BoxRec records; never scrapes BoxRec. */
+function boxrecImportData(raw){
+ const fullName=String(raw.full_name||"").trim().slice(0,160);
+ const gender=String(raw.gender||"").trim();
+ const division=String(raw.weight_division||"").trim().slice(0,100);
+ const profile=String(raw.profile_url||"").trim().slice(0,2000);
+ const bouts=Array.isArray(raw.fights)?raw.fights:[];
+ if(fullName.length<2) throw Error("Boxer full name is required.");
+ if(!["Male","Female"].includes(gender)) throw Error("Gender must be Male or Female.");
+ if(!division) throw Error("Weight division is required.");
+ if(!/^https:\/\/(www\.)?boxrec\.com\//i.test(profile)) throw Error("A valid BoxRec profile URL is required.");
+ if(!bouts.length||bouts.length>500) throw Error("Provide 1 to 500 sourced fight records.");
+ const fights=bouts.map((b)=>{
+  const opponent=String(b.opponent_name||"").trim().slice(0,160);
+  const result=String(b.result||"").trim().toLowerCase();
+  const method=String(b.method||"").trim().slice(0,100);
+  const event=String(b.event_name||"").trim().slice(0,180);
+  const date=String(b.fight_date||"").trim();
+  const rounds=String(b.rounds||"").trim().slice(0,40);
+  const source=String(b.source_url||profile).trim().slice(0,2000);
+  if(opponent.length<2) throw Error("Every fight needs an opponent name.");
+  if(!["win","loss","draw","no contest"].includes(result)) throw Error("Fight result must be win, loss, draw or no contest.");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date))) throw Error("Every fight needs a valid YYYY-MM-DD date.");
+  if(!/^https:\/\/(www\.)?boxrec\.com\//i.test(source)) throw Error("Each fight needs a BoxRec source link.");
+  return {opponent,result,method,event,date,rounds,source};
+ });
+ const latest=fights.map(x=>x.date).sort().at(-1);
+ const age=(Date.now()-Date.parse(latest+"T23:59:59Z"))/86400000;
+ if(raw.retired===true||age>365) throw Error("This boxer is not current under the ZERO43 filter (retired or no bout in the last 365 days).");
+ const wins=fights.filter(x=>x.result==="win").length,losses=fights.filter(x=>x.result==="loss").length,draws=fights.filter(x=>x.result==="draw").length,nc=fights.filter(x=>x.result==="no contest").length;
+ return {fullName,gender,division,profile,fights,latest,wins,losses,draws,nc,ring:String(raw.ring_name||"").slice(0,100),location:String(raw.location||"").slice(0,160),stance:String(raw.stance||"").slice(0,30)};
+}
+app.post("/api/admin/network/boxrec/import",verifySupabaseUser,requireAdmin,async(req,res)=>{
+ const client=await pool.connect();
+ try{
+  const rows=Array.isArray(req.body?.boxers)?req.body.boxers:[];
+  if(!rows.length||rows.length>500){client.release();return sendError(res,400,"Provide 1 to 500 current South African professional boxers.");}
+  const prepared=rows.map(boxrecImportData),seen=new Set();
+  for(const x of prepared){const k=nationalKey(x.fullName)+"|"+x.division.toLowerCase();if(seen.has(k))throw new Error("Duplicate boxer in this import: "+x.fullName);seen.add(k);}
+  await client.query("BEGIN");let imported=0,updated=0,totalFights=0;
+  for(const x of prepared){
+   const key=nationalKey(x.fullName);
+   const prior=await client.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2) LIMIT 1",[key,x.division]);
+   let fighterId;
+   if(prior.rows.length){
+    fighterId=prior.rows[0].id;
+    await client.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name=$4,career_type='professional',gender=$5,weight_division=$6,location=$7,stance=$8,wins=$9,losses=$10,draws=$11,no_contests=$12,source_url=$13,source_name='BoxRec',source_checked_at=NOW(),profile_url=$13,boxrec_current_active=TRUE,boxrec_last_fight_date=$14,updated_at=NOW() WHERE id=$1",[fighterId,x.fullName,x.ring,key,x.gender,x.division,x.location,x.stance,x.wins,x.losses,x.draws,x.nc,x.profile,x.latest]);
+    await client.query("DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1 AND source_url LIKE 'https://boxrec.com/%'",[fighterId]);updated++;
+   }else{
+    fighterId=randomUUID();
+    await client.query("INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,stance,wins,losses,draws,no_contests,verification_status,source_url,source_name,source_checked_at,profile_url,boxrec_current_active,boxrec_last_fight_date) VALUES($1,$2,$3,$4,'professional',$5,$6,$7,$8,$9,$10,$11,$12,'in_review',$13,'BoxRec',NOW(),$13,TRUE,$14)",[fighterId,x.fullName,key,x.ring,x.gender,x.division,x.location,x.stance,x.wins,x.losses,x.draws,x.nc,x.profile,x.latest]);imported++;
+   }
+   for(const f of x.fights){
+    await client.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,source_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)",[randomUUID(),fighterId,f.opponent,f.date,f.event,f.result,f.method,f.rounds,f.source]);totalFights++;
+   }
+  }
+  await client.query("COMMIT");
+  res.status(201).json({success:true,imported,updated,total_boxers:prepared.length,total_fights:totalFights,message:"BoxRec-sourced current professional records imported. Records remain marked for ZERO43 review."});
+ }catch(e){await client.query("ROLLBACK");return sendError(res,400,e.message);}finally{client.release();}
+});
 
 /* BSA OFFICIAL LICENSEE REGISTER — ADMIN ONLY */
 function bsaLicenseeData(raw) {
