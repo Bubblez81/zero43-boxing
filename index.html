@@ -1709,66 +1709,55 @@ function loadPublicBoxerRecords(){
  notice.textContent="Public boxer-record search is available to everyone. Private National Boxer Vault information remains restricted.";
 }
 function renderApprovedManagerDesk(root){
- const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
- p.append(matchmakerEl("h3","","FIND OPPONENT — ZERO43 INTELLIGENCE"),matchmakerEl("p","matchmaker-help","Search ZERO43 Intelligence by boxer name or ring name. Review available records, sourced fight history and published BSA ratings to identify a suitable opponent. The private National Boxer Vault remains protected."));
- const boxrecLinks=matchmakerEl("div","matchmaker-candidate");
- boxrecLinks.append(matchmakerEl("strong","","BOXREC — CURRENT PROFESSIONAL BOXERS"),matchmakerEl("p","matchmaker-help","BoxRec defines active boxers as those who fought within the past 365 days and have not announced retirement. Full BoxRec profiles remain the source of truth; ZERO43 displays imported records only when a source has been verified."));
- const boxrecMen=matchmakerEl("a","","OPEN BOXREC MEN'S RATINGS ↗");boxrecMen.href="https://boxrec.com/en/ratings/M/box-pro";boxrecMen.target="_blank";boxrecMen.rel="noopener noreferrer";boxrecMen.style.cssText="color:#d6ad55;margin-right:16px";
- const boxrecWomen=matchmakerEl("a","","OPEN BOXREC WOMEN'S RATINGS ↗");boxrecWomen.href="https://boxrec.com/en/ratings/F/box-pro";boxrecWomen.target="_blank";boxrecWomen.rel="noopener noreferrer";boxrecWomen.style.cssText="color:#d6ad55";
- boxrecLinks.append(boxrecMen,boxrecWomen);
- const search=matchmakerEl("input");search.type="search";search.placeholder="Enter the name or ring name of your boxer";
- const location=matchmakerEl("input");location.placeholder="Optional: filter boxers by city / province";
- const button=matchmakerEl("button","gold-btn","SEARCH BOXER RATINGS");button.type="button";
- const status=matchmakerEl("p","matchmaker-help",""),results=matchmakerEl("div","matchmaker-candidates");
- function showPublicReferences(query=""){
-  const q=query.trim().toLowerCase();
-  if(q.length<2)return 0;
-  const terms=q.split(/\s+/).filter(Boolean);
-  const list=ZERO43_BOXREC_REFERENCE_RECORDS.filter(b=>{const name=b.name.toLowerCase();return name.includes(q)||terms.every(term=>name.includes(term));});
-  if(!list.length)return 0;
-  results.appendChild(matchmakerEl("h3","","PUBLIC BOXING RECORD REFERENCES ("+list.length+")"));
-  list.forEach(b=>results.appendChild(renderBoxRecReferenceCard(b)));
-  return list.length;
- }
- // Keep all public record cards hidden until a boxer name is entered and searched.
- status.textContent="Enter a boxer's full name or ring name, then select SEARCH BOXER RATINGS. Matching records will appear here only.";
- async function run(){
-  const q=search.value.trim();
-  results.innerHTML="";
-  if(q.length<2){
-   status.textContent="Enter at least two letters of the boxer's name to search. No public records are displayed until you search.";
-   return;
+ const shell=matchmakerEl("div","matchmaker-shell");
+ const p=matchmakerEl("section","matchmaker-panel");
+ p.append(matchmakerEl("h3","","MANAGER DESK — DIVISION RANKINGS"),
+  matchmakerEl("p","matchmaker-help","Search by weight division to view available boxers, their published BSA ratings and the top three contenders. Men’s and women’s divisions are kept separate. Boxers without a published BSA rating appear afterwards as UNRANKED."));
+ const gender=matchmakerEl("select");
+ gender.innerHTML='<option value="">MEN & WOMEN — SHOW SEPARATELY</option><option value="Male">MEN</option><option value="Female">WOMEN</option>';
+ const division=matchmakerEl("input");division.type="search";division.placeholder="Enter a weight division, e.g. Lightweight";division.autocomplete="off";
+ const button=matchmakerEl("button","gold-btn","SEARCH DIVISION");button.type="button";
+ const status=matchmakerEl("p","matchmaker-help","Enter a division and select SEARCH DIVISION. No boxer list is displayed until you search.");
+ const results=matchmakerEl("div","matchmaker-candidates");
+ function renderRanked(row){
+  const card=matchmakerEl("article","matchmaker-candidate");
+  const rank=row.designation==="champion"?"CHAMPION":row.rank_position!=null?"#"+row.rank_position:"UNRANKED";
+  const position=Number(row.rank_position);
+  const tier=row.designation==="champion"||position===1?1:position===2?2:position===3?3:0;
+  if(tier){
+   const bg=tier===1?"linear-gradient(135deg,rgba(125,83,42,.38),rgba(18,18,18,.98))":tier===2?"linear-gradient(135deg,rgba(83,112,52,.34),rgba(18,18,18,.98))":"linear-gradient(135deg,rgba(43,105,77,.34),rgba(18,18,18,.98))";
+   const border=tier===1?"#bd8b50":tier===2?"#91b45c":"#4d9b79";
+   card.style.background=bg;card.style.border="1px solid "+border;card.style.borderLeft="5px solid "+border;
   }
-  button.disabled=true;
-  status.textContent="Searching ZERO43 records for "+q+"...";
-  // Show only public reference records matching the entered boxer name.
-  const publicCount=showPublicReferences(q);
-  try{
-   const r=await managerApi("/api/manager/search?q="+encodeURIComponent(q)+"&location="+encodeURIComponent(location.value.trim()));
-   if(r.bsa_matches?.length){results.appendChild(matchmakerEl("h3","","BSA RANKING MATCHES"));r.bsa_matches.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
-   if(r.licensee_matches?.length){results.appendChild(matchmakerEl("h3","","BSA LICENSEE MATCHES"));r.licensee_matches.forEach(b=>results.appendChild(renderBsaLicenseLead(b)));}
-   if(r.ranking_opponents?.higher?.length){results.appendChild(matchmakerEl("h3","","CHALLENGE UP — HIGHER-RANKED OPPONENTS"));r.ranking_opponents.higher.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
-   if(r.ranking_opponents?.lower?.length){results.appendChild(matchmakerEl("h3","","STAY FIGHT-READY — LOWER-RANKED OPPONENTS"));r.ranking_opponents.lower.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
-   if(r.matches?.length){
-    const chooser=matchmakerEl("div","matchmaker-candidates");
-    r.matches.forEach(f=>{const pick=matchmakerEl("button","admin-btn",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")+" · "+(f.weight_division||"Division unconfirmed"));pick.type="button";pick.onclick=()=>{search.value=f.full_name;run();};chooser.appendChild(pick);});
-    results.appendChild(matchmakerEl("h3","","NATIONAL VAULT NAME MATCHES"));
-    results.appendChild(chooser);
-   }
-   if(r.target){
-    results.appendChild(managerBoxerCard(r.target,"BOXER SEARCHED"));
-    if(r.candidates?.length){results.appendChild(matchmakerEl("h3","","POTENTIAL OPPONENTS"));r.candidates.forEach(f=>results.appendChild(managerBoxerCard(f,f.match_label+" · "+f.match_score+"% compatibility indicator")));}
-   }
-   if(!publicCount&&!r.target&&!r.matches?.length&&!r.bsa_matches?.length&&!r.licensee_matches?.length&&!r.ranking_opponents?.higher?.length&&!r.ranking_opponents?.lower?.length){
-    results.appendChild(matchmakerEl("p","matchmaker-help","No matching record found. Try the full name, ring name, or weight division."));
-   }
-   status.textContent=(r.message||"Search complete.")+(publicCount?" · "+publicCount+" public reference record(s) shown.":"");
-  }catch(e){
-   status.textContent=(e.message||"ZERO43 search service is unavailable.")+(publicCount?" Public reference records are still displayed below.":"");
-  }finally{button.disabled=false;}
+  const badge=matchmakerEl("span","",rank);
+  badge.style.cssText="display:inline-block;margin:0 0 8px;padding:5px 9px;border-radius:3px;background:"+(tier===1?"#79552f":tier===2?"#526b35":tier===3?"#315c45":"#333")+";color:#fff;font-weight:900;font-size:12px;letter-spacing:.5px";
+  const name=matchmakerEl("strong","",row.full_name+(row.ring_name?" (“"+row.ring_name+"”)":""));
+  const details=[row.gender,row.weight_division,row.province||row.location,row.source_date?"BSA RATINGS "+String(row.source_date).slice(0,10):"",row.verification_status?"VAULT "+String(row.verification_status).replace(/_/g," ").toUpperCase():""].filter(Boolean).join(" · ");
+  card.append(badge,name,matchmakerEl("small","",details));
+  if(row.source_url){const link=matchmakerEl("a","","OFFICIAL BSA SOURCE ↗");link.href=row.source_url;link.target="_blank";link.rel="noopener noreferrer";link.style.cssText="display:inline-block;margin-top:8px;color:#d6ad55";card.appendChild(link);}
+  if(row.source_notes)card.appendChild(matchmakerEl("p","matchmaker-help",row.source_notes));
+  return card;
  }
- button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});location.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
- p.append(boxrecLinks,search,location,button,status,results);
+ async function run(){
+  const q=division.value.trim();results.innerHTML="";
+  if(q.length<3){status.textContent="Enter at least three letters of a weight division.";return;}
+  button.disabled=true;status.textContent="Loading "+q+" division rankings...";
+  try{
+   const r=await managerApi("/api/manager/division?division="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender.value));
+   const grouped={};
+   (r.ranked||[]).forEach(row=>{(grouped[row.gender||"Gender not confirmed"]??=[]).push(row);});
+   (r.unranked||[]).forEach(row=>{const key=row.gender||"Gender not confirmed";(grouped[key]??=[]).push({...row,designation:"unranked",rank_position:null});});
+   Object.entries(grouped).forEach(([category,rows])=>{
+    results.appendChild(matchmakerEl("h3","",category.toUpperCase()+" — "+q.toUpperCase()));
+    rows.forEach(row=>results.appendChild(renderRanked(row)));
+   });
+   if(!Object.keys(grouped).length)results.appendChild(matchmakerEl("p","matchmaker-help",r.message||"No boxers found for this division."));
+   status.textContent=r.message||"Division search complete.";
+  }catch(e){status.textContent=e.message||"Unable to search this division.";}
+  finally{button.disabled=false;}
+ }
+ button.onclick=run;division.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
+ p.append(gender,division,button,status,results);
  // Fight Opportunities and Requests: manager enquiry is sent directly to ZERO43 for review.
  const opportunities=matchmakerEl("section","matchmaker-panel");
  opportunities.style.marginTop="22px";
@@ -1789,6 +1778,8 @@ function renderApprovedManagerDesk(root){
  opportunities.appendChild(requestForm);
  shell.append(p,opportunities);root.appendChild(shell);
 }
+}
+
 function renderBsaRankingLead(b){
  const card=matchmakerEl("article","matchmaker-candidate");
  const position=b.designation==="champion"?"BSA CHAMPION":b.designation==="international"?"BSA INTERNATIONAL":"BSA #"+b.rank_position;
