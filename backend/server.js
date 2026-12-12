@@ -1683,7 +1683,7 @@ app.get("/api/admin/network/managers",verifySupabaseUser,requireAdmin,async(req,
 app.patch("/api/admin/network/managers/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
   try{const status=String(req.body.status||"").toLowerCase();if(!["approved","rejected","suspended","pending"].includes(status))return sendError(res,400,"Choose a valid manager access status.");
     const r=await pool.query("UPDATE zero43_manager_access SET status=$2,reviewed_by=$3,reviewed_at=NOW(),updated_at=NOW() WHERE id=$1 RETURNING id,email,full_name,organisation,status,reviewed_at",[req.params.id,status,req.authUser.id]);
-    if(!r.rows.length)return sendError(res,404,"Manager application not found.");res.json({success:true,data:r.rows[0});
+    if(!r.rows.length)return sendError(res,404,"Manager application not found.");res.json({success:true,data:r.rows[0]});
   }catch(e){return sendError(res,500,"Unable to update manager access.");}
 });
 
