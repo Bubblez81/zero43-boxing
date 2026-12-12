@@ -661,6 +661,33 @@ async function initializeNetworkTables() {
         private_notes='BoxRec profile ID 1431489. User-supplied profile details: professional, Super Bantamweight, 2 wins, 0 losses, 0 draws, career shown 2026-2026, KwaZulu-Natal, South Africa. KO count not supplied; requires verification.'
     WHERE normalized_name='lindani duba';
   `);
+  // Refresh the amateur profile supplied from BoxRec.
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET full_name='A Mthelanga', career_type='amateur', gender='Male',
+        weight_division=NULL, location=NULL,
+        wins=0, losses=1, draws=0, no_contests=0, ko_wins=NULL,
+        career_start_year=2025, career_end_year=2025,
+        verification_status='in_review',
+        source_url='https://boxrec.com/en/box-am/1473151', source_name='BoxRec',
+        source_checked_at=NOW(), profile_url='https://boxrec.com/en/box-am/1473151',
+        private_notes='BoxRec amateur profile ID 1473151. User-supplied record 0-1-0 with one loss; career shown 2025-2025. Weight division and location not supplied; KO total not supplied.'
+    WHERE normalized_name='a mthelanga';
+  `);
+  await pool.query(`
+    INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,career_type,gender,weight_division,location,
+       wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,
+       verification_status,source_url,source_name,source_checked_at,profile_url,private_notes)
+    SELECT gen_random_uuid(),'A Mthelanga','a mthelanga','amateur','Male',NULL,NULL,
+      0,1,0,0,NULL,2025,2025,'in_review',
+      'https://boxrec.com/en/box-am/1473151','BoxRec',NOW(),
+      'https://boxrec.com/en/box-am/1473151',
+      'BoxRec amateur profile ID 1473151. User-supplied record 0-1-0 with one loss; career shown 2025-2025. Weight division and location not supplied; KO total not supplied.'
+    WHERE NOT EXISTS (
+      SELECT 1 FROM zero43_national_fighters WHERE normalized_name='a mthelanga'
+    );
+  `);
   // Add the next batch of user-supplied South African professional boxer records.
   // Overall records are taken from the numeric record strings; KO totals are left unknown.
   await pool.query(`
