@@ -771,6 +771,8 @@ nav{min-width:0;max-width:100%}
       <div class="field"><label>LICENCE CATEGORY</label><select id="bsaTypeFilter" onchange="loadBsaLicensees()"><option value="">All categories</option><option>Boxer</option><option>Manager</option><option>Trainer</option><option>Promoter</option><option>Ring Official</option><option>Second</option><option>Ring Announcer</option><option>Matchmaker</option></select></div>
       <div class="field"><label>VERIFICATION STATUS</label><select id="bsaStatusFilter" onchange="loadBsaLicensees()"><option value="all">All statuses</option><option value="listed">Listed on BSA public register</option><option value="verified">Licence number verified</option><option value="needs_review">Needs review</option><option value="not_listed">Not currently listed</option></select></div>
       <div class="field"><label>IMPORT OFFICIAL REGISTER CSV (MAX 2 MB)</label><input id="bsaCsv" type="file" accept=".csv,text/csv"></div>
+      <button class="admin-btn" id="bsaOfficialSync" type="button" onclick="syncOfficialBsaRegister()">SYNC OFFICIAL BSA REGISTER</button>
+      <p id="bsaOfficialSyncStatus" class="admin-note" role="status">This reads the public BSA 2026/2027 register pages and updates ZERO43 records. It does not invent licence numbers.</p>
       <button class="admin-btn" type="button" onclick="downloadBsaCsvTemplate()">DOWNLOAD BSA IMPORT TEMPLATE</button>
       <button class="admin-btn" type="button" onclick="previewBsaCsv()">PREVIEW REGISTER CSV</button>
       <button class="admin-btn" id="bsaCsvImport" type="button" onclick="importBsaCsv()" disabled>IMPORT REGISTER ENTRIES</button>
@@ -3221,6 +3223,19 @@ async function importBsaCsv(){
  catch(e){status.textContent=e.message;}
  finally{btn.disabled=!bsaImportRows.length;}
 }
+async function syncOfficialBsaRegister(){
+ const button=document.getElementById("bsaOfficialSync"),status=document.getElementById("bsaOfficialSyncStatus");
+ if(!button||!status)return;
+ if(!confirm("Read the official BSA 2026/2027 register and update ZERO43 records? Existing confirmed licence numbers will be preserved."))return;
+ button.disabled=true;button.textContent="READING OFFICIAL BSA REGISTER...";status.textContent="Connecting to BSA and reading all register pages. Please keep this page open.";
+ try{
+  const result=await networkAdminRequest("/api/admin/network/bsa-licensees/sync-official",{method:"POST",body:JSON.stringify({})});
+  status.textContent="Sync complete. BSA entries read: "+Number(result.source_records||0).toLocaleString()+" · Unique entries: "+Number(result.unique_records||0).toLocaleString()+" · New records: "+Number(result.imported||0).toLocaleString()+" · Updated: "+Number(result.updated||0).toLocaleString()+".";
+  await loadBsaLicensees();
+ }catch(error){status.textContent="Sync not completed: "+error.message+" Your existing register was not changed if the safety check stopped the process.";}
+ finally{button.disabled=false;button.textContent="SYNC OFFICIAL BSA REGISTER";}
+}
+
 async function loadBsaLicensees(){
  const box=document.getElementById("bsaLicenseeResults");if(!box||!isAdmin||!isPrivateAdminRoute())return;
  box.textContent="Loading official licence records...";
