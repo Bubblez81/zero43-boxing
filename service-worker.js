@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v48-script-fix";
+const CACHE_NAME = "zero43-boxing-v49-record-stats";
 
 const APP_FILES = [
   "./",
