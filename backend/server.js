@@ -1625,8 +1625,8 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
 
     const targetBsa=bsa.rows.find(x=>x.full_name.toLowerCase()===target.full_name.toLowerCase())||bsa.rows[0]||null;
     if(targetBsa){
-      target.gender=target.gender||targetBsa.gender;
-      target.weight_division=target.weight_division||targetBsa.weight_division;
+      target.gender=targetBsa.gender||target.gender;
+      target.weight_division=targetBsa.weight_division||target.weight_division;
     }
     target.bsa_rankings=bsa.rows;
 
