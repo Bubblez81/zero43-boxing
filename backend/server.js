@@ -1684,6 +1684,26 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
   }catch(e){console.error("Matchmaker ratings and matchmaking search failed:",e.message);return sendError(res,500,"Unable to search boxer ratings and matchmaking suggestions.");}
 });
 
+/* INTERNATIONAL OPPONENT SEARCH — sourced profiles stored in the ZERO43 boxer directory. */
+app.get("/api/matchmaker/international-opponents",verifySupabaseUser,requireApprovedMatchmaker,async(req,res)=>{
+ try{
+  const gender=String(req.query.gender||"").trim().slice(0,20);
+  const division=String(req.query.division||"").trim().slice(0,100);
+  const country=String(req.query.country||"").trim().slice(0,100);
+  const excludeId=String(req.query.exclude_id||"").trim();
+  if(!gender||!division)return sendError(res,400,"The searched boxer's gender and weight division are required.");
+  const args=[gender,division];
+  let where="gender=$1 AND LOWER(weight_division)=LOWER($2) AND career_type='professional' AND COALESCE(location,'')<>'' AND LOWER(location) NOT LIKE '%south africa%' AND LOWER(location) NOT IN ('za','rsa')";
+  if(excludeId){args.push(excludeId);where+=" AND id<>$"+args.length;}
+  if(country){args.push("%"+country+"%");where+=" AND location ILIKE $"+args.length;}
+  const found=await pool.query(`SELECT id,full_name,ring_name,gender,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,source_url,source_name,source_checked_at,profile_url,boxrec_current_active,boxrec_last_fight_date,
+   (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('fight_date',fh.fight_date,'opponent_name',fh.opponent_name,'result',fh.result,'method',fh.method,'rounds',fh.rounds,'event_name',fh.event_name,'source_url',fh.source_url) ORDER BY fh.fight_date DESC NULLS LAST),'[]'::json) FROM zero43_national_fight_history fh WHERE fh.national_fighter_id=zero43_national_fighters.id) AS fight_history
+   FROM zero43_national_fighters WHERE ${where} AND verification_status IN ('verified','in_review')
+   ORDER BY CASE verification_status WHEN 'verified' THEN 0 ELSE 1 END,ABS((wins+losses+draws+no_contests)),full_name LIMIT 100`,args);
+  res.json({success:true,data:found.rows,count:found.rows.length,message:found.rows.length?"International profiles found in the ZERO43 boxer directory.":"No sourced international profiles are currently stored for this gender and weight division. Add verified international records to the Boxer Vault to make them searchable here."});
+ }catch(e){console.error("International opponent search failed:",e.message);return sendError(res,500,"Unable to search international opponent records.");}
+});
+
 /* APPROVED MATCHMAKERS: REQUEST A CONTROLLED INTRODUCTION */
 app.post("/api/matchmaker/introductions",verifySupabaseUser,requireApprovedMatchmaker,async(req,res)=>{
   try {
