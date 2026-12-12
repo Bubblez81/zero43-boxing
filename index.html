@@ -1572,26 +1572,25 @@ function renderApprovedManagerDesk(root){
  const status=matchmakerEl("p","matchmaker-help",""),results=matchmakerEl("div","matchmaker-candidates");
  function showPublicReferences(query=""){
   const q=query.trim().toLowerCase();
-  const list=ZERO43_BOXREC_REFERENCE_RECORDS.filter(b=>!q||b.name.toLowerCase().includes(q)||String(b.division||"").toLowerCase().includes(q));
+  if(q.length<2)return 0;
+  const list=ZERO43_BOXREC_REFERENCE_RECORDS.filter(b=>b.name.toLowerCase().includes(q));
   if(!list.length)return 0;
   results.appendChild(matchmakerEl("h3","","PUBLIC BOXING RECORD REFERENCES ("+list.length+")"));
   list.forEach(b=>results.appendChild(renderBoxRecReferenceCard(b)));
   return list.length;
  }
- // Always show the available records immediately when the Manager search opens.
- const initialCount=showPublicReferences();
- status.textContent=initialCount+" public boxer reference records available. Search by name or division to narrow the list.";
+ // Keep all public record cards hidden until a boxer name is entered and searched.
+ status.textContent="Enter a boxer's full name or ring name, then select SEARCH BOXER RATINGS. Matching records will appear here only.";
  async function run(){
   const q=search.value.trim();
   results.innerHTML="";
   if(q.length<2){
-   const count=showPublicReferences();
-   status.textContent=count+" public boxer reference records displayed. Enter at least two letters to search official vault and ranking records.";
+   status.textContent="Enter at least two letters of the boxer's name to search. No public records are displayed until you search.";
    return;
   }
   button.disabled=true;
-  status.textContent="Searching ZERO43 records and public boxer references...";
-  // Display local reference records first, so they remain visible even if the API has no matching vault entry.
+  status.textContent="Searching ZERO43 records for "+q+"...";
+  // Show only public reference records matching the entered boxer name.
   const publicCount=showPublicReferences(q);
   try{
    const r=await managerApi("/api/manager/search?q="+encodeURIComponent(q)+"&location="+encodeURIComponent(location.value.trim()));
