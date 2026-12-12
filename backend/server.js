@@ -1691,7 +1691,7 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
       FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' ORDER BY full_name LIMIT 10`,["%"+q+"%"]);
 
     res.json({
-      success:true,target,candidates:[],bsa_matches:[],licensee_matches:[],
+      success:true,target,candidates,bsa_matches:bsa.rows,licensee_matches:licensees.rows,
       bsa_matchmaking_suggestions:suggestions,
       international_opponents:internationalResult.rows,
       message:"ZERO43 checked same-gender, same-division BSA rankings and sourced international professional profiles. Overseas profiles are drawn from the ZERO43 Boxer Vault; they are not a live internet-wide search. Availability, medical clearance, licence status and fight agreements must be confirmed separately."
