@@ -1592,7 +1592,7 @@ function loadPublicBoxerRecords(){
 }
 function renderApprovedManagerDesk(root){
  const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
- p.append(matchmakerEl("h3","","BOXER RATINGS & RECORD SEARCH"),matchmakerEl("p","matchmaker-help","Search male and female South African professional boxers. ZERO43 Intelligence displays available boxer records, sourced fight history and published BSA ratings. The private National Boxer Vault remains protected."));
+ p.append(matchmakerEl("h3","","FIND OPPONENT — ZERO43 INTELLIGENCE"),matchmakerEl("p","matchmaker-help","Search ZERO43 Intelligence by boxer name or ring name. Review available records, sourced fight history and published BSA ratings to identify a suitable opponent. The private National Boxer Vault remains protected."));
  const boxrecLinks=matchmakerEl("div","matchmaker-candidate");
  boxrecLinks.append(matchmakerEl("strong","","BOXREC — CURRENT PROFESSIONAL BOXERS"),matchmakerEl("p","matchmaker-help","BoxRec defines active boxers as those who fought within the past 365 days and have not announced retirement. Full BoxRec profiles remain the source of truth; ZERO43 displays imported records only when a source has been verified."));
  const boxrecMen=matchmakerEl("a","","OPEN BOXREC MEN'S RATINGS ↗");boxrecMen.href="https://boxrec.com/en/ratings/M/box-pro";boxrecMen.target="_blank";boxrecMen.rel="noopener noreferrer";boxrecMen.style.cssText="color:#d6ad55;margin-right:16px";
@@ -1649,7 +1649,26 @@ function renderApprovedManagerDesk(root){
   }finally{button.disabled=false;}
  }
  button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});location.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
- p.append(boxrecLinks,search,location,button,status,results);shell.appendChild(p);root.appendChild(shell);
+ p.append(boxrecLinks,search,location,button,status,results);
+ // Fight Opportunities and Requests: manager enquiry is sent directly to ZERO43 for review.
+ const opportunities=matchmakerEl("section","matchmaker-panel");
+ opportunities.style.marginTop="22px";
+ opportunities.append(matchmakerEl("h3","","FIGHT OPPORTUNITIES AND REQUESTS"),matchmakerEl("p","matchmaker-help","Turn a ZERO43 Intelligence search into a real boxing opportunity. Submit a bout request, request an introduction to another manager, or enquire about an event opportunity. ZERO43 will review the details."));
+ const requestForm=matchmakerEl("form","");
+ requestForm.style.display="grid";requestForm.style.gap="10px";
+ const requestType=matchmakerEl("select");requestType.innerHTML='<option value="Bout opportunity request">Bout opportunity request</option><option value="Introduction to opposing manager">Introduction to opposing manager</option><option value="Event / tournament opportunity">Event / tournament opportunity</option>';
+ const boxerName=matchmakerEl("input");boxerName.placeholder="Your boxer’s full name";boxerName.required=true;
+ const opponentName=matchmakerEl("input");opponentName.placeholder="Proposed opponent (if known)";
+ const division=matchmakerEl("input");division.placeholder="Weight division";
+ const eventDetails=matchmakerEl("textarea");eventDetails.placeholder="Tell ZERO43 about the proposed fight, event, date, location or introduction requested";eventDetails.rows=4;eventDetails.required=true;
+ const contactName=matchmakerEl("input");contactName.placeholder="Manager name";contactName.required=true;
+ const contactNumber=matchmakerEl("input");contactNumber.placeholder="Contact number";contactNumber.required=true;
+ const sendRequest=matchmakerEl("button","gold-btn","SEND FIGHT OPPORTUNITY REQUEST");sendRequest.type="submit";
+ const requestStatus=matchmakerEl("p","matchmaker-help","");
+ requestForm.append(matchmakerEl("label","","REQUEST TYPE"),requestType,matchmakerEl("label","","BOXER"),boxerName,matchmakerEl("label","","PROPOSED OPPONENT (OPTIONAL)"),opponentName,matchmakerEl("label","","WEIGHT DIVISION"),division,matchmakerEl("label","","REQUEST DETAILS"),eventDetails,matchmakerEl("label","","MANAGER NAME"),contactName,matchmakerEl("label","","CONTACT NUMBER"),contactNumber,sendRequest,requestStatus);
+ requestForm.addEventListener("submit",event=>{event.preventDefault();const subject=encodeURIComponent("ZERO43 Manager Desk — "+requestType.value);const body=encodeURIComponent("Request type: "+requestType.value+"\nBoxer: "+boxerName.value.trim()+"\nProposed opponent: "+opponentName.value.trim()+"\nWeight division: "+division.value.trim()+"\nManager: "+contactName.value.trim()+"\nContact: "+contactNumber.value.trim()+"\n\nDetails:\n"+eventDetails.value.trim());window.location.href="mailto:zero43media01@gmail.com?subject="+subject+"&body="+body;requestStatus.textContent="Your email app should open with the request ready to send to ZERO43. The request is submitted only after you send that email.";});
+ opportunities.appendChild(requestForm);
+ shell.append(p,opportunities);root.appendChild(shell);
 }
 function renderBsaRankingLead(b){
  const card=matchmakerEl("article","matchmaker-candidate");
