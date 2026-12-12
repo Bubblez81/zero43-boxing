@@ -172,8 +172,6 @@ async function initializeNetworkTables() {
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS no_contests INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS source_checked_at TIMESTAMPTZ;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS linked_public_fighter_id UUID REFERENCES zero43_fighters(id) ON DELETE SET NULL;
-    UPDATE zero43_national_fighters nf SET gender=br.gender FROM zero43_bsa_rankings br WHERE nf.gender='' AND LOWER(nf.full_name)=br.normalized_name;
-    UPDATE zero43_national_fighters nf SET gender=bl.gender FROM zero43_bsa_licensees bl WHERE nf.gender='' AND LOWER(nf.full_name)=bl.normalized_name AND bl.gender<>'';
     CREATE INDEX IF NOT EXISTS zero43_national_fighters_name_idx ON zero43_national_fighters(normalized_name);
     CREATE INDEX IF NOT EXISTS zero43_national_fighters_division_idx ON zero43_national_fighters(weight_division,verification_status);
     CREATE TABLE IF NOT EXISTS zero43_national_fight_history (
@@ -236,6 +234,9 @@ async function initializeNetworkTables() {
       ON zero43_bsa_licensees(normalized_name);
     CREATE INDEX IF NOT EXISTS zero43_bsa_licensees_type_province_idx
       ON zero43_bsa_licensees(licence_type,province,verification_status);
+    UPDATE zero43_national_fighters nf SET gender=br.gender FROM zero43_bsa_rankings br WHERE nf.gender='' AND LOWER(nf.full_name)=br.normalized_name;
+    UPDATE zero43_national_fighters nf SET gender=bl.gender FROM zero43_bsa_licensees bl WHERE nf.gender='' AND LOWER(nf.full_name)=bl.normalized_name AND bl.gender<>'';
+
 
     /* Seed verified names transcribed from the public BSA 2026/2027 register.
        These are listed records, not licence-number verification. */
