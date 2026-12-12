@@ -882,7 +882,7 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Siphamandla Danesi","siphamandla danesi","","amateur","Welterweight","South Africa",1,1,0,0,2024,2024,null,"User supplied amateur 1-1-0."],
     ["Siphosethu Mhlahlo","siphosethu mhlahlo","","professional","Super Flyweight","South Africa",4,6,0,0,2015,2026,null,"User supplied 4-6-0."],
     ["Siphenathi Nobandla","siphenathi nobandla","","professional","Super Bantamweight","Eastern Cape, South Africa",6,3,1,0,2017,2026,null,"User supplied 6-3-1."],
-    ["Juan Alberts","juan alberts","","professional","Heavyweight","South Africa",5,1,1,0,2024,2026,null,"User supplied record 5-1-1; ranking position #138; professional status inferred from supplied boxer ranking list."],
+    ["Juan Alberts","juan alberts","","professional","Heavyweight","South Africa",9,1,1,0,2024,2026,null,"User supplied record 9-1-1; ranking position #138; professional status inferred from supplied boxer ranking list."],
     ["Quilyn Beukes","quilyn beukes","","professional","Super Bantamweight","South Africa",1,1,0,0,2026,2026,null,"User supplied record 1-1-0; ranking position #1201; asterisk omitted from name; professional status inferred from supplied boxer ranking list."],
     ["Simnikiwe Bongco","simnikiwe bongco","","professional","Super Welterweight","South Africa",5,0,1,0,2024,2026,null,"User supplied record 5-0-1; ranking position #406; professional status inferred from supplied boxer ranking list."],
     ["Moyisi Booi","moyisi booi","","professional","Super Flyweight","South Africa",8,1,1,0,2023,2026,null,"User supplied record 8-1-1; ranking position #32; professional status inferred from supplied boxer ranking list."],
