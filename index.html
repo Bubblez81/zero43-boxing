@@ -1554,12 +1554,16 @@ const ZERO43_BOXREC_REFERENCE_RECORDS = [
 ];
 function renderBoxRecReferenceCard(b){
  const card=matchmakerEl("article","matchmaker-candidate");
- const totalFights=Number(b.wins||0)+Number(b.losses||0)+Number(b.draws||0);
- card.append(matchmakerEl("strong","",b.name),matchmakerEl("small","",[b.sourceLabel||"BOXER RECORD REFERENCE",b.division,"PROFILE ACTIVITY: "+b.lastActivity].join(" · ")),
-  matchmakerEl("p","",(b.gender?b.gender+" · ":"")+totalFights+" TOTAL FIGHTS"),
-  matchmakerEl("p","",Number(b.wins||0)+" WINS · "+Number(b.losses||0)+" LOSSES · "+Number(b.draws||0)+" DRAWS"),
-  matchmakerEl("p","matchmaker-help",(b.ko==null?"KO WINS: NOT CONFIRMED":Number(b.ko)+" KO WINS")+(b.koLosses!==undefined?" · "+Number(b.koLosses)+" KO LOSSES":"")+" · "+b.note),
-  matchmakerEl("p","matchmaker-help","Reference only: not a ZERO43-verified vault record. Full fight-by-fight history and current active status still require confirmation."));
+ const wins=Number(b.wins||0),losses=Number(b.losses||0),draws=Number(b.draws||0);
+ const totalFights=Number.isFinite(Number(b.totalFights))?Number(b.totalFights):wins+losses+draws+Number(b.noContests||0);
+ card.append(matchmakerEl("strong","",b.name),matchmakerEl("small","",[b.sourceLabel||"BOXER RECORD REFERENCE",b.division,"PROFILE ACTIVITY: "+(b.lastActivity||"NOT CONFIRMED")].join(" · ")));
+ const stats=matchmakerEl("div","boxrec-stat-grid");
+ stats.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:9px;margin:14px 0";
+ const addStat=(label,value)=>{const cell=matchmakerEl("div","");cell.style.cssText="background:#101010;border:1px solid rgba(214,173,85,.35);border-radius:8px;padding:12px 9px;text-align:center";const number=matchmakerEl("strong","",String(value));number.style.cssText="display:block;color:#f2d58b;font-size:22px;line-height:1.2";const caption=matchmakerEl("small","",label);caption.style.cssText="display:block;color:#ddd;font-size:10px;letter-spacing:.06em;margin-top:5px";cell.append(number,caption);stats.appendChild(cell);};
+ addStat("WINS",wins);addStat("LOSSES",losses);addStat("DRAWS",draws);addStat("KNOCKOUT WINS",b.ko==null?"Not confirmed":Number(b.ko));addStat("TOTAL FIGHTS",totalFights);
+ card.appendChild(stats);
+ card.append(matchmakerEl("p","matchmaker-help",(b.koLosses!==undefined?Number(b.koLosses)+" KO LOSSES · ":"")+(b.note||"Fight record shown from the linked public source.")),
+  matchmakerEl("p","matchmaker-help","Reference only: not a ZERO43-verified vault record. Statistics are limited to the available source snapshot; check the linked profile for updates."));
  if(Array.isArray(b.fights)){card.appendChild(matchmakerEl("strong","","SOURCED FIGHT HISTORY"));b.fights.forEach(x=>card.appendChild(matchmakerEl("p","matchmaker-help",x.join(" · "))));}
  const link=matchmakerEl("a","",b.linkLabel||"OPEN BOXER RECORD SOURCE ↗");link.href=b.profile;link.target="_blank";link.rel="noopener noreferrer";link.style.cssText="color:#d6ad55";card.appendChild(link);return card;
 }
@@ -1586,6 +1590,7 @@ function loadPublicBoxerRecords(){
   found.forEach(b=>results.appendChild(renderBoxRecReferenceCard(b)));
  }
  button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
+ search.addEventListener("input",()=>{if(search.value.trim().length>=2)run();else{results.innerHTML="";status.textContent="Enter at least two letters of the boxer's name. Matching record statistics will appear as you type.";}}); 
  panel.append(search,button,status,results);
  root.appendChild(panel);
  notice.textContent="Public boxer-record search is available to everyone. Private National Boxer Vault information remains restricted.";
