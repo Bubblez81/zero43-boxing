@@ -835,6 +835,68 @@ async function initializeNetworkTables() {
 
 }
 
+
+// Idempotent recovery pass for boxer records supplied in this conversation.
+// Each boxer is saved independently so one imperfect row cannot stop the rest.
+async function ensureUserSuppliedNationalBoxers() {
+  const boxers = [
+    ["Lindelani Sithole","lindelani sithole","Doctor","professional","Super Flyweight","KwaZulu-Natal, South Africa",0,1,0,0,2026,2026,null,"User supplied 0-1-0; additional 2012 date was ambiguous and not applied."],
+    ["Lindani Duba","lindani duba","","professional","Super Bantamweight","KwaZulu-Natal, South Africa",2,0,0,0,2026,2026,null,"BoxRec ID 1431489; user supplied 2-0-0."],
+    ["Oscar Lindeman","oscar lindeman","","amateur","Light Heavyweight",null,2,2,0,0,null,null,null,"User supplied amateur 2-2-0; location and career years not supplied."],
+    ["Lindeni Mkhize","lindeni mkhize","Doctor","unknown",null,"KwaZulu-Natal, South Africa",0,0,0,0,2026,2026,null,"User supplied name, ring name and location only; record not supplied."],
+    ["Sive Mqhayi","sive mqhayi","","professional","Flyweight","South Africa",0,2,0,0,2023,2024,null,"User supplied 0-2-0."],
+    ["Sivenathi Nontshinga","sivenathi nontshinga","Special One","professional","Light Flyweight","Reeston, Eastern Cape, South Africa",14,3,0,0,2017,2026,null,"User supplied 14-3-0."],
+    ["Sivenathi Nolawu","sivenathi nolawu","","professional","Welterweight","Eastern Cape, South Africa",7,5,2,0,2015,2026,null,"User supplied 7-5-2."],
+    ["Sivenathi Nomtayi","sivenathi nomtayi","","professional","Super Featherweight","Western Cape, South Africa",3,0,1,0,2025,2026,null,"User supplied 3-0-1."],
+    ["Sivenathi Qwemeshe","sivenathi qwemeshe","","professional","Featherweight","East London, Eastern Cape, South Africa",1,6,0,0,2019,2026,null,"User supplied 1-6-0."],
+    ["Sivenathi July","sivenathi july","","professional","Minimumweight","South Africa",4,0,0,0,2024,2026,null,"User supplied 4-0-0."],
+    ["Sivenathi Adonisi","sivenathi adonisi","","professional","Flyweight","South Africa",3,0,0,0,2025,2026,null,"User supplied 3-0-0."],
+    ["Sivenathi Jonas","sivenathi jonas","","professional","Super Flyweight","Gauteng, South Africa",1,0,0,0,2026,2026,null,"User supplied 1-0-0."],
+    ["A Mthelanga","a mthelanga","","amateur",null,null,0,1,0,0,2025,2025,null,"BoxRec ID 1473151; user supplied amateur 0-1-0; division and location not supplied."],
+    ["Siseko Teyisi","siseko teyisi","King Panda","professional","Light Flyweight","Mdantsane, East London, Eastern Cape, South Africa",10,0,0,0,2023,2026,null,"User supplied 10-0-0."],
+    ["Siseko Makeleni","siseko makeleni","","professional","Lightweight","Eastern Cape, South Africa",10,5,0,0,2014,2024,null,"User supplied 10-5-0."],
+    ["Oumpie Sibeko","oumpie sibeko","","professional","Lightweight","Qwa Qwa, Free State, South Africa",4,3,1,0,2012,2026,null,"Formerly Oumpie Stevens; user supplied 4-3-1."],
+    ["Siphiwe Mbhele","sip h iwe mbhele".replace(/ /g,""),"","professional","Super Welterweight","Gauteng, South Africa",5,1,0,0,2022,2025,null,"User supplied 5-1-0."],
+    ["Siphelele Myeza","siphelele myeza","","professional","Minimumweight","Durban, KwaZulu-Natal, South Africa",12,4,0,0,2017,2026,null,"User supplied 12-4-0."],
+    ["Siphesihle Mkhonza","siphesihle mkhonza","","professional","Light Flyweight","KwaZulu-Natal, South Africa",1,3,0,0,2022,2026,null,"User supplied 1-3-0."],
+    ["Siphesihle Mpolweni","siphesihle mpolweni","Ben 10","professional","Super Bantamweight","Makhanda, Eastern Cape, South Africa",3,2,0,0,2024,2026,null,"User supplied 3-2-0."],
+    ["Siphamandla Baleni","siphamandla baleni","Toytoy","professional","Minimumweight","Mthatha, Eastern Cape, South Africa",22,9,2,0,2011,2026,null,"User supplied 22-9-2."],
+    ["Siphosethu Mvula","siphosethu mvula","","professional","Super Featherweight","Duncan Village, Eastern Cape, South Africa",17,5,1,0,2012,2026,null,"User supplied 17-5-1."],
+    ["Siphesihle Sityo","siphesihle sityo","","professional","Minimumweight","Eastern Cape, South Africa",9,3,1,0,2019,2026,null,"User supplied 9-3-1."],
+    ["Siphosethu Matyholweni","siphosethu matyholweni","","professional","Flyweight","Gauteng, South Africa",2,1,0,0,2024,2026,null,"User supplied 2-1-0."],
+    ["Siphesihle Mntungwa","siphesihle mntungwa","","professional","Lightweight","KwaZulu-Natal, South Africa",8,3,2,0,2015,2024,null,"User supplied 8-3-2."],
+    ["Siphamandla Danesi","siphamandla danesi","","amateur","Welterweight","South Africa",1,1,0,0,2024,2024,null,"User supplied amateur 1-1-0."],
+    ["Siphosethu Mhlahlo","siphosethu mhlahlo","","professional","Super Flyweight","South Africa",4,6,0,0,2015,2026,null,"User supplied 4-6-0."],
+    ["Siphenathi Nobandla","siphenathi nobandla","","professional","Super Bantamweight","Eastern Cape, South Africa",6,3,1,0,2017,2026,null,"User supplied 6-3-1."]
+  ];
+  let saved = 0, failed = 0;
+  for (const b of boxers) {
+    const [name, normalized, ring, type, division, location, wins, losses, draws, nc, start, end, ko, notes] = b;
+    try {
+      const existing = await pool.query(
+        "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at LIMIT 1",
+        [normalized, name]
+      );
+      if (existing.rows.length) {
+        await pool.query(
+          "UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$1,ring_name=$3,career_type=$4,gender='Male',weight_division=$5,location=$6,wins=$7,losses=$8,draws=$9,no_contests=$10,ko_wins=COALESCE(ko_wins,$11),career_start_year=$12,career_end_year=$13,verification_status='in_review',source_url=COALESCE(NULLIF(source_url,''),''),source_name=COALESCE(NULLIF(source_name,''),'User-supplied details; verification pending'),source_checked_at=NOW(),private_notes=$14,updated_at=NOW() WHERE id=$15",
+          [normalized,name,ring,type,division,location,wins,losses,draws,nc,ko,start,end,notes,existing.rows[0].id]
+        );
+      } else {
+        await pool.query(
+          "INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,verification_status,source_url,source_name,source_checked_at,private_notes) VALUES(gen_random_uuid(),$1,$2,$3,$4,'Male',$5,$6,$7,$8,$9,$10,$11,$12,$13,'in_review','', 'User-supplied details; verification pending',NOW(),$14)",
+          [name,normalized,ring,type,division,location,wins,losses,draws,nc,ko,start,end,notes]
+        );
+      }
+      saved++;
+    } catch (error) {
+      failed++;
+      console.error("ZERO43 boxer recovery failed for "+name+":",error.message);
+    }
+  }
+  console.log("ZERO43 supplied boxer recovery complete:",{saved,failed,total:boxers.length});
+}
+
 // --------------------------------------------------
 // GENERAL HELPERS
 // --------------------------------------------------
@@ -2863,10 +2925,11 @@ app.use((error, req, res, next) => {
 // START SERVER
 // --------------------------------------------------
 initializeNetworkTables()
-  .then(() => {
+  .then(async () => {
+    await ensureUserSuppliedNationalBoxers();
     app.listen(PORT, () => {
       console.log(`ZERO43 Boxing API running on port ${PORT}`);
-      console.log("ZERO43 boxing network tables are ready.");
+      console.log("ZERO43 boxing network tables and Intelligence Vault are ready.");
     });
   })
   .catch(error => {
