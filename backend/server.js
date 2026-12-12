@@ -2513,6 +2513,42 @@ async function findBsaNextOpponent(targetRank){
   const adjacent=await findBsaAdjacentOpponents(targetRank);
   return adjacent.lower;
 }
+app.get("/api/manager/division",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  try{
+    const division=String(req.query.division||"").trim().slice(0,100);
+    const gender=String(req.query.gender||"").trim().slice(0,20);
+    if(division.length<3)return sendError(res,400,"Choose a weight division first.");
+    if(gender && !["Male","Female"].includes(gender))return sendError(res,400,"Choose a valid boxer category.");
+    const ranked=await pool.query(`
+      WITH latest AS (
+        SELECT DISTINCT ON (gender,weight_division,normalized_name)
+          gender,weight_division,rank_position,designation,full_name,normalized_name,province,source_date,source_url,source_notes
+        FROM zero43_bsa_rankings
+        WHERE LOWER(weight_division)=LOWER($1) AND ($2='' OR gender=$2)
+        ORDER BY gender,weight_division,normalized_name,source_date DESC NULLS LAST
+      )
+      SELECT l.gender,l.weight_division,l.rank_position,l.designation,l.full_name,l.province,
+        l.source_date,l.source_url,l.source_notes,nf.id AS boxer_id,nf.ring_name,nf.wins,nf.losses,nf.draws,nf.no_contests,
+        nf.verification_status,nf.location,nf.photo_url
+      FROM latest l LEFT JOIN zero43_national_fighters nf ON nf.normalized_name=l.normalized_name
+      ORDER BY l.gender,CASE WHEN l.designation='champion' THEN 0 WHEN l.designation='ranked' THEN 1 ELSE 2 END,
+        l.rank_position NULLS LAST,l.full_name
+    `,[division,gender]);
+    const unranked=await pool.query(`
+      SELECT nf.id AS boxer_id,nf.full_name,nf.ring_name,nf.gender,nf.weight_division,nf.location,nf.wins,nf.losses,nf.draws,
+        nf.no_contests,nf.verification_status,nf.photo_url
+      FROM zero43_national_fighters nf
+      WHERE LOWER(COALESCE(nf.weight_division,''))=LOWER($1) AND ($2='' OR nf.gender=$2)
+        AND NOT EXISTS (SELECT 1 FROM zero43_bsa_rankings br WHERE br.normalized_name=nf.normalized_name
+          AND br.gender=nf.gender AND LOWER(br.weight_division)=LOWER(nf.weight_division))
+      ORDER BY CASE nf.verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 ELSE 2 END,nf.full_name LIMIT 500
+    `,[division,gender]);
+    res.json({success:true,division,gender,ranked:ranked.rows,unranked:unranked.rows,
+      message:ranked.rows.length||unranked.rows.length
+        ? "Division search complete. Published BSA rankings appear first; Vault boxers without a matching BSA rating are listed as unranked."
+        : "No boxers are currently stored for this division and category."});
+  }catch(e){console.error("Manager division search failed:",e.message);return sendError(res,500,"Unable to load division rankings.");}
+});
 app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
   try{
     const q=String(req.query.q||"").trim().slice(0,160),location=String(req.query.location||"").trim().slice(0,100);
