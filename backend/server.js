@@ -40,6 +40,20 @@ pool.on("error", (error) => {
   console.error("Unexpected database error:", error.message);
 });
 
+// Log the exact SQL statement and stack when startup migrations fail, so database
+// errors can be diagnosed without guessing or losing the original error.
+const originalPoolQuery = pool.query.bind(pool);
+pool.query = async (...args) => {
+  try {
+    return await originalPoolQuery(...args);
+  } catch (error) {
+    const statement = typeof args[0] === "string" ? args[0] : args[0]?.text;
+    console.error("ZERO43 DATABASE QUERY FAILED:", String(statement || "").slice(0, 5000));
+    console.error("ZERO43 DATABASE QUERY ERROR STACK:", error.stack || error.message);
+    throw error;
+  }
+};
+
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SUPABASE_PUBLISHABLE_KEY =
   process.env.SUPABASE_PUBLISHABLE_KEY || "";
