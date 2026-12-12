@@ -1543,7 +1543,8 @@ function renderBoxRecReferenceCard(b){
   matchmakerEl("p","",(b.gender?b.gender+" · ":"")+b.wins+" W · "+b.losses+" L · "+b.draws+" D · "+(b.wins+b.losses+b.draws)+" TOTAL BOUTS"),
   matchmakerEl("p","matchmaker-help",(b.ko===null?"KO total not confirmed":b.ko+" KO WINS")+(b.koLosses!==undefined?" · "+b.koLosses+" KO LOSSES":"")+" · "+b.note),
   matchmakerEl("p","matchmaker-help","Reference only: not a ZERO43-verified vault record. Full fight-by-fight history and current active status still require confirmation."));
- if(Array.isArray(b.fights)){card.appendChild(matchmakerEl("strong","","SOURCED FIGHT HISTORY"));b.fights.forEach(x=>card.appendChild(matchmakerEl("p","matchmaker-help",x.join(" · "))));}\n const link=matchmakerEl("a","",b.linkLabel||"OPEN BOXREC PROFILE ↗");link.href=b.profile;link.target="_blank";link.rel="noopener noreferrer";link.style.cssText="color:#d6ad55";card.appendChild(link);return card;
+ if(Array.isArray(b.fights)){card.appendChild(matchmakerEl("strong","","SOURCED FIGHT HISTORY"));b.fights.forEach(x=>card.appendChild(matchmakerEl("p","matchmaker-help",x.join(" · "))));}
+ const link=matchmakerEl("a","",b.linkLabel||"OPEN BOXREC PROFILE ↗");link.href=b.profile;link.target="_blank";link.rel="noopener noreferrer";link.style.cssText="color:#d6ad55";card.appendChild(link);return card;
 }
 function renderApprovedManagerDesk(root){
  const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
