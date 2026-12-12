@@ -952,6 +952,20 @@ footer{
         <button type="button" onclick="showNetworkPage('MANAGER',this)">MANAGER DESK</button>
         <button type="button" onclick="showNetworkPage('HIGHLIGHTS',this)">HIGHLIGHTS</button>
       </div>
+      <section id="publicEventSubmit" class="network-enquiry" style="display:none;margin:18px 0">
+        <div><div class="eyebrow">SHARE WITH THE BOXING COMMUNITY</div><h3>Share an Upcoming Boxing Event</h3><p>Promoters, gyms, boxers and fans can submit upcoming events and tournaments. ZERO43 will review the details before they appear publicly.</p></div>
+        <form id="publicEventForm" onsubmit="submitPublicBoxingEvent(event)">
+          <div class="field"><label for="peTitle">EVENT / TOURNAMENT NAME *</label><input id="peTitle" maxlength="180" required placeholder="Name of the event"></div>
+          <div class="field"><label for="pePromoter">PROMOTER / ORGANISER</label><input id="pePromoter" maxlength="160" placeholder="Promoter or organisation"></div>
+          <div class="field"><label for="peVenue">VENUE</label><input id="peVenue" maxlength="180" placeholder="Venue name"></div>
+          <div class="field"><label for="peCity">CITY / LOCATION</label><input id="peCity" maxlength="120" placeholder="Town, province, country"></div>
+          <div class="field"><label for="peDate">EVENT DATE *</label><input id="peDate" type="date" required></div>
+          <div class="field"><label for="peDescription">EVENT DETAILS</label><textarea id="peDescription" maxlength="5000" rows="4" placeholder="Tell the community about the tournament, fight card or event"></textarea></div>
+          <div class="field"><label for="pePoster">POSTER IMAGE LINK (OPTIONAL)</label><input id="pePoster" type="url" placeholder="https://..."></div>
+          <div class="field"><label for="peTicket">TICKET / INFORMATION LINK (OPTIONAL)</label><input id="peTicket" type="url" placeholder="https://..."></div>
+          <button class="admin-btn" id="peSubmit" type="submit">SUBMIT EVENT FOR REVIEW</button><p id="peStatus" class="admin-note" role="status"></p>
+        </form>
+      </section>
       <div id="networkNotice" class="network-notice" role="status"></div>
       <div id="networkResults" class="network-results"></div>
       <section id="networkEnquiry" class="network-enquiry">
@@ -2174,6 +2188,22 @@ function openFighterProfile(f){
 function makeFighterPhotoPlaceholder(){const el=document.createElement('div');el.className='fighter-profile-placeholder';el.textContent='ZERO43 FIGHTER';return el;}
 function closeFighterProfile(){const overlay=document.getElementById('fighterProfileOverlay');if(overlay)overlay.classList.remove('open');document.body.style.overflow='';}
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeFighterProfile();});
+async function submitPublicBoxingEvent(event) {
+  event.preventDefault();
+  const status=document.getElementById("peStatus"),button=document.getElementById("peSubmit");
+  const value=id=>document.getElementById(id).value.trim();
+  const payload={title:value("peTitle"),promoter:value("pePromoter"),venue:value("peVenue"),city:value("peCity"),event_date:value("peDate"),description:value("peDescription"),poster_url:value("pePoster"),ticket_url:value("peTicket")};
+  if(!payload.title||!payload.event_date){status.textContent="Please enter the event name and date.";return;}
+  button.disabled=true;button.textContent="SUBMITTING...";
+  try {
+    const response=await fetch(`${API_BASE_URL}/api/network/events`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Could not submit this event.");
+    status.textContent="Thank you. Your event has been sent to ZERO43 for review. It will appear in the Events section after approval.";
+    document.getElementById("publicEventForm").reset();
+  } catch(error){status.textContent=error.message;}
+  finally{button.disabled=false;button.textContent="SUBMIT EVENT FOR REVIEW";}
+}
+
 async function loadNetworkEvents() {
   const results=document.getElementById("networkResults");
   results.innerHTML="";
@@ -2219,6 +2249,7 @@ function showNetworkPage(page,button) {
   };
   document.getElementById("networkPageTitle").textContent=titles[page];
   document.getElementById("networkPageIntro").textContent=intros[page];
+  const eventSubmit=document.getElementById("publicEventSubmit");if(eventSubmit)eventSubmit.style.display=page==="EVENTS"?"grid":"none";
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
