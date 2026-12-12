@@ -1078,21 +1078,6 @@ footer{
       <div id="networkAdminFightHistory"></div>
 
       <hr style="border-color:#444;margin:28px 0">
-      <h4 style="color:var(--gold);margin:22px 0 12px">MANAGER ACCESS APPROVALS</h4>
-      <p class="admin-note">Add independently verified rankings by weight division. Use a reliable source and keep unconfirmed placements as drafts. These are ZERO43 network listings, not official federation rankings.</p>
-      <div class="field"><label>FIGHTER *</label><select id="nrFighter"><option value="">Select a fighter</option></select></div>
-      <div class="field"><label>RANKING ORGANISATION *</label><select id="nrOrganization"><option value="ZERO43">ZERO43 Independent Ranking</option><option value="BSA">Boxing South Africa (BSA)</option><option value="WBC">WBC</option><option value="WBA">WBA</option><option value="IBF">IBF</option><option value="WBO">WBO</option><option value="THE RING">The Ring</option></select></div>
-      <div class="field"><label>WEIGHT DIVISION *</label><input id="nrDivision" maxlength="100" placeholder="e.g. Featherweight"></div>
-      <div class="field"><label>RANKING POSITION *</label><input id="nrPosition" type="number" min="1" max="100" value="1"></div>
-      <div class="field"><label>DESIGNATION *</label><select id="nrDesignation"><option value="champion">Champion</option><option value="ranked" selected>Ranked boxer</option><option value="contender">Contender</option><option value="prospect">Prospect</option></select></div>
-      <div class="field"><label>EFFECTIVE DATE</label><input id="nrDate" type="date"></div>
-      <div class="field"><label>VERIFICATION SOURCE LINK</label><input id="nrSource" type="url" placeholder="Link to reliable ranking or result source"></div>
-      <div class="field"><label>NOTES</label><textarea id="nrNotes" maxlength="3000" placeholder="Ranking context or verification notes"></textarea></div>
-      <div class="field"><label>PUBLICATION STATUS</label><select id="nrStatus"><option value="draft">Save as draft (private)</option><option value="published">Publish publicly</option></select></div>
-      <button class="admin-btn" id="nrSave" type="button" onclick="saveNetworkRanking()">SAVE RANKING</button>
-      <button class="admin-btn" type="button" onclick="resetNetworkRankingForm()">CLEAR FORM</button>
-      <div id="networkAdminRankings"></div>
-
       <hr style="border-color:#444;margin:28px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">MANAGER ACCESS APPROVALS</h4><p class="admin-note">Review manager applications. Approved managers can search boxer profiles and published ratings but cannot open the private National Boxer Vault.</p><div id="networkAdminManagers" class="admin-note">Loading manager applications...</div><hr style="border-color:#444;margin:25px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">MATCHMAKER ACCESS APPROVALS</h4><p class="admin-note">Approve only known matchmakers. Approved accounts can search boxer profiles and published ratings but cannot open the National Boxer Vault.</p><div id="networkAdminMatchmakers" class="admin-note">Loading applications...</div><hr style="border-color:#444;margin:25px 0">\n      <hr style="border-color:#444;margin:25px 0">
