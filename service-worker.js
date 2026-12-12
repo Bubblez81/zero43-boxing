@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v52-public-boxer-record-search-boxrec-records";
+const CACHE_NAME = "zero43-boxing-v53-mobile-logo-and-startup-fix";
 
 const APP_FILES = [
   "./",
