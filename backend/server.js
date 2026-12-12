@@ -179,6 +179,7 @@ async function initializeNetworkTables() {
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS career_start_year INTEGER;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS career_end_year INTEGER;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS source_checked_at TIMESTAMPTZ;
+    ALTER TABLE zero43_national_fighters ALTER COLUMN source_url SET DEFAULT '';
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS linked_public_fighter_id UUID REFERENCES zero43_fighters(id) ON DELETE SET NULL;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS boxrec_current_active BOOLEAN NOT NULL DEFAULT FALSE;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS boxrec_last_fight_date DATE;
