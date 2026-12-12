@@ -145,7 +145,8 @@ async function initializeNetworkTables() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-    CREATE INDEX IF NOT EXISTS zero43_rankings_public_order_idx ON zero43_rankings(status,weight_division,rank_position);
+    ALTER TABLE zero43_rankings ADD COLUMN IF NOT EXISTS organization VARCHAR(30) NOT NULL DEFAULT 'ZERO43';
+    CREATE INDEX IF NOT EXISTS zero43_rankings_public_order_idx ON zero43_rankings(status,organization,weight_division,rank_position);
 
     CREATE TABLE IF NOT EXISTS zero43_national_fighters (
       id UUID PRIMARY KEY, full_name VARCHAR(160) NOT NULL, normalized_name VARCHAR(200) NOT NULL,
@@ -1546,7 +1547,8 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
     if(q.length<2) return sendError(res,400,"Type at least two letters of the boxer's name or ring name.");
     const targetResult=await pool.query(
       `SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,
-        (wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END, ', ' ORDER BY rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking
+        (wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(rr.organization||' '||CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END||' ('||rr.weight_division||')', ' · ' ORDER BY rr.organization,rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking,
+        (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
        FROM zero43_national_fighters
        WHERE verification_status='verified'
          AND (full_name ILIKE $1 OR COALESCE(ring_name,'') ILIKE $1)
@@ -1561,7 +1563,8 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
     if(!target.weight_division) return res.json({success:true,target,candidates:[],message:"This boxer's division has not been confirmed. An administrator must update the profile before opponent matching."});
     const candidateResult=await pool.query(
       `SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,
-        (wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END, ', ' ORDER BY rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking
+        (wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(rr.organization||' '||CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END||' ('||rr.weight_division||')', ' · ' ORDER BY rr.organization,rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking,
+        (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
        FROM zero43_national_fighters
        WHERE verification_status='verified' AND id<>$1
          AND LOWER(COALESCE(weight_division,''))=LOWER($2)
@@ -1778,7 +1781,7 @@ app.get("/api/network/fighters/:id/fights", async (req,res) => {
 });
 app.get("/api/network/rankings",async(req,res)=>{
   try{
-    const r=await pool.query(`SELECT r.id,r.weight_division,r.rank_position,r.designation,r.effective_date,r.notes,f.id AS fighter_id,f.full_name,f.ring_name,f.nationality,f.location,f.photo_url FROM zero43_rankings r JOIN zero43_fighters f ON f.id=r.fighter_id WHERE r.status='published' AND f.status='published' ORDER BY LOWER(r.weight_division),r.rank_position,f.full_name`);
+    const r=await pool.query(`SELECT r.id,r.organization,r.weight_division,r.rank_position,r.designation,r.effective_date,r.source_url,r.notes,f.id AS fighter_id,f.full_name,f.ring_name,f.nationality,f.location,f.photo_url FROM zero43_rankings r JOIN zero43_fighters f ON f.id=r.fighter_id WHERE r.status='published' AND f.status='published' ORDER BY r.organization,LOWER(r.weight_division),r.rank_position,f.full_name`);
     res.json({success:true,data:r.rows});
   }catch(e){console.error("Public rankings failed:",e.message);return sendError(res,500,"Unable to load ZERO43 rankings.");}
 });
@@ -2082,7 +2085,9 @@ app.post("/api/admin/network/rankings",verifySupabaseUser,requireAdmin,async(req
     const d=req.body||{},fid=String(d.fighter_id||"").trim(),division=String(d.weight_division||"").trim().slice(0,100),pos=Number(d.rank_position),designation=String(d.designation||"ranked").toLowerCase();
     if(!fid||division.length<2||!Number.isInteger(pos)||pos<1||pos>100||!["champion","ranked","contender","prospect"].includes(designation))return sendError(res,400,"Choose a fighter, division, valid position and designation.");
     const f=await pool.query("SELECT id FROM zero43_fighters WHERE id=$1",[fid]);if(!f.rows.length)return sendError(res,404,"Selected fighter was not found.");
-    const r=await pool.query("INSERT INTO zero43_rankings(id,fighter_id,weight_division,rank_position,designation,effective_date,source_url,notes,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *",[randomUUID(),fid,division,pos,designation,d.effective_date||null,String(d.source_url||"").slice(0,2000),String(d.notes||"").slice(0,3000),d.status==="published"?"published":"draft"]);
+    const organization=String(d.organization||"ZERO43").trim().toUpperCase();
+    if(!["ZERO43","BSA","WBC","WBA","IBF","WBO","THE RING"].includes(organization))return sendError(res,400,"Choose a supported ranking organisation.");
+    const r=await pool.query("INSERT INTO zero43_rankings(id,fighter_id,organization,weight_division,rank_position,designation,effective_date,source_url,notes,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *",[randomUUID(),fid,organization,division,pos,designation,d.effective_date||null,String(d.source_url||"").slice(0,2000),String(d.notes||"").slice(0,3000),d.status==="published"?"published":"draft"]);
     res.status(201).json({success:true,data:r.rows[0]});
   }catch(e){console.error("Ranking creation failed:",e.message);return sendError(res,500,"Unable to save ranking.");}
 });
@@ -2092,7 +2097,9 @@ app.put("/api/admin/network/rankings/:id",verifySupabaseUser,requireAdmin,async(
     if(des!==null&&!["champion","ranked","contender","prospect"].includes(des))return sendError(res,400,"Choose a valid ranking designation.");
     if(d.rank_position!==undefined&&(!Number.isInteger(Number(d.rank_position))||Number(d.rank_position)<1||Number(d.rank_position)>100))return sendError(res,400,"Ranking position must be between 1 and 100.");
     if(d.status!==undefined&&!["draft","published"].includes(d.status))return sendError(res,400,"Choose a valid publication status.");
-    const r=await pool.query("UPDATE zero43_rankings SET fighter_id=COALESCE($2,fighter_id),weight_division=COALESCE($3,weight_division),rank_position=COALESCE($4,rank_position),designation=COALESCE($5,designation),effective_date=COALESCE($6,effective_date),source_url=COALESCE($7,source_url),notes=COALESCE($8,notes),status=COALESCE($9,status),updated_at=NOW() WHERE id=$1 RETURNING *",[req.params.id,d.fighter_id??null,d.weight_division??null,d.rank_position===undefined?null:Number(d.rank_position),des,d.effective_date??null,d.source_url??null,d.notes??null,d.status??null]);
+    const organization=d.organization===undefined?null:String(d.organization).trim().toUpperCase();
+    if(organization!==null&&!["ZERO43","BSA","WBC","WBA","IBF","WBO","THE RING"].includes(organization))return sendError(res,400,"Choose a supported ranking organisation.");
+    const r=await pool.query("UPDATE zero43_rankings SET fighter_id=COALESCE($2,fighter_id),organization=COALESCE($3,organization),weight_division=COALESCE($4,weight_division),rank_position=COALESCE($5,rank_position),designation=COALESCE($6,designation),effective_date=COALESCE($7,effective_date),source_url=COALESCE($8,source_url),notes=COALESCE($9,notes),status=COALESCE($10,status),updated_at=NOW() WHERE id=$1 RETURNING *",[req.params.id,d.fighter_id??null,organization,d.weight_division??null,d.rank_position===undefined?null:Number(d.rank_position),des,d.effective_date??null,d.source_url??null,d.notes??null,d.status??null]);
     if(!r.rows.length)return sendError(res,404,"Ranking record not found.");res.json({success:true,data:r.rows[0]});
   }catch(e){console.error("Ranking update failed:",e.message);return sendError(res,500,"Unable to update ranking.");}
 });
