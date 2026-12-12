@@ -1206,6 +1206,32 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Humvhulani Netshamutshedzi","humvhulani netshamutshedzi","","professional","Welterweight","Limpopo, South Africa",8,17,1,0,2011,2026,"User-supplied ranking #1441; record 8-17-1; verification pending."],
     ["Takalani Ramuedi","takalani ramuedi","","professional","Super Lightweight","Thohoyandou, Limpopo, South Africa",1,6,0,0,2019,2026,"User-supplied ranking #1832; record 1-6-0; verification pending."],
     ["Fhulufhelo Ramaliba","fhulufhelo ramaliba","","professional","Light Heavyweight","Limpopo, South Africa",3,6,0,0,2017,2026,"BoxRec profile supplied; record 3-6-0; career years 2017-2026; verification pending."]
+    ["Thinumzi Gqola","thinumzi gqola","","professional","Minimumweight","Eastern Cape, South Africa",7,2,0,0,2018,2026,"BoxRec profile ID 841647; user-supplied record 7-2-0; verification pending."],
+    ["Abongile Jacobs","abongile jacobs","","professional","Minimumweight","Eastern Cape, South Africa",5,1,0,0,2022,2025,"BoxRec record supplied by user: 5-1-0; verification pending."],
+    ["Abongile Lubambo","abongile lubambo","","professional","Lightweight","Eastern Cape, South Africa",4,4,1,0,2022,2026,"BoxRec record supplied by user: 4-4-1; verification pending."],
+    ["Abongile Mdlazi","abongile mdlazi","","professional","Welterweight","South Africa",1,0,0,0,2026,2026,"BoxRec record supplied by user: 1-0-0; verification pending."],
+    ["Abongile Maxaza","abongile maxaza","","professional","Super Bantamweight","Eastern Cape, South Africa",0,2,0,0,2025,2025,"Updated from user's BoxRec list: 0-2-0, career 2025-2025; verification pending."],
+    ["Asanda Gingqi","asanda gingqi","","professional","Super Featherweight","Eastern Cape, South Africa",16,3,0,0,2018,2026,"BoxRec lists professional 16-3-0 (2018-2026) and amateur 1-2-0 (2016); amateur detail retained here pending separate amateur-history support."],
+    ["Asanda Simelane","asanda simelane","","professional","Light Flyweight","Eastern Cape, South Africa",7,1,0,0,2022,2025,"BoxRec record supplied by user: 7-1-0; verification pending."],
+    ["Asanda Mkhwanazi","asanda mkhwanazi","","professional","Light Flyweight","South Africa",2,3,1,0,2024,2026,"BoxRec record supplied by user: 2-3-1; verification pending."],
+    ["Ayabulela Mashibini","ayabulela mashibini","","professional","Super Bantamweight","South Africa",2,1,1,0,2023,2026,"BoxRec record supplied by user: 2-1-1; verification pending."],
+    ["Ayabulela Mngxuma","ayabulela mngxuma","","professional","Featherweight","Cape Town, Western Cape, South Africa",0,3,1,0,2024,2026,"BoxRec record supplied by user: 0-3-1; verification pending."],
+    ["Ayabonga September","ayabonga september","","professional","Bantamweight","Eastern Cape, South Africa",0,2,0,0,2024,2026,"Updated from user's BoxRec list: 0-2-0; verification pending."],
+    ["Ayabonga Sonjica","ayabonga sonjica","JayJay","professional","Super Bantamweight","East London, Eastern Cape, South Africa",14,1,0,0,2017,2025,"BoxRec lists professional 14-1-0 (2017-2025) and amateur 6-8-0 (2011-2016); amateur detail retained in notes pending separate amateur-history support."],
+    ["Ayabonga Meko","ayabonga meko","","amateur","Lightweight","South Africa",7,1,0,0,2025,2026,"BoxRec amateur record supplied by user: 7-1-0; verification pending."],
+    ["Ayabulela Xatyana","ayabulela xatyana","","professional","Super Bantamweight","South Africa",5,0,0,0,2024,2026,"BoxRec record supplied by user: 5-0-0; verification pending."],
+    ["Ayabulela Mati","ayabulela mati","","professional","Bantamweight","Eastern Cape, South Africa",0,1,0,0,2025,2025,"BoxRec record supplied by user: 0-1-0; verification pending."],
+    ["Ayabonga Maliza","ayabonga maliza","","professional","Featherweight","Western Cape, South Africa",0,1,0,0,2024,2024,"BoxRec record supplied by user: 0-1-0; verification pending."],
+    ["Nkosingiphile Sibisi","nkosingiphile sibisi","","professional","Flyweight","KwaZulu-Natal, South Africa",12,0,0,0,2022,2026,"Updated from user's BoxRec list: 12-0-0; verification pending."],
+    ["Sibabalwe Nqoxoza","sibabalwe nqoxoza","","professional","Bantamweight","South Africa",1,0,0,0,2026,2026,"BoxRec record supplied by user: 1-0-0; verification pending."],
+    ["Sibulele Soboois","sibulele soboois","Lova","professional","Light Flyweight","South Africa",6,1,0,0,2024,2026,"BoxRec record supplied by user: 6-1-0; ring name Lova; verification pending."],
+    ["Sibusiso Zingange","sibusiso zingange","","professional","Super Lightweight","Pretoria, Gauteng, South Africa",20,8,3,0,2013,2026,"BoxRec record supplied by user: 20-8-3; verification pending."],
+    ["Sibabalwe Gwebityala","sibabalwe gwebityala","","professional","Light Flyweight","South Africa",4,0,0,0,2023,2025,"BoxRec record supplied by user: 4-0-0; verification pending."],
+    ["Nkosinathi Sibiya","nkosinathi sibiya","","professional","Super Flyweight","KwaZulu-Natal, South Africa",5,2,0,0,2022,2025,"BoxRec record supplied by user: 5-2-0; verification pending."],
+    ["Siboniso Gonya","siboniso gonya","","professional","Super Bantamweight","Mtubatuba, KwaZulu-Natal, South Africa",13,6,1,0,2011,2026,"Updated from user's BoxRec list: 13-6-1; verification pending."],
+    ["Oumpie Sibeko","oumpie sibeko","","professional","Lightweight","Qwa Qwa, Free State, South Africa",4,3,1,0,2012,2026,"BoxRec profile ID 615705; formerly Oumpie Stevens; record 4-3-1; verification pending."],
+    ["Sibusiso Moyakhe","sibusiso moyakhe","","professional","Bantamweight","South Africa",2,3,0,0,2023,2026,"BoxRec profile ID 1160007; record 2-3-0; verification pending."],
+    ["Kamva Ngqotso","kamva ngqotso","","professional","Light Flyweight","Eastern Cape, South Africa",1,0,0,0,2025,2025,"BoxRec profile ID 1411129; record 1-0-0; verification pending."]
   ];
   let saved = 0, failed = 0;
   for (const b of boxers) {
