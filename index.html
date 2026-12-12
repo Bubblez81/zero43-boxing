@@ -1528,7 +1528,12 @@ function renderManagerApplication(root){
 }
 function renderApprovedManagerDesk(root){
  const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
- p.append(matchmakerEl("h3","","BOXER RATINGS & RECORD SEARCH"),matchmakerEl("p","matchmaker-help","Search for a boxer by full name or ring name. ZERO43 Intelligence displays available boxer profiles and published ratings by organisation, weight division and ranking. This search does not provide access to the private National Boxer Vault."));
+ p.append(matchmakerEl("h3","","BOXER RATINGS & RECORD SEARCH"),matchmakerEl("p","matchmaker-help","Search male and female South African professional boxers. ZERO43 Intelligence displays available boxer records, sourced fight history and published BSA ratings. The private National Boxer Vault remains protected."));
+ const boxrecLinks=matchmakerEl("div","matchmaker-candidate");
+ boxrecLinks.append(matchmakerEl("strong","","BOXREC — CURRENT PROFESSIONAL BOXERS"),matchmakerEl("p","matchmaker-help","BoxRec defines active boxers as those who fought within the past 365 days and have not announced retirement. Full BoxRec profiles remain the source of truth; ZERO43 displays imported records only when a source has been verified."));
+ const boxrecMen=matchmakerEl("a","","OPEN BOXREC MEN'S RATINGS ↗");boxrecMen.href="https://boxrec.com/en/ratings/M/box-pro";boxrecMen.target="_blank";boxrecMen.rel="noopener noreferrer";boxrecMen.style.cssText="color:#d6ad55;margin-right:16px";
+ const boxrecWomen=matchmakerEl("a","","OPEN BOXREC WOMEN'S RATINGS ↗");boxrecWomen.href="https://boxrec.com/en/ratings/F/box-pro";boxrecWomen.target="_blank";boxrecWomen.rel="noopener noreferrer";boxrecWomen.style.cssText="color:#d6ad55";
+ boxrecLinks.append(boxrecMen,boxrecWomen);
  const search=matchmakerEl("input");search.type="search";search.placeholder="Enter the name or ring name of your boxer";
  const location=matchmakerEl("input");location.placeholder="Optional: filter boxers by city / province";
  const button=matchmakerEl("button","gold-btn","SEARCH BOXER RATINGS");button.type="button";
@@ -1540,7 +1545,7 @@ function renderApprovedManagerDesk(root){
   }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
  }
  button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});location.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
- p.append(search,location,button,status,results);shell.appendChild(p);root.appendChild(shell);
+ p.append(boxrecLinks,search,location,button,status,results);shell.appendChild(p);root.appendChild(shell);
 }
 function renderBsaRankingLead(b){
  const card=matchmakerEl("article","matchmaker-candidate");
