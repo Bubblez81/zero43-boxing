@@ -1788,15 +1788,20 @@ function renderApprovedMatchmakerDesk(root,notice){
     }
    }
    if(r.bsa_matchmaking_suggestions?.length){
-    results.appendChild(matchmakerEl("h3","","ONE POTENTIAL OPPONENT"));
-    results.appendChild(matchmakerEl("p","matchmaker-help","Only the immediately next-ranked boxer in the same gender and weight division is shown."));
-    r.bsa_matchmaking_suggestions.forEach(b=>{
-     const card=renderBsaRankingLead(b);
-     card.appendChild(matchmakerEl("p","matchmaker-help","MATCHMAKING BASIS: "+(b.matchmaking_reason||"Same division and gender ranking match")));
-     results.appendChild(card);
-    });
+    results.appendChild(matchmakerEl("h3","","ADJACENT RANKING OPPONENTS"));
+    results.appendChild(matchmakerEl("p","matchmaker-help","ZERO43 shows the boxer immediately above and immediately below the searched boxer in the same gender and weight division. A champion has no higher-ranked opponent."));
+    const higher=r.bsa_matchmaking_suggestions.filter(b=>b.matchmaking_side==="higher");
+    const lower=r.bsa_matchmaking_suggestions.filter(b=>b.matchmaking_side==="lower");
+    if(higher.length){
+     results.appendChild(matchmakerEl("h4","","CHALLENGE UP — HIGHER-RANKED"));
+     higher.forEach(b=>{const card=renderBsaRankingLead(b);card.appendChild(matchmakerEl("p","matchmaker-help","MATCHMAKING BASIS: "+b.matchmaking_reason));results.appendChild(card);});
+    }
+    if(lower.length){
+     results.appendChild(matchmakerEl("h4","","STAY FIGHT-READY — LOWER-RANKED"));
+     lower.forEach(b=>{const card=renderBsaRankingLead(b);card.appendChild(matchmakerEl("p","matchmaker-help","MATCHMAKING BASIS: "+b.matchmaking_reason));results.appendChild(card);});
+    }
    }else if(r.target){
-    results.appendChild(matchmakerEl("p","matchmaker-help","No BSA-ranked matchup suggestions could be generated. Check whether the boxer has a confirmed gender, division and current published rating."));
+    results.appendChild(matchmakerEl("p","matchmaker-help","No adjacent BSA-ranked matchup suggestions could be generated. Check whether the boxer has a confirmed gender, division and current published rating."));
    }
 
    status.textContent=r.message||"Search complete.";
