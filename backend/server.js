@@ -1786,8 +1786,7 @@ async function findBsaNextOpponent(targetRank){
   const designation=String(targetRank.designation||'').toLowerCase(),position=Number(targetRank.rank_position);
   let condition='',params=[targetRank.gender,targetRank.weight_division];
   if(designation==='champion')condition="designation='ranked' AND rank_position=1";
-  else if(position===1)condition="designation='champion'";
-  else if(Number.isInteger(position)&&position>1){condition="designation='ranked' AND rank_position=$3";params.push(position+1);}
+  else if(Number.isInteger(position)&&position>=1){condition="designation='ranked' AND rank_position=$3";params.push(position+1);}
   else return [];
   const sql="SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes FROM zero43_bsa_rankings WHERE gender=$1 AND LOWER(weight_division)=LOWER($2) AND "+condition+" ORDER BY source_date DESC NULLS LAST,full_name LIMIT 10";
   const result=await pool.query(sql,params);return result.rows;
@@ -1817,7 +1816,6 @@ app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(re
       AND ($3='' OR LOWER(career_type)=LOWER($3)) AND ($4='' OR LOWER(COALESCE(location,'')) LIKE LOWER($4))
       ORDER BY CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,ABS((wins+losses+draws+no_contests)-$5),full_name LIMIT 60`,
       [target.id,target.weight_division,target.career_type==="unknown"?"":target.career_type,location?"%"+location.toLowerCase()+"%":"",target.total_bouts]);
-    const candidates=found.rows.map(f=>({...f,match_score:50,match_label:f.verification_status==="verified"?"Potential Vault match":"Research lead — not verified"}));
     const bsaOpponents=bsa.rows.length?await findBsaNextOpponent(bsa.rows[0]):[];
     const nextNames=new Set(bsaOpponents.map(x=>String(x.full_name||'').trim().toLowerCase()));
     const candidates=found.rows.filter(f=>nextNames.has(String(f.full_name||'').trim().toLowerCase())).map(f=>({...f,match_score:100,match_label:'Next boxer in the same BSA division ranking'}));
