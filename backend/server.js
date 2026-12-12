@@ -1574,12 +1574,17 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
        LIMIT 60`,
       [target.id,target.weight_division,target.career_type==="unknown"?"":target.career_type,division?"%"+division+"%":"",target.total_bouts]
     );
+    const targetRanks=target.official_rankings||[];
     const candidates=candidateResult.rows.map(f=>{
       const boutGap=Math.abs(Number(target.total_bouts)-Number(f.total_bouts));
-      const score=Math.max(0,Math.min(100,85-Math.min(50,boutGap*5)+(f.zero43_ranking?8:0)));
-      return {...f,match_score:score,match_label:score>=75?"Strong potential match":score>=50?"Possible match":"Needs closer review",bout_gap:boutGap};
+      const candidateRanks=f.official_rankings||[];
+      const sharedRanks=targetRanks.flatMap(a=>candidateRanks.filter(b=>a.organization===b.organization&&String(a.weight_division||"").toLowerCase()===String(b.weight_division||"").toLowerCase()).map(b=>({organization:a.organization,gap:Math.abs(Number(a.rank_position)-Number(b.rank_position)),target_position:a.rank_position,candidate_position:b.rank_position})));
+      const closestRankGap=sharedRanks.length?Math.min(...sharedRanks.map(x=>x.gap)):null;
+      const rankingFit=closestRankGap===null?0:Math.max(0,15-Math.min(15,closestRankGap));
+      const score=Math.max(0,Math.min(100,75-Math.min(45,boutGap*4)+(candidateRanks.length?5:0)+rankingFit));
+      return {...f,match_score:score,match_label:score>=75?"Strong potential match":score>=50?"Possible match":"Needs closer review",bout_gap:boutGap,shared_ranking_comparisons:sharedRanks};
     }).sort((a,b)=>b.match_score-a.match_score||a.bout_gap-b.bout_gap);
-    res.json({success:true,target,candidates,message:candidates.length?"Potential opponents are ranked using verified division, career type, recorded bout totals and available ZERO43 ranking data.":"No verified opponents currently match this boxer's division and career type."});
+    res.json({success:true,target,candidates,message:candidates.length?"Potential opponents are ranked using verified division, career type, recorded bout totals and comparable published rankings from the same organisation and division.":"No verified opponents currently match this boxer's division and career type."});
   } catch(e) { console.error("Private opponent search failed:",e.message); return sendError(res,500,"Unable to search potential opponents."); }
 });
 
