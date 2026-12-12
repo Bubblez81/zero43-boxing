@@ -36,35 +36,10 @@ nav button.active,nav button:hover {color:var(--gold)}
 nav button.active .live-icon {color:var(--red)}
 .nav-label {font-size:10px;font-weight:800;letter-spacing:.5px}
 
-/* OPENING INTRO */
-/* CLEAN OPENING SCREEN: LOGO ONLY */
-#intro {
-  position:fixed;inset:0;z-index:10000;
-  background:#050505;
-  display:flex;align-items:center;justify-content:center;
-  overflow:hidden;transition:opacity 1s ease;
-}
-#intro.hide {opacity:0;visibility:hidden;pointer-events:none}
-#intro .intro-fight,
-#intro #crowdAudio,
-#intro #soundButton,
-#intro .intro-content,
-#intro .arena-lights {display:none!important}
-.intro-logo {
-  position:absolute;top:50%;left:50%;
-  transform:translate(-50%,-50%);
-  width:min(62vw,360px);max-height:48vh;object-fit:contain;
-  z-index:5;display:block;
-  filter:drop-shadow(0 0 18px #d6ad5555);
-  animation:logoReveal 1.2s ease both;
-}
-@keyframes logoReveal {
-  from {opacity:0;transform:translate(-50%,-50%) scale(.82)}
-  to {opacity:1;transform:translate(-50%,-50%) scale(1)}
-}
-@media(max-width:700px) {
-  .intro-logo {width:min(72vw,280px);max-height:42vh}
-}
+/* OPENING SCREEN */
+/* No splash screen, intro text, logo, animation or audio is shown on launch.
+   The normal app interface loads directly. */
+#intro {display:none!important}
 
 /* HEADER */
 
@@ -2191,32 +2166,13 @@ supabaseClient.auth.onAuthStateChange(function(event,session) {
    Start the intro as soon as the page structure is ready.
    Network requests run in the background and cannot hold up the opening. */
 document.addEventListener("DOMContentLoaded",function() {
-  const intro = document.getElementById("intro");
-  const introFight = document.getElementById("introFight");
-  const crowdAudio = document.getElementById("crowdAudio");
-
-  function finishIntro() {
-    if(intro) intro.classList.add("hide");
-    if(introFight) introFight.pause();
-    if(crowdAudio) {
-      crowdAudio.pause();
-      crowdAudio.currentTime = 0;
-    }
-    if(window.speechSynthesis) speechSynthesis.cancel();
-  }
-
   if(recoveryMode) {
-    finishIntro();
     showPasswordReset();
     return;
   }
 
-  // The opening screen intentionally shows the ZERO43 logo only.
-  // No fight video, crowd audio or sound prompt is played.
-  if(introFight) introFight.pause();
-  if(crowdAudio) crowdAudio.pause();
-
-  // No opening splash screen: show the app immediately.
+  // Launch directly into the app. No opening splash, logo, text,
+  // animation, fight video, sound prompt or crowd audio.
 
   loadSharedLogo();
   fetchPublicContent();
