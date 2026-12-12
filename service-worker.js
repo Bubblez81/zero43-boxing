@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v54-blocking-sdk-fallback";
+const CACHE_NAME = "zero43-boxing-v55-browser-launch";
 
 const APP_FILES = [
   "./",
