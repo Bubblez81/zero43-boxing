@@ -176,6 +176,8 @@ async function initializeNetworkTables() {
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS normalized_name VARCHAR(200) NOT NULL DEFAULT '';
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS no_contests INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS ko_wins INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS career_start_year INTEGER;
+    ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS career_end_year INTEGER;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS source_checked_at TIMESTAMPTZ;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS linked_public_fighter_id UUID REFERENCES zero43_fighters(id) ON DELETE SET NULL;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS boxrec_current_active BOOLEAN NOT NULL DEFAULT FALSE;
@@ -625,7 +627,7 @@ async function initializeNetworkTables() {
     UPDATE zero43_national_fighters
     SET career_type='professional', gender='Male', weight_division='Featherweight',
         location='KwaZulu-Natal, South Africa', wins=11, losses=2, draws=0,
-        no_contests=0, ko_wins=8, verification_status='in_review',
+        no_contests=0, ko_wins=8, career_start_year=2021, career_end_year=2026, verification_status='in_review',
         source_url='https://boxrec.com/en/box-pro/1005709', source_name='BoxRec',
         source_checked_at=NOW(), profile_url='https://boxrec.com/en/box-pro/1005709',
         private_notes='BoxRec profile ID 1005709. Captured record: 11 wins, 2 losses, 0 draws, 8 KO wins, 13 total bouts. Career shown: 2021-2026.'
@@ -635,10 +637,10 @@ async function initializeNetworkTables() {
   await pool.query(`
     INSERT INTO zero43_national_fighters
       (id,full_name,normalized_name,career_type,gender,weight_division,location,
-       wins,losses,draws,no_contests,ko_wins,verification_status,source_url,
+       wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,verification_status,source_url,
        source_name,source_checked_at,profile_url,private_notes)
     SELECT gen_random_uuid(),'Lindelani Sibisi','lindelani sibisi','professional',
-      'Male','Featherweight','KwaZulu-Natal, South Africa',11,2,0,0,8,
+      'Male','Featherweight','KwaZulu-Natal, South Africa',11,2,0,0,8,2021,2026,
       'in_review','https://boxrec.com/en/box-pro/1005709','BoxRec',NOW(),
       'https://boxrec.com/en/box-pro/1005709',
       'BoxRec profile ID 1005709. Captured record: 11 wins, 2 losses, 0 draws, 8 KO wins, 13 total bouts. Career shown: 2021-2026.'
@@ -1982,7 +1984,7 @@ app.get("/api/network/fighters", async (req, res) => {
     const query=String(req.query.q||"").trim().replace(/\\s+/g," ");
     if(query.length<2) return res.json({success:true,data:[]});
     const result=await pool.query(
-      "SELECT n.id,n.full_name,n.ring_name,n.location,'South African' AS nationality,n.weight_division,n.stance,n.career_type,n.wins,n.losses,n.draws,n.no_contests,n.ko_wins,n.photo_url,"+
+      "SELECT n.id,n.full_name,n.ring_name,n.location,'South African' AS nationality,n.weight_division,n.stance,n.career_type,n.wins,n.losses,n.draws,n.no_contests,n.ko_wins,n.career_start_year,n.career_end_year,n.source_url,n.source_name,n.profile_url,n.photo_url,"+
       "COALESCE(NULLIF(h.total_fights,0),n.wins+n.losses+n.draws+n.no_contests)::int AS total_fights,COALESCE(h.total_fights,0)::int AS documented_fights,COALESCE(NULLIF(h.ko_wins,0),n.ko_wins,0)::int AS knockouts,"+
       "CASE WHEN h.total_fights>0 THEN h.history_wins ELSE n.wins END::int AS record_wins,CASE WHEN h.total_fights>0 THEN h.history_losses ELSE n.losses END::int AS record_losses,CASE WHEN h.total_fights>0 THEN h.history_draws ELSE n.draws END::int AS record_draws,"+
       "COALESCE(n.linked_public_fighter_id::text,'') AS linked_public_fighter_id,"+
