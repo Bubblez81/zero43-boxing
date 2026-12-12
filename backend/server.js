@@ -1765,6 +1765,62 @@ function bsaLicenseeData(raw) {
   if(!["listed","verified","needs_review","not_listed"].includes(status)) throw Error("Invalid verification status.");
   return {fullName,normalizedName:nationalKey(fullName),licenceType,gender,province,licenceNumber,year,source,rowNumber,status,notes:String(raw.private_notes||"").slice(0,2000)};
 }
+
+/* Pull the published BSA register directly; admin-only and fail closed if any page cannot be read. */
+function bsaDecodeHtml(value){
+ return String(value||"").replace(/<br\s*\/?>/gi," ").replace(/<[^>]*>/g," ")
+  .replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#0*39;/gi,"'")
+  .replace(/&apos;/gi,"'").replace(/&ndash;/gi,"–").replace(/&mdash;/gi,"—")
+  .replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16)))
+  .replace(/\s+/g," ").trim();
+}
+function parseBsaRegisterPage(html,page){
+ const rows=[];const trMatches=String(html).match(/<tr\b[\s\S]*?<\/tr>/gi)||[];
+ for(const tr of trMatches){
+  const cells=[...tr.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(m=>bsaDecodeHtml(m[1]));
+  if(cells.length<5)continue;
+  const rowNumber=Number(cells[0].replace(/[^\d]/g,""));
+  if(!Number.isInteger(rowNumber)||rowNumber<1||rowNumber>2000)continue;
+  const [full_name,licence_type,gender,province]=cells.slice(1,5);
+  if(!full_name||!licence_type||!province)continue;
+  rows.push({full_name,licence_type,gender,province,register_row_number:rowNumber,register_year:"2026/2027",verification_status:"listed",source_url:"https://boxingsa.co.za/approved-licensees/?bsa_page="+page});
+ }
+ return rows;
+}
+app.post("/api/admin/network/bsa-licensees/sync-official",verifySupabaseUser,requireAdmin,async(req,res)=>{
+ const client=await pool.connect();
+ try{
+  const all=[],pageCounts=[];
+  for(let page=1;page<=12;page++){
+   const url="https://boxingsa.co.za/approved-licensees/?bsa_page="+page;
+   const response=await fetch(url,{headers:{"User-Agent":"Mozilla/5.0 (compatible; ZERO43BoxingNetwork/1.0)","Accept":"text/html"},signal:AbortSignal.timeout(20000)});
+   if(!response.ok)throw new Error("BSA register page "+page+" returned HTTP "+response.status+". No records were changed.");
+   const html=await response.text(),rows=parseBsaRegisterPage(html,page);
+   if(!rows.length)throw new Error("Could not read register rows on BSA page "+page+". No records were changed.");
+   pageCounts.push({page,records:rows.length});all.push(...rows);
+  }
+  const unique=new Map();
+  for(const row of all)unique.set([nationalKey(row.full_name),row.licence_type.toLowerCase(),row.province.toLowerCase()].join("|"),row);
+  if(unique.size<500)throw new Error("Only "+unique.size+" unique BSA entries were read. Safety check stopped the import; no records were changed.");
+  await client.query("BEGIN");let imported=0,updated=0;
+  for(const raw of unique.values()){
+   const d=bsaLicenseeData(raw);
+   const existing=await client.query("SELECT id FROM zero43_bsa_licensees WHERE normalized_name=$1 AND LOWER(licence_type)=LOWER($2) AND LOWER(province)=LOWER($3) AND register_year=$4 LIMIT 1",[d.normalizedName,d.licenceType,d.province,d.year]);
+   if(existing.rows.length){
+    await client.query("UPDATE zero43_bsa_licensees SET gender=$2,register_row_number=$3,source_url=$4,source_checked_at=NOW(),updated_at=NOW() WHERE id=$1",[existing.rows[0].id,d.gender,d.rowNumber,d.source]);updated++;
+   }else{
+    await client.query("INSERT INTO zero43_bsa_licensees(id,full_name,normalized_name,licence_type,gender,province,register_row_number,licence_number,register_year,verification_status,source_url,source_checked_at,private_notes) VALUES($1,$2,$3,$4,$5,$6,$7,'',$8,'listed',$9,NOW(),'')",[randomUUID(),d.fullName,d.normalizedName,d.licenceType,d.gender,d.province,d.rowNumber,d.year,d.source]);imported++;
+   }
+  }
+  await client.query("COMMIT");
+  res.json({success:true,source_records:all.length,unique_records:unique.size,imported,updated,pages:pageCounts});
+ }catch(e){
+  try{await client.query("ROLLBACK");}catch(_){}
+  console.error("Official BSA register sync failed:",e.message);
+  return sendError(res,502,e.message||"Unable to synchronise the official BSA register.");
+ }finally{client.release();}
+});
+
 app.get("/api/admin/network/bsa-licensees",verifySupabaseUser,requireAdmin,async(req,res)=>{
   try {
     const q=nationalKey(req.query.q),type=String(req.query.licence_type||"").trim(),province=String(req.query.province||"").trim(),status=String(req.query.verification_status||"all").trim(),args=[],where=[];
