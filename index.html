@@ -1570,11 +1570,51 @@ function renderApprovedManagerDesk(root){
  const location=matchmakerEl("input");location.placeholder="Optional: filter boxers by city / province";
  const button=matchmakerEl("button","gold-btn","SEARCH BOXER RATINGS");button.type="button";
  const status=matchmakerEl("p","matchmaker-help",""),results=matchmakerEl("div","matchmaker-candidates");
- async function run(){const q=search.value.trim();if(q.length<2){status.textContent="Enter at least two letters of your boxer's name.";return;}button.disabled=true;status.textContent="Searching verified boxer records...";results.innerHTML="";
-  try{const r=await managerApi("/api/manager/search?q="+encodeURIComponent(q)+"&location="+encodeURIComponent(location.value.trim()));status.textContent=r.message||"";if(r.bsa_matches?.length){r.bsa_matches.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}if(r.licensee_matches?.length){r.licensee_matches.forEach(b=>results.appendChild(renderBsaLicenseLead(b)));}if(r.bsa_opponents?.length){results.appendChild(matchmakerEl("h3","","BSA RANKED OPPONENT LEADS"));r.bsa_opponents.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}if(r.matches?.length){const chooser=matchmakerEl("div","matchmaker-candidates");r.matches.forEach(f=>{const pick=matchmakerEl("button","admin-btn",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")+" · "+(f.weight_division||"Division unconfirmed"));pick.type="button";pick.onclick=()=>{search.value=f.full_name;run();};chooser.appendChild(pick);});results.appendChild(chooser);return;}if(!r.target){const external=ZERO43_BOXREC_REFERENCE_RECORDS.filter(b=>b.name.toLowerCase().includes(q.toLowerCase()));if(external.length){results.appendChild(matchmakerEl("h3","","PUBLIC BOXING RECORD REFERENCES"));external.forEach(b=>results.appendChild(renderBoxRecReferenceCard(b)));status.textContent="No matching National Vault record. Showing sourced public record references below; open each source to confirm the latest details.";}return;}
-   results.appendChild(managerBoxerCard(r.target,"BOXER SEARCHED"));
-   if(r.candidates?.length){results.appendChild(matchmakerEl("h3","","POTENTIAL OPPONENTS"));r.candidates.forEach(f=>results.appendChild(managerBoxerCard(f,f.match_label+" · "+f.match_score+"% compatibility indicator")));}
-  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
+ function showPublicReferences(query=""){
+  const q=query.trim().toLowerCase();
+  const list=ZERO43_BOXREC_REFERENCE_RECORDS.filter(b=>!q||b.name.toLowerCase().includes(q)||String(b.division||"").toLowerCase().includes(q));
+  if(!list.length)return 0;
+  results.appendChild(matchmakerEl("h3","","PUBLIC BOXING RECORD REFERENCES ("+list.length+")"));
+  list.forEach(b=>results.appendChild(renderBoxRecReferenceCard(b)));
+  return list.length;
+ }
+ // Always show the available records immediately when the Manager search opens.
+ const initialCount=showPublicReferences();
+ status.textContent=initialCount+" public boxer reference records available. Search by name or division to narrow the list.";
+ async function run(){
+  const q=search.value.trim();
+  results.innerHTML="";
+  if(q.length<2){
+   const count=showPublicReferences();
+   status.textContent=count+" public boxer reference records displayed. Enter at least two letters to search official vault and ranking records.";
+   return;
+  }
+  button.disabled=true;
+  status.textContent="Searching ZERO43 records and public boxer references...";
+  // Display local reference records first, so they remain visible even if the API has no matching vault entry.
+  const publicCount=showPublicReferences(q);
+  try{
+   const r=await managerApi("/api/manager/search?q="+encodeURIComponent(q)+"&location="+encodeURIComponent(location.value.trim()));
+   if(r.bsa_matches?.length){results.appendChild(matchmakerEl("h3","","BSA RANKING MATCHES"));r.bsa_matches.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
+   if(r.licensee_matches?.length){results.appendChild(matchmakerEl("h3","","BSA LICENSEE MATCHES"));r.licensee_matches.forEach(b=>results.appendChild(renderBsaLicenseLead(b)));}
+   if(r.bsa_opponents?.length){results.appendChild(matchmakerEl("h3","","BSA RANKED OPPONENT LEADS"));r.bsa_opponents.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
+   if(r.matches?.length){
+    const chooser=matchmakerEl("div","matchmaker-candidates");
+    r.matches.forEach(f=>{const pick=matchmakerEl("button","admin-btn",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")+" · "+(f.weight_division||"Division unconfirmed"));pick.type="button";pick.onclick=()=>{search.value=f.full_name;run();};chooser.appendChild(pick);});
+    results.appendChild(matchmakerEl("h3","","NATIONAL VAULT NAME MATCHES"));
+    results.appendChild(chooser);
+   }
+   if(r.target){
+    results.appendChild(managerBoxerCard(r.target,"BOXER SEARCHED"));
+    if(r.candidates?.length){results.appendChild(matchmakerEl("h3","","POTENTIAL OPPONENTS"));r.candidates.forEach(f=>results.appendChild(managerBoxerCard(f,f.match_label+" · "+f.match_score+"% compatibility indicator")));}
+   }
+   if(!publicCount&&!r.target&&!r.matches?.length&&!r.bsa_matches?.length&&!r.licensee_matches?.length&&!r.bsa_opponents?.length){
+    results.appendChild(matchmakerEl("p","matchmaker-help","No matching record found. Try the full name, ring name, or weight division."));
+   }
+   status.textContent=(r.message||"Search complete.")+(publicCount?" · "+publicCount+" public reference record(s) shown.":"");
+  }catch(e){
+   status.textContent=(e.message||"ZERO43 search service is unavailable.")+(publicCount?" Public reference records are still displayed below.":"");
+  }finally{button.disabled=false;}
  }
  button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});location.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
  p.append(boxrecLinks,search,location,button,status,results);shell.appendChild(p);root.appendChild(shell);
