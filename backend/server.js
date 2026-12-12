@@ -2294,8 +2294,10 @@ app.get("/api/matchmaker/search",async(req,res)=>{
     // Champion -> #1 below; #1 -> champion above and #2 below; #2 -> #1 above and #3 below.
     const suggestions=[];
     if(targetRating?.designation==="champion"){
-      const below=divisionRatings.rows.find(x=>x.designation==="ranked"&&Number(x.rank_position)===1);
-      if(below)suggestions.push({...below,matchmaking_side:"lower",matchmaking_reason:"Ranked #1 — immediately below the champion",matchmaking_priority:1,source_type:"BSA_RANKING"});
+      const mandatory=divisionRatings.rows.find(x=>x.designation==="ranked"&&Number(x.rank_position)===1);
+      const nextContender=divisionRatings.rows.find(x=>x.designation==="ranked"&&Number(x.rank_position)===2);
+      if(mandatory)suggestions.push({...mandatory,matchmaking_side:"higher",matchmaking_role:"MANDATORY CHALLENGER",matchmaking_reason:"Ranked #1 — the leading contender for a championship opportunity",matchmaking_priority:1,source_type:"BSA_RANKING"});
+      if(nextContender)suggestions.push({...nextContender,matchmaking_side:"lower",matchmaking_role:"NEXT AVAILABLE CONTENDER",matchmaking_reason:"Ranked #2 — the next leading contender in the division",matchmaking_priority:2,source_type:"BSA_RANKING"});
     }else if(Number.isInteger(targetRank)&&targetRank>=1){
       const above=targetRank===1
         ? divisionRatings.rows.find(x=>x.designation==="champion")
