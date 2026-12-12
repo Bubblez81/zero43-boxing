@@ -1934,28 +1934,50 @@ app.get("/api/network/statistics",async(req,res)=>{
 
 app.get("/api/network/fighters", async (req, res) => {
   try {
+    // Public directory uses names and public profile fields from the ZERO43 Intelligence Vault.
+    // Private notes, contact details and administration fields are never returned.
     const result = await pool.query(`
-      SELECT id, full_name, ring_name, location, nationality,
-             weight_division, stance, wins, losses, draws,
-             bio, photo_url, social_url
-      FROM zero43_fighters
-      WHERE status = 'published'
-      ORDER BY full_name ASC
+      SELECT n.id,n.full_name,n.ring_name,n.location,'South African' AS nationality,
+             n.weight_division,n.stance,n.wins,n.losses,n.draws,n.photo_url,
+             COALESCE(n.linked_public_fighter_id::text,'') AS linked_public_fighter_id,
+             EXISTS(
+               SELECT 1 FROM zero43_bsa_rankings b
+               WHERE LOWER(TRIM(b.full_name))=LOWER(TRIM(n.full_name))
+                 AND b.designation='champion'
+             ) OR EXISTS(
+               SELECT 1 FROM zero43_rankings r
+               WHERE r.fighter_id=n.linked_public_fighter_id AND r.status='published'
+                 AND r.designation='champion'
+             ) AS is_champion,
+             EXISTS(
+               SELECT 1 FROM zero43_bsa_rankings b
+               WHERE LOWER(TRIM(b.full_name))=LOWER(TRIM(n.full_name))
+                 AND b.rank_position=1
+             ) OR EXISTS(
+               SELECT 1 FROM zero43_rankings r
+               WHERE r.fighter_id=n.linked_public_fighter_id AND r.status='published'
+                 AND r.rank_position=1
+             ) AS is_number_one
+      FROM zero43_national_fighters n
+      WHERE n.verification_status <> 'rejected'
+      ORDER BY LOWER(n.full_name) ASC
     `);
     res.json({ success: true, data: result.rows });
   } catch (error) {
-    console.error("Public fighter directory failed:", error.message);
-    return sendError(res, 500, "Unable to load fighter profiles.");
+    console.error("ZERO43 Intelligence Vault fighter directory failed:", error.message);
+    return sendError(res, 500, "Unable to load fighter names from the ZERO43 Intelligence Vault.");
   }
 });
 
 app.get("/api/network/fighters/:id/fights", async (req,res) => {
   try {
-    const fighter=await pool.query("SELECT id FROM zero43_fighters WHERE id=$1 AND status='published'",[req.params.id]);
+    const fighter=await pool.query("SELECT id FROM zero43_national_fighters WHERE id=$1 AND verification_status<>'rejected'",[req.params.id]);
     if(!fighter.rows.length) return sendError(res,404,"Fighter profile not found.");
-    const result=await pool.query("SELECT id,opponent,fight_date,event_name,result,method,rounds,notes,source_url FROM zero43_fight_history WHERE fighter_id=$1 ORDER BY fight_date DESC NULLS LAST,created_at DESC",[req.params.id]);
+    const result=await pool.query(`SELECT id,opponent_name AS opponent,fight_date,event_name,result,method,rounds,notes,source_url
+      FROM zero43_national_fight_history WHERE national_fighter_id=$1
+      ORDER BY fight_date DESC NULLS LAST,created_at DESC`,[req.params.id]);
     res.json({success:true,data:result.rows});
-  } catch(error) { console.error("Public fight history failed:",error.message); return sendError(res,500,"Unable to load this fighter's fight history."); }
+  } catch(error) { console.error("ZERO43 Vault fight history failed:",error.message); return sendError(res,500,"Unable to load this fighter's fight history."); }
 });
 app.get("/api/network/rankings",async(req,res)=>{
   try{
