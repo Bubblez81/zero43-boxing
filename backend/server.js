@@ -688,6 +688,35 @@ async function initializeNetworkTables() {
       SELECT 1 FROM zero43_national_fighters WHERE normalized_name='a mthelanga'
     );
   `);
+  // Add/update three more user-supplied professional boxer profiles.
+  const suppliedBoxers = [
+    {name:'Siseko Teyisi',normalized:'siseko teyisi',ring:'King Panda',division:'Light Flyweight',location:'Mdantsane, East London, Eastern Cape, South Africa',wins:10,losses:0,draws:0,start:2023,end:2026,notes:'User supplied professional record 10-0-0; six recent bout results shown as wins. Ring name King Panda. KO total and external source not supplied.'},
+    {name:'Siseko Makeleni',normalized:'siseko makeleni',ring:'',division:'Lightweight',location:'Eastern Cape, South Africa',wins:10,losses:5,draws:0,start:2014,end:2024,notes:'User supplied professional record 10-5-0; recent bout-result sequence supplied separately. KO total and external source not supplied.'},
+    {name:'Oumpie Sibeko',normalized:'oumpie sibeko',ring:'',division:'Lightweight',location:'Qwa Qwa, Free State, South Africa',wins:4,losses:3,draws:1,start:2012,end:2026,notes:'User supplied professional record 4-3-1; formerly known as Oumpie Stevens. Recent bout-result sequence supplied separately. KO total and external source not supplied.'}
+  ];
+  for (const boxer of suppliedBoxers) {
+    await pool.query(`
+      UPDATE zero43_national_fighters
+      SET full_name=$2, ring_name=$3, career_type='professional', gender='Male',
+          weight_division=$4, location=$5, wins=$6, losses=$7, draws=$8,
+          no_contests=0, career_start_year=$9, career_end_year=$10,
+          verification_status='in_review',
+          source_name='User-supplied details; verification pending',
+          source_checked_at=NOW(), private_notes=$11
+      WHERE normalized_name=$1
+    `, [boxer.normalized,boxer.name,boxer.ring,boxer.division,boxer.location,
+         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
+    await pool.query(`
+      INSERT INTO zero43_national_fighters
+        (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
+         wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,
+         verification_status,source_name,source_checked_at,private_notes)
+      SELECT gen_random_uuid(),$2,$1,$3,'professional','Male',$4,$5,$6,$7,$8,0,NULL,
+             $9,$10,'in_review','User-supplied details; verification pending',NOW(),$11
+      WHERE NOT EXISTS (SELECT 1 FROM zero43_national_fighters WHERE normalized_name=$1)
+    `, [boxer.normalized,boxer.name,boxer.ring,boxer.division,boxer.location,
+         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
+  }
   // Add the next batch of user-supplied South African professional boxer records.
   // Overall records are taken from the numeric record strings; KO totals are left unknown.
   await pool.query(`
