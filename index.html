@@ -2246,6 +2246,19 @@ async function loadMyPublicBoxingEvent(event){
   finally{button.disabled=false;button.textContent="LOAD MY EVENT";}
 }
 
+let eventExpiryRefreshTimer=null;
+function scheduleEventExpiryRefresh(){
+  if(eventExpiryRefreshTimer)clearTimeout(eventExpiryRefreshTimer);
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Johannesburg",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const part=name=>Number(parts.find(x=>x.type===name).value);
+  const nextMidnightUtc=Date.UTC(part("year"),part("month")-1,part("day")+1)-2*60*60*1000;
+  const delay=Math.max(1000,nextMidnightUtc-Date.now()+250);
+  eventExpiryRefreshTimer=setTimeout(()=>{
+    if(activeNetworkPage==="EVENTS")loadNetworkEvents();
+    else scheduleEventExpiryRefresh();
+  },delay);
+}
+
 async function loadNetworkEvents() {
   const results=document.getElementById("networkResults");
   results.innerHTML="";
@@ -2264,6 +2277,7 @@ async function loadNetworkEvents() {
       results.appendChild(makeNetworkRecordCard(e.title,meta,desc,e.poster_url,e.ticket_url,"TICKETS / EVENT DETAILS ↗"));
     });
   } catch(error) { document.getElementById("networkNotice").textContent=error.message; }
+  scheduleEventExpiryRefresh();
 }
 
 function showNetworkPage(page,button) {
