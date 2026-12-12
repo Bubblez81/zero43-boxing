@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v42-public-record-source-labels";
+const CACHE_NAME = "zero43-boxing-v43-records-visible-on-open";
 
 const APP_FILES = [
   "./",
