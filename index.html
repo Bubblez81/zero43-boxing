@@ -3752,7 +3752,7 @@ function addAdminRecordLine(container,title,detail,id,kind,status,record) {
   const actions=document.createElement("div");
   const edit=document.createElement("button"); edit.className="admin-btn"; edit.textContent="EDIT";
   edit.onclick=()=>startEditNetworkRecord(kind,record);
-  const toggle=document.createElement("button"); toggle.className="admin-btn"; toggle.textContent=status==="published"?"UNPUBLISH":"PUBLISH";
+  const toggle=document.createElement("button"); toggle.className="admin-btn"; toggle.textContent=kind==="events"?(status==="published"?"UNPUBLISH EVENT":"APPROVE & PUBLISH"):(status==="published"?"UNPUBLISH":"PUBLISH");
   toggle.onclick=async()=>{
     toggle.disabled=true;
     try {
@@ -3760,9 +3760,9 @@ function addAdminRecordLine(container,title,detail,id,kind,status,record) {
       await loadNetworkAdmin();
     } catch(error){alert(error.message);toggle.disabled=false;}
   };
-  const remove=document.createElement("button"); remove.className="admin-btn"; remove.textContent="DELETE";
+  const remove=document.createElement("button"); remove.className="admin-btn"; remove.textContent=kind==="events"?"REJECT / DELETE":"DELETE";
   remove.onclick=async()=>{
-    if(!confirm("Delete this "+kind.slice(0,-1)+" record? This cannot be undone.")) return;
+    if(!confirm(kind==="events"?"Reject and permanently delete this event submission? This cannot be undone.":"Delete this "+kind.slice(0,-1)+" record? This cannot be undone.")) return;
     remove.disabled=true;
     try { await networkAdminRequest(`/api/admin/network/${kind}/${encodeURIComponent(id)}`,{method:"DELETE"}); await loadNetworkAdmin(); }
     catch(error){alert(error.message);remove.disabled=false;}
