@@ -901,7 +901,6 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Ricardo Du Plessis","ricardo du plessis","","professional","Heavyweight","South Africa",1,1,0,0,2026,2026,null,"User supplied record 1-1-0; ranking position #1198; professional status inferred from supplied boxer ranking list."],
     ["Wanda Duda","wanda duda","","professional","Featherweight","South Africa",0,2,0,0,2024,2025,null,"User supplied record 0-2-0; ranking position #1576; professional status inferred from supplied boxer ranking list."],
     ["Amzolele Dyeyi","amzolele dyeyi","","professional","Bantamweight","South Africa",6,0,0,0,2024,2026,null,"User supplied record 6-0-0; ranking position #149; professional status inferred from supplied boxer ranking list."]
-  ];
     ["Mawethu Limo","mawethu limo","","professional","Bantamweight","Eastern Cape, South Africa",3,6,0,0,2018,2026,null,"User-supplied ranking #681; record 3-6-0; verification pending."],
     ["Sandile Lolwana","sandile lolwana","","professional","Light Flyweight","Eastern Cape, South Africa",1,0,0,0,2026,2026,null,"User-supplied ranking #338; record 1-0-0; verification pending."],
     ["Siphosethu Madasi","siphosethu madasi","","professional","Flyweight","Eastern Cape, South Africa",1,3,0,0,2017,2026,null,"User-supplied ranking #590; record 1-3-0; verification pending."],
@@ -1154,7 +1153,8 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Zekhethelo Dladla","zekhethelo dladla","","professional","Heavyweight","KwaZulu-Natal, South Africa",2,0,0,0,2025,2026,null,"User-supplied ranking #633; record 2-0-0; verification pending."],
     ["Lindokuhle Dlamini","lindokuhle dlamini","","professional","Lightweight","KwaZulu-Natal, South Africa",5,5,1,0,2019,2026,null,"User-supplied ranking #749; record 5-5-1; verification pending."],
     ["Lindani Duba","lindani duba","","professional","Super Bantamweight","KwaZulu-Natal, South Africa",2,0,0,0,2026,2026,null,"Latest supplied ranking entry; existing boxer, do not duplicate."],
-    ["Sandile Dumisa","sandile dumisa","","professional","Super Featherweight","KwaZulu-Natal, South Africa",4,7,0,0,2021,2026,null,"User-supplied ranking #789; record 4-7-0; verification pending."],
+    ["Sandile Dumisa","sandile dumisa","","professional","Super Featherweight","KwaZulu-Natal, South Africa",4,7,0,0,2021,2026,null,"User-supplied ranking #789; record 4-7-0; verification pending."]
+  ];
   let saved = 0, failed = 0;
   for (const b of boxers) {
     const [name, normalized, ring, type, division, location, wins, losses, draws, nc, start, end, ko, notes] = b;
