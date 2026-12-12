@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v53-mobile-logo-and-startup-fix";
+const CACHE_NAME = "zero43-boxing-v54-blocking-sdk-fallback";
 
 const APP_FILES = [
   "./",
