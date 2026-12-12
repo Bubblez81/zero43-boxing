@@ -1967,7 +1967,6 @@ app.get("/api/network/events", async (req, res) => {
   try {
     // Expiry follows South African local time: the event disappears at 00:00
     // on the calendar day after its event_date.
-    await pool.query("DELETE FROM zero43_events WHERE event_date < (NOW() AT TIME ZONE 'Africa/Johannesburg')::date");
     const result = await pool.query(`
       SELECT id, title, promoter, venue, city, event_date,
              description, poster_url, ticket_url
@@ -2636,9 +2635,6 @@ initializeNetworkTables()
     app.listen(PORT, () => {
       console.log(`ZERO43 Boxing API running on port ${PORT}`);
       console.log("ZERO43 boxing network tables are ready.");
-      const removeExpiredEvents=()=>pool.query("DELETE FROM zero43_events WHERE event_date < (NOW() AT TIME ZONE 'Africa/Johannesburg')::date").catch(error=>console.error("Event expiry cleanup failed:",error.message));
-      removeExpiredEvents();
-      setInterval(removeExpiredEvents,30000);
     });
   })
   .catch(error => {
