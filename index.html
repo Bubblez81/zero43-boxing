@@ -1493,7 +1493,58 @@ function matchmakerGate(root,notice,title,description){root.innerHTML="";const p
 async function loadMatchmakerDesk(){const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");root.innerHTML="";notice.textContent="Checking matchmaker access...";try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(!data.session){renderMatchmakerSignIn(root,notice);return;}const access=await matchmakerApi("/api/matchmaker/access");if(!access.application){renderMatchmakerApplication(root,notice);return;}if(access.application.status!=="approved"){const p=matchmakerGate(root,notice,"MATCHMAKER ACCESS "+access.application.status.toUpperCase(),"Your application is "+access.application.status+". An administrator must approve your account before opponent searching is enabled. The National Boxer Vault is not accessible here.");p.appendChild(matchmakerEl("p","matchmaker-help","Account: "+access.application.email));const refresh=matchmakerEl("button","gold-btn","CHECK APPROVAL STATUS");refresh.type="button";refresh.onclick=()=>loadMatchmakerDesk();p.appendChild(refresh);const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();loadMatchmakerDesk();};p.appendChild(out);return;}renderApprovedMatchmakerDesk(root,notice);}catch(e){notice.textContent=e.message;matchmakerGate(root,notice,"MATCHMAKER SIGN-IN REQUIRED","Sign in with your registered matchmaker account. Only approved accounts can use this desk.");}}
 function renderMatchmakerSignIn(root,notice){const p=matchmakerGate(root,notice,"REGISTERED MATCHMAKERS ONLY","Sign in to an approved account, or create an account and submit it for administrator approval. The National Boxer Vault remains private.");const email=matchmakerEl("input");email.type="email";email.placeholder="Email address";email.autocomplete="email";const password=matchmakerEl("input");password.type="password";password.placeholder="Password (minimum 8 characters)";const status=matchmakerEl("p","matchmaker-help","");const signin=matchmakerEl("button","gold-btn","SIGN IN");signin.type="button";signin.onclick=async()=>{status.textContent="Signing in...";try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await loadMatchmakerDesk();}catch(e){status.textContent=e.message;}};const signup=matchmakerEl("button","admin-btn","CREATE MATCHMAKER ACCOUNT");signup.type="button";signup.onclick=async()=>{if(!email.value.trim()||password.value.length<8){status.textContent="Enter an email and a password of at least 8 characters.";return;}status.textContent="Creating account...";try{const {data,error}=await supabaseClient.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(!data.session){status.textContent="Account created. Confirm your email, then return here to sign in and apply for approval.";}else{await loadMatchmakerDesk();}}catch(e){status.textContent=e.message;}};const forgot=matchmakerEl("button","auth-link","FORGOT PASSWORD?");forgot.type="button";forgot.onclick=async()=>{try{if(!email.value.trim())throw new Error("Enter your email address first.");const {error}=await supabaseClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:window.location.origin+window.location.pathname});if(error)throw error;status.textContent="Password reset email sent.";}catch(e){status.textContent=e.message;}};p.append(matchmakerEl("label","","EMAIL ADDRESS"),email,matchmakerEl("label","","PASSWORD"),password,signin,signup,forgot,status);}
 function renderMatchmakerApplication(root,notice){const p=matchmakerGate(root,notice,"APPLY FOR MATCHMAKER ACCESS","Complete this application for ZERO43 administrator review. Opponent searching remains locked until approval.");const fields=[["full_name","Full name","text"],["organisation","Organisation / promotion / boxing body","text"],["role_title","Your role","text"],["contact_number","Contact number (optional)","tel"],["reason","Tell us about your matchmaker experience","textarea"]],inputs={};fields.forEach(([key,label,type])=>{p.appendChild(matchmakerEl("label","",label));const el=matchmakerEl(type==="textarea"?"textarea":"input");if(type!=="textarea")el.type=type;el.placeholder=label;inputs[key]=el;p.appendChild(el);});const status=matchmakerEl("p","matchmaker-help","");const submit=matchmakerEl("button","gold-btn","SUBMIT FOR APPROVAL");submit.type="button";submit.onclick=async()=>{submit.disabled=true;status.textContent="Submitting...";try{const body={};Object.keys(inputs).forEach(k=>body[k]=inputs[k].value.trim());await matchmakerApi("/api/matchmaker/apply",{method:"POST",body:JSON.stringify(body)});await loadMatchmakerDesk();}catch(e){status.textContent=e.message;submit.disabled=false;}};const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();loadMatchmakerDesk();};p.append(submit,status,out);}
-function renderApprovedMatchmakerDesk(root,notice){const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");p.append(matchmakerEl("h3","","BOXER RATINGS & RECORD SEARCH"),matchmakerEl("p","matchmaker-help","Search ZERO43 Intelligence for boxer names and published ratings. Results may include BSA national rankings and ZERO43 records, with their source and verification status clearly identified. The private National Boxer Vault remains restricted to administrators."));const search=matchmakerEl("input");search.type="search";search.placeholder="Type the boxer's name or ring name";const button=matchmakerEl("button","gold-btn","SEARCH BOXER RATINGS");button.type="button";const status=matchmakerEl("p","matchmaker-help",""),results=matchmakerEl("div","matchmaker-candidates");async function run(){const q=search.value.trim();if(q.length<2){status.textContent="Type at least two letters of the boxer's name.";return;}button.disabled=true;status.textContent="Searching verified national records...";results.innerHTML="";try{const r=await matchmakerApi("/api/matchmaker/search?q="+encodeURIComponent(q));status.textContent=r.message||"";if(r.bsa_matches?.length){r.bsa_matches.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}if(r.licensee_matches?.length){r.licensee_matches.forEach(b=>results.appendChild(renderBsaLicenseLead(b)));}if(r.bsa_opponents?.length){results.appendChild(matchmakerEl("h3","","BSA RANKED OPPONENT LEADS"));r.bsa_opponents.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}if(r.matches?.length){const chooser=matchmakerEl("div","matchmaker-candidates");r.matches.forEach(f=>{const pick=matchmakerEl("button","admin-btn",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")+" · "+(f.weight_division||"Division unconfirmed"));pick.type="button";pick.onclick=()=>{search.value=f.full_name;run();};chooser.appendChild(pick);});results.appendChild(chooser);return;}if(!r.target)return;results.appendChild(renderVaultBoxerCard(r.target,"SEARCHED BOXER"));if((r.candidates||[]).length){results.appendChild(matchmakerEl("h3","","POTENTIAL OPPONENTS"));r.candidates.forEach(x=>results.appendChild(renderVaultBoxerCard(x,x.match_label+" · "+x.match_score+"% match",r.target.id)));}}catch(e){status.textContent=e.message;}finally{button.disabled=false;}}button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});p.append(search,button,status,results);shell.appendChild(p);root.appendChild(shell);notice.textContent="Approved matchmaker access active. Search uses verified records from the private National Boxer Vault.";}
+function renderApprovedMatchmakerDesk(root,notice){
+ const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
+ p.append(matchmakerEl("h3","","INTELLIGENT MATCHMAKER DESK"),matchmakerEl("p","matchmaker-help","Search any boxer by full name or ring name. ZERO43 checks the BSA ratings and the available National Boxer Vault records, then identifies relevant boxers in the same gender and weight division. Suggestions are based on published rankings and are not confirmed fight agreements."));
+ const search=matchmakerEl("input");search.type="search";search.placeholder="Enter a boxer's full name or ring name";
+ const button=matchmakerEl("button","gold-btn","ANALYSE BOXER & FIND MATCHUPS");button.type="button";
+ const status=matchmakerEl("p","matchmaker-help",""),results=matchmakerEl("div","matchmaker-candidates");
+ async function run(){
+  const q=search.value.trim();
+  if(q.length<2){status.textContent="Type at least two letters of the boxer's name.";return;}
+  button.disabled=true;status.textContent="Checking BSA ratings, division and boxer records...";results.innerHTML="";
+  try{
+   const r=await matchmakerApi("/api/matchmaker/search?q="+encodeURIComponent(q));
+   if(r.target){
+    if(r.target.source_type==="BSA_RANKING"){
+     const source=r.target.bsa_rankings?.[0]||r.target;
+     results.appendChild(renderBsaRankingLead(source));
+     results.appendChild(matchmakerEl("p","matchmaker-help","This boxer was identified from the published BSA ratings. A verified ZERO43 Vault profile and full fight record were not found in this search."));
+    }else{
+     results.appendChild(renderVaultBoxerCard(r.target,"BOXER SEARCHED"));
+     if(r.target.bsa_rankings?.length){
+      results.appendChild(matchmakerEl("h4","","PUBLISHED BSA RATING"));
+      r.target.bsa_rankings.forEach(b=>results.appendChild(renderBsaRankingLead(b)));
+     }
+    }
+   }else{
+    (r.bsa_matches||[]).forEach(b=>results.appendChild(renderBsaRankingLead(b)));
+    (r.licensee_matches||[]).forEach(b=>results.appendChild(renderBsaLicenseLead(b)));
+   }
+   if(r.bsa_matchmaking_suggestions?.length){
+    results.appendChild(matchmakerEl("h3","","RANKING-BASED MATCHMAKING SUGGESTIONS"));
+    results.appendChild(matchmakerEl("p","matchmaker-help","ZERO43 prioritises the champion and adjacent ranked boxers in the same gender and weight division."));
+    r.bsa_matchmaking_suggestions.forEach(b=>{
+     const card=renderBsaRankingLead(b);
+     card.appendChild(matchmakerEl("p","matchmaker-help","MATCHMAKING BASIS: "+(b.matchmaking_reason||"Same division and gender ranking match")));
+     results.appendChild(card);
+    });
+   }else if(r.target){
+    results.appendChild(matchmakerEl("p","matchmaker-help","No BSA-ranked matchup suggestions could be generated. Check whether the boxer has a confirmed gender, division and current published rating."));
+   }
+   if(r.candidates?.length){
+    results.appendChild(matchmakerEl("h3","","ADDITIONAL ZERO43 BOXER RECORDS IN THIS DIVISION"));
+    r.candidates.forEach(x=>results.appendChild(renderVaultBoxerCard(x,x.match_label,r.target?.id||"")));
+   }
+   status.textContent=r.message||"Search complete.";
+   if(!r.target&&!r.bsa_matches?.length&&!r.licensee_matches?.length)status.textContent=r.message||"No boxer record found.";
+  }catch(e){status.textContent=e.message;}
+  finally{button.disabled=false;}
+ }
+ button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
+ p.append(search,button,status,results);shell.appendChild(p);root.appendChild(shell);
+ notice.textContent="Approved matchmaker access active. The desk analyses BSA rankings and same-division boxer records. The private National Boxer Vault remains restricted.";
+}
 function renderBsaRankingLead(b){
  const card=matchmakerEl("article","matchmaker-candidate");
  const position=b.designation==="champion"?"BSA CHAMPION":b.designation==="international"?"BSA INTERNATIONAL":"BSA #"+b.rank_position;
