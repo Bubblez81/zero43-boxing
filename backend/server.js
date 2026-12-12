@@ -707,7 +707,7 @@ async function initializeNetworkTables() {
   // Add/update the next batch of supplied South African boxer records.
   const moreSuppliedBoxers = [
     {name:'Siphiwe Mbhele',normalized:'sip­hiwe mbhele'.replace('­',''),division:'Super Welterweight',location:'Gauteng, South Africa',type:'professional',wins:5,losses:1,draws:0,start:2022,end:2025,notes:'User supplied professional record 5-1-0; recent bout sequence: win, win, loss, win, win, win. KO total not supplied.'},
-    {name:'Siphelele Myeza',normalized:'siphelele myeza',division:'Minimumweight',location:'Durban, KwaZulu-Natal, South Africa',type:'professional',wins:12,losses:4,draws:0,start:2017,end:2026,notes:'User supplied professional record 12-4-0; recent bout sequence: win, loss, win, loss, win, win. KO total not supplied.'},
+    {name:'Siphelele Myeza',normalized:'siphelele myeza',division:'Mini Flyweight',location:'Durban, KwaZulu-Natal, South Africa',type:'professional',wins:12,losses:4,draws:0,start:2017,end:2026,notes:'User supplied professional record 12-4-0; recent bout sequence: win, loss, win, loss, win, win. KO total not supplied.'},
     {name:'Siphesihle Mkhonza',normalized:'siphesihle mkhonza',division:'Light Flyweight',location:'KwaZulu-Natal, South Africa',type:'professional',wins:1,losses:3,draws:0,start:2022,end:2026,notes:'User supplied professional record 1-3-0; recent bout sequence: loss, loss, loss, win. KO total not supplied.'},
     {name:'Siphesihle Mpolweni',normalized:'siphesihle mpolweni',ring:'Ben 10',division:'Super Bantamweight',location:'Makhanda, Eastern Cape, South Africa',type:'professional',wins:3,losses:2,draws:0,start:2024,end:2026,notes:'User supplied professional record 3-2-0; ring name Ben 10; recent bout sequence: win, win, loss, win, loss. KO total not supplied.'},
     {name:'Siphamandla Baleni',normalized:'siphamandla baleni',ring:'Toytoy',division:'Minimumweight',location:'Mthatha, Eastern Cape, South Africa',type:'professional',wins:22,losses:9,draws:2,start:2011,end:2026,notes:'User supplied professional record 22-9-2; ring name Toytoy; recent bout sequence: win, loss, loss, loss, loss, win. KO total not supplied.'},
@@ -791,7 +791,7 @@ async function initializeNetworkTables() {
        'User supplied professional record 3-0-1; recent bout-result sequence supplied separately. KO total and source not supplied.'),
       ('Sivenathi Qwemeshe','sivenathi qwemeshe','', 'Featherweight','East London, Eastern Cape, South Africa',1,6,0,2019,2026,
        'User supplied professional record 1-6-0; recent bout-result sequence supplied separately. KO total and source not supplied.'),
-      ('Sivenathi July','sivenathi july','', 'Minimumweight','South Africa',4,0,0,2024,2026,
+      ('Sivenathi July','sivenathi july','', 'Mini Flyweight','South Africa',4,0,0,2024,2026,
        'User supplied professional record 4-0-0; four recent bout results shown as wins. KO total and source not supplied.'),
       ('Sivenathi Adonisi','sivenathi adonisi','', 'Flyweight','South Africa',3,0,0,2025,2026,
        'User supplied professional record 3-0-0; three recent bout results shown as wins. KO total and source not supplied.'),
@@ -860,7 +860,7 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Sive Mqhayi","sive mqhayi","","professional","Flyweight","South Africa",0,2,0,0,2023,2024,null,"User supplied 0-2-0."],
     ["Sivenathi Nolawu","sivenathi nolawu","","professional","Welterweight","Eastern Cape, South Africa",7,5,2,0,2015,2026,null,"User supplied 7-5-2."],
     ["Sivenathi Nomtayi","sivenathi nomtayi","","professional","Super Featherweight","Western Cape, South Africa",3,0,1,0,2025,2026,null,"User supplied 3-0-1."],
-    ["Sivenathi July","sivenathi july","","professional","Minimumweight","South Africa",4,0,0,0,2024,2026,null,"User supplied 4-0-0."],
+    ["Sivenathi July","sivenathi july","","professional","Mini Flyweight","South Africa",4,0,0,0,2024,2026,null,"User supplied 4-0-0."],
     ["Sivenathi Adonisi","sivenathi adonisi","","professional","Flyweight","South Africa",3,0,0,0,2025,2026,null,"User supplied 3-0-0."],
     ["A Mthelanga","a mthelanga","","amateur",null,null,0,1,0,0,2025,2025,null,"BoxRec ID 1473151; user supplied amateur 0-1-0; division and location not supplied."],
     ["Siseko Makeleni","siseko makeleni","","professional","Lightweight","Eastern Cape, South Africa",10,5,0,0,2014,2024,null,"User supplied 10-5-0."],
@@ -905,7 +905,7 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Inathi Moyikho","inathi moyikho","","professional","Welterweight","Eastern Cape, South Africa",1,1,0,0,2026,2026,null,"User-supplied ranking #1924; record 1-1-0; verification pending."],
     ["Likho Msheshwe","likho msheshwe","","professional","Super Flyweight","Eastern Cape, South Africa",0,2,0,0,2026,2026,null,"User-supplied ranking #762; record 0-2-0; verification pending."],
     ["Uyathandwa Mtongana","uyathandwa mtongana","","professional","Super Bantamweight","Eastern Cape, South Africa",0,2,1,0,2025,2026,null,"User-supplied ranking #1073; record 0-2-1; verification pending."],
-    ["Athanathi Mxoli","athanathi mxoli","","professional","Minimumweight","Eastern Cape, South Africa",3,2,1,0,2023,2026,null,"User-supplied ranking #109; record 3-2-1; verification pending."],
+    ["Athanathi Mxoli","athanathi mxoli","","professional","Mini Flyweight","Eastern Cape, South Africa",3,2,1,0,2023,2026,null,"User-supplied ranking #109; record 3-2-1; verification pending."],
     ["Aphelele Myoyo","aphelele myoyo","","professional","Minimumweight","Eastern Cape, South Africa",0,1,0,0,2025,2025,null,"User-supplied ranking #323; record 0-1-0; career end-year separator was malformed; year range interpreted cautiously."],
     ["Mpumelelo Nyalela","mpumelelo nyalela","","professional","Bantamweight","Eastern Cape, South Africa",1,0,0,0,2026,2026,null,"User-supplied ranking #561; record 1-0-0; verification pending."],
     ["Sikhokele Nyamakazi","sikhokele nyamakazi","","professional","Lightweight","Eastern Cape, South Africa",0,1,0,0,2026,2026,null,"User-supplied ranking #2548; record 0-1-0; verification pending."],
@@ -936,7 +936,7 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Cwenga Tolana","cwenga tolana","","professional","Flyweight","Eastern Cape, South Africa",0,1,0,0,2026,2026,null,"User-supplied ranking #720; record 0-1-0; name normalization needs later verification."],
     ["Nkosinathi Tubelo","nkosinathi tubelo","","professional","Super Lightweight","Eastern Cape, South Africa",0,1,0,0,2026,2026,null,"User-supplied ranking #2791; record 0-1-0; verification pending."],
     ["Athenkosi Tunzi","athenkosi tunzi","","professional","Light Flyweight","Eastern Cape, South Africa",5,2,0,0,2024,2026,null,"User-supplied ranking #149; record 5-2-0; verification pending."],
-    ["Nhlanhla Tyirha","nhlanhla tyirha","","professional","Minimumweight","Eastern Cape, South Africa",13,3,3,0,2018,2026,null,"User-supplied ranking #14; record 13-3-3; verification pending."],
+    ["Nhlanhla Tyirha","nhlanhla tyirha","","professional","Mini Flyweight","Eastern Cape, South Africa",13,3,3,0,2018,2026,null,"User-supplied ranking #14; record 13-3-3; verification pending."],
     ["Sinovuyo Velani","sinovuyo velani","","professional","Super Bantamweight","Eastern Cape, South Africa",1,0,0,0,2025,2025,null,"User-supplied ranking #1219; record 1-0-0; verification pending."],
     ["Tuvia Wewege","tuvia wewege","","professional","Light Heavyweight","Eastern Cape, South Africa",7,4,0,0,2021,2026,null,"User-supplied ranking #565; record 7-4-0; verification pending."],
     ["Steven Wyngaard","steven wyngaard","","professional","Featherweight","Eastern Cape, South Africa",0,1,0,0,2025,2025,null,"User-supplied ranking #1604; record 0-1-0; verification pending."],
@@ -1083,7 +1083,7 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Richard Moloko","richard moloko","","professional","Welterweight","Gauteng, South Africa",0,2,0,0,2019,2026,null,"User-supplied ranking #2324; record 0-2-0; verification pending."],
     ["Themba Motau","themba motau","","professional","Flyweight","Gauteng, South Africa",1,1,1,0,2024,2026,null,"User-supplied ranking #412; record 1-1-1; verification pending."],
     ["Ntokozo Msibi","ntokozo msibi","","professional","Lightweight","Gauteng, South Africa",1,4,2,0,2022,2026,null,"User-supplied ranking #1094; record 1-4-2; verification pending."],
-    ["Mpendulo Msimanga","mpendulo msimanga","","professional","Minimumweight","Gauteng, South Africa",7,0,0,0,2025,2026,null,"User-supplied ranking #46; record 7-0-0; verification pending."],
+    ["Mpendulo Msimanga","mpendulo msimanga","","professional","Mini Flyweight","Gauteng, South Africa",7,0,0,0,2025,2026,null,"User-supplied ranking #46; record 7-0-0; verification pending."],
     ["Sameer Mulla","sameer mulla","","professional","Bantamweight","Gauteng, South Africa",8,0,1,0,2022,2026,null,"User-supplied ranking #205; record 8-0-1; verification pending."],
     ["Tristen Naidoo","tristen naidoo","","professional","Lightweight","Gauteng, South Africa",7,3,1,0,2022,2026,null,"User-supplied ranking #686; record 7-3-1; verification pending."],
     ["Rokounda Ndandeleni","rokounda ndandeleni","","professional","Super Flyweight","Gauteng, South Africa",2,0,0,0,2026,2026,null,"User-supplied ranking #368; record 2-0-0; verification pending."],
@@ -1128,7 +1128,7 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Lucky Monyebane","lucky monyebane","","professional","Super Featherweight","Dikebu, North-West, South Africa",13,5,0,0,2015,2026,null,"User-supplied ranking #421; record 13-5-0; verification pending."],
     ["Thabiso Mthembu","thabiso mthembu","","professional","Welterweight","KwaMashu, KwaZulu-Natal, South Africa",1,4,1,0,2021,2026,null,"User-supplied ranking #1473; record 1-4-1; verification pending."],
     ["Xolani Mgidi","xolani mgidi","","professional","Super Lightweight","Oogies, Mpumalanga, South Africa",9,12,0,0,2014,2026,null,"User-supplied ranking #1095; record 9-12-0; verification pending."],
-    ["Siphelele Myeza","siphelele myeza","","professional","Minimumweight","Durban, KwaZulu-Natal, South Africa",12,4,0,0,2017,2026,null,"Latest user-supplied ranking record 12-4-0; duplicate existing profile."],
+    ["Siphelele Myeza","siphelele myeza","","professional","Mini Flyweight","Durban, KwaZulu-Natal, South Africa",12,4,0,0,2017,2026,null,"Latest user-supplied ranking record 12-4-0; duplicate existing profile."],
     ["Njabulo Buthelezi","njabulo buthelezi","","professional","Flyweight","KwaZulu-Natal, South Africa",7,11,0,0,2021,2026,null,"User-supplied ranking #45; record 7-11-0; verification pending."],
     ["Sabelo Cebekhulu","sabelo cebekhulu","","professional","Bantamweight","KwaZulu-Natal, South Africa",8,3,0,0,2019,2026,null,"User-supplied ranking #170; record 8-3-0; verification pending."],
     ["Zekhethelo Dladla","zekhethelo dladla","","professional","Heavyweight","KwaZulu-Natal, South Africa",2,0,0,0,2025,2026,null,"User-supplied ranking #633; record 2-0-0; verification pending."],
@@ -1243,6 +1243,21 @@ async function ensureUserSuppliedNationalBoxers() {
     }
   }
   console.log("ZERO43 supplied boxer recovery complete:",{saved,failed,total:boxers.length});
+  // Correct the five confirmed Mini Flyweight profiles in the live vault.
+  // This runs after the seed refresh so older seed rows cannot overwrite the correction.
+  const miniFlyweightCorrections = await pool.query(`
+    UPDATE zero43_national_fighters
+    SET weight_division='Mini Flyweight', updated_at=NOW()
+    WHERE normalized_name = ANY($1::varchar[])
+    RETURNING full_name, weight_division
+  `, [[
+    'siphelele myeza',
+    'athanathi mxoli',
+    'mpendulo msimanga',
+    'sivenathi july',
+    'nhlanhla tyirha'
+  ]]);
+  console.log("ZERO43 Mini Flyweight corrections applied:", miniFlyweightCorrections.rows);
 }
 
 // --------------------------------------------------
