@@ -767,6 +767,7 @@ nav{min-width:0;max-width:100%}
       <p class="admin-note">Private admin register for every BSA licence category. The public BSA register currently shows names, categories, gender and province; its row number is NOT a licence number. Leave licence_number blank unless the actual number has been confirmed by BSA or an official licence document.</p>
       <p class="admin-note"><a href="https://boxingsa.co.za/approved-licensees/" target="_blank" rel="noopener noreferrer" style="color:#f2d58b">OPEN OFFICIAL BSA 2026/2027 REGISTER ↗</a> · <a href="https://boxingsa.co.za/wp-content/uploads/2026/09/BSA-Licensees-2026.2027-1.pdf" target="_blank" rel="noopener noreferrer" style="color:#f2d58b">OPEN BSA LICENSING SUMMARY ↗</a></p>
       <p id="bsaRegisterSummary" class="admin-note">Loading ZERO43 BSA intelligence register...</p>
+      <p id="bsaCategoryBreakdown" class="admin-note">Loading BSA licence category totals...</p>
       <div class="field"><label>SEARCH NAME OR LICENCE NUMBER</label><input id="bsaSearch" placeholder="Search licensee..." oninput="loadBsaLicensees()"></div>
       <div class="field"><label>LICENCE CATEGORY</label><select id="bsaTypeFilter" onchange="loadBsaLicensees()"><option value="">All categories</option><option>Boxer</option><option>Manager</option><option>Trainer</option><option>Promoter</option><option>Ring Official</option><option>Second</option><option>Ring Announcer</option><option>Matchmaker</option></select></div>
       <div class="field"><label>VERIFICATION STATUS</label><select id="bsaStatusFilter" onchange="loadBsaLicensees()"><option value="all">All statuses</option><option value="listed">Listed on BSA public register</option><option value="verified">Licence number verified</option><option value="needs_review">Needs review</option><option value="not_listed">Not currently listed</option></select></div>
@@ -3243,6 +3244,15 @@ async function loadBsaLicensees(){
  try{
   const r=await networkAdminRequest("/api/admin/network/bsa-licensees?"+p),s=r.summary||{};
   document.getElementById("bsaRegisterSummary").textContent="ZERO43 records: "+Number(s.total||0).toLocaleString()+" · Actual licence numbers recorded: "+Number(s.with_licence_number||0).toLocaleString()+" · Verified: "+Number(s.verified||0).toLocaleString()+".";
+  const categorySelect=document.getElementById("bsaTypeFilter"),selectedCategory=categorySelect.value;
+  const categories=r.category_counts||[];
+  categorySelect.innerHTML="";
+  const allOption=document.createElement("option");allOption.value="";allOption.textContent="All categories ("+Number(s.total||0).toLocaleString()+")";categorySelect.appendChild(allOption);
+  categories.forEach(c=>{const option=document.createElement("option");option.value=c.licence_type;option.textContent=c.licence_type+" ("+Number(c.total||0).toLocaleString()+")";categorySelect.appendChild(option);});
+  categorySelect.value=categories.some(c=>c.licence_type===selectedCategory)?selectedCategory:"";
+  const boxerCount=categories.filter(c=>/boxer/i.test(c.licence_type)).reduce((n,c)=>n+Number(c.total||0),0);
+  const breakdown=document.getElementById("bsaCategoryBreakdown");
+  breakdown.textContent="BOXER-LABELLED ENTRIES: "+boxerCount.toLocaleString()+" · CATEGORY BREAKDOWN: "+categories.map(c=>c.licence_type+" "+Number(c.total||0).toLocaleString()).join(" | ");
   box.innerHTML="";
   (r.data||[]).forEach(x=>{
    const card=document.createElement("div");card.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #554321;border-radius:4px";
