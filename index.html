@@ -2179,7 +2179,7 @@ async function loadPromoterDesk(){
    const refresh=matchmakerEl("button","gold-btn","CHECK APPROVAL STATUS");refresh.type="button";refresh.onclick=loadPromoterDesk;p.appendChild(refresh);
    const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();loadPromoterDesk();};p.appendChild(out);return;
   }
-  renderApprovedPromoterDesk(root,notice);
+  renderApprovedPromoterDesk(root,notice,access.application);
  }catch(e){notice.textContent=e.message;matchmakerGate(root,notice,"PROMOTER SIGN-IN REQUIRED","Sign in with your registered promoter account. ZERO43 Admin approval is required.");}
 }
 function renderPromoterSignIn(root,notice){
@@ -2198,7 +2198,7 @@ function renderPromoterApplication(root,notice){
  submit.onclick=async()=>{if(inputs.full_name.value.trim().length<2){status.textContent="Enter your full name.";return;}submit.disabled=true;status.textContent="Submitting...";try{const body={};Object.keys(inputs).forEach(k=>body[k]=inputs[k].value.trim());body.role_title="Promoter";await matchmakerApi("/api/matchmaker/apply",{method:"POST",body:JSON.stringify(body)});await loadPromoterDesk();}catch(e){status.textContent=e.message;}finally{submit.disabled=false;}};
  p.append(submit,status);
 }
-function renderApprovedPromoterDesk(root,notice){
+function renderApprovedPromoterDesk(root,notice,application){
  const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
  p.append(matchmakerEl("h3","","PROMOTER INTELLIGENCE — FIND BOXERS & BUILD FIGHTS"),matchmakerEl("p","matchmaker-help","Search a boxer by name. ZERO43 Intelligence checks available Boxer Vault profiles, BSA rankings and sourced international profiles. It identifies relevant same-gender, same-division opponents. Suggestions are research leads, not confirmed fight agreements."));
  const search=matchmakerEl("input");search.type="search";search.placeholder="Enter a boxer's full name or ring name";
@@ -2220,7 +2220,22 @@ function renderApprovedPromoterDesk(root,notice){
  button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});p.append(search,button,status,results);
  const guidance=matchmakerEl("section","matchmaker-panel");guidance.append(matchmakerEl("h3","","FIGHT OPPORTUNITIES & EVENT PLANNING"),matchmakerEl("p","matchmaker-help","Use the request action on a boxer profile to ask ZERO43 for an introduction. For help building a fight card, filling a division or finding local and international talent, contact ZERO43."));
  const contact=matchmakerEl("a","gold-btn","CONTACT ZERO43 ABOUT A FIGHT CARD");contact.href="mailto:zero43media01@gmail.com?subject=ZERO43%20Promoter%20Fight%20Card%20Opportunity";contact.style.cssText="display:inline-block;text-decoration:none;margin-top:12px";guidance.appendChild(contact);
- shell.append(p,guidance);root.appendChild(shell);notice.textContent="Promoter access active. ZERO43 Intelligence searches available Vault profiles and sourced BSA information.";
+ const plan=matchmakerEl("section","matchmaker-panel");
+ plan.append(matchmakerEl("h3","","SUBMIT A FIGHT CARD / EVENT OPPORTUNITY"),matchmakerEl("p","matchmaker-help","Send ZERO43 a structured event brief. Your request is saved in the Admin enquiry queue so the team can review and follow up."));
+ const form=document.createElement("form");form.style.cssText="display:grid;gap:10px;margin-top:14px";
+ const addField=(label,kind,placeholder,required=false)=>{const wrap=matchmakerEl("div","");const lab=matchmakerEl("label","",label);lab.style.cssText="display:block;color:#d6ad55;font-size:11px;font-weight:800;margin:8px 0 6px";const el=matchmakerEl(kind==="textarea"?"textarea":"input");if(kind!=="textarea")el.type=kind;el.placeholder=placeholder;el.required=required;el.style.cssText="width:100%;padding:12px;background:#090909;border:1px solid #45403a;border-radius:3px;color:#fff";if(kind==="textarea")el.rows=3;wrap.append(lab,el);form.appendChild(wrap);return el;};
+ const eventName=addField("EVENT / TOURNAMENT NAME","text","Name of your event",true);
+ const eventDate=addField("PROPOSED EVENT DATE","date","",false);
+ const venue=addField("VENUE","text","Venue name",false);
+ const city=addField("CITY / LOCATION","text","City, province or country",false);
+ const divisions=addField("WEIGHT DIVISIONS NEEDED","text","Example: Lightweight, Welterweight",false);
+ const matchups=addField("PROPOSED BOXERS / MATCHUPS","textarea","List any boxers or matchups you want ZERO43 to review",false);
+ const brief=addField("EVENT BRIEF / WHAT YOU NEED","textarea","Tell us about the event, number of bouts, dates or matchmaking support required",true);
+ const send=matchmakerEl("button","gold-btn","SUBMIT FIGHT CARD REQUEST");send.type="submit";const planStatus=matchmakerEl("p","matchmaker-help","");form.append(send,planStatus);
+ form.addEventListener("submit",async ev=>{ev.preventDefault();const details=[ "Event: "+eventName.value.trim(),"Proposed date: "+(eventDate.value||"Not confirmed"),"Venue: "+(venue.value.trim()||"Not supplied"),"Location: "+(city.value.trim()||"Not supplied"),"Divisions required: "+(divisions.value.trim()||"Not specified"),"Proposed boxers / matchups: "+(matchups.value.trim()||"Not supplied"),"Event brief: "+brief.value.trim() ].join("\n");if(brief.value.trim().length<10){planStatus.textContent="Please provide at least 10 characters about the event.";return;}send.disabled=true;planStatus.textContent="Sending your fight card request to ZERO43...";try{const response=await fetch(API_BASE_URL+"/api/network/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enquiry_type:"promoter",contact_name:application.full_name,organisation:application.organisation||"",email:application.email,message:details})});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Unable to submit your request.");planStatus.textContent="Your fight card / event opportunity has been sent to ZERO43. The Admin team can now review it.";form.reset();}catch(e){planStatus.textContent=e.message;}finally{send.disabled=false;}});
+ plan.appendChild(form);
+ shell.append(p,guidance,plan);root.appendChild(shell);notice.textContent="Promoter access active. ZERO43 Intelligence searches available Vault profiles and sourced BSA information.";
+
 }
 
 function showNetworkPage(page,button) {
