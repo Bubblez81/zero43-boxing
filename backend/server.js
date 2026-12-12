@@ -72,11 +72,9 @@ async function initializeNetworkTables() {
       photo_url TEXT DEFAULT '',
       social_url TEXT DEFAULT '',
       status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
-      edit_token_hash TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-    ALTER TABLE zero43_events ADD COLUMN IF NOT EXISTS edit_token_hash TEXT;
     CREATE INDEX IF NOT EXISTS zero43_fighters_status_name_idx
       ON zero43_fighters(status, full_name);
 
@@ -106,9 +104,11 @@ async function initializeNetworkTables() {
       poster_url TEXT DEFAULT '',
       ticket_url TEXT DEFAULT '',
       status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+      edit_token_hash TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE zero43_events ADD COLUMN IF NOT EXISTS edit_token_hash TEXT;
     CREATE INDEX IF NOT EXISTS zero43_events_status_date_idx
       ON zero43_events(status, event_date);
 
