@@ -1663,7 +1663,7 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
 
     let candidates=[];
     if(target.id && target.verification_status!=="bsa_ranking_only"){
-      const found=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,source_url,source_name,source_checked_at,profile_url,boxrec_current_active,boxrec_last_fight_date,,boxrec_current_active,boxrec_last_fight_date,
+      const found=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,source_url,source_name,source_checked_at,profile_url,(boxrec_current_active AND boxrec_last_fight_date>=CURRENT_DATE-INTERVAL '365 days') AS boxrec_current_active,boxrec_last_fight_date,,(boxrec_current_active AND boxrec_last_fight_date>=CURRENT_DATE-INTERVAL '365 days') AS boxrec_current_active,boxrec_last_fight_date,
         (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('fight_date',fh.fight_date,'opponent_name',fh.opponent_name,'result',fh.result,'method',fh.method,'rounds',fh.rounds,'event_name',fh.event_name,'source_url',fh.source_url) ORDER BY fh.fight_date DESC NULLS LAST),'[]'::json) FROM zero43_national_fight_history fh WHERE fh.national_fighter_id=zero43_national_fighters.id) AS fight_history,
         (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
         FROM zero43_national_fighters WHERE id<>$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2)
@@ -1785,7 +1785,7 @@ app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(re
   try{
     const q=String(req.query.q||"").trim().slice(0,160),location=String(req.query.location||"").trim().slice(0,100);
     if(q.length<2)return sendError(res,400,"Type at least two letters of the boxer's name or ring name.");
-    const targetResult=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,source_url,source_name,source_checked_at,profile_url,boxrec_current_active,boxrec_last_fight_date,,boxrec_current_active,boxrec_last_fight_date,
+    const targetResult=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,source_url,source_name,source_checked_at,profile_url,(boxrec_current_active AND boxrec_last_fight_date>=CURRENT_DATE-INTERVAL '365 days') AS boxrec_current_active,boxrec_last_fight_date,,(boxrec_current_active AND boxrec_last_fight_date>=CURRENT_DATE-INTERVAL '365 days') AS boxrec_current_active,boxrec_last_fight_date,
       (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('fight_date',fh.fight_date,'opponent_name',fh.opponent_name,'result',fh.result,'method',fh.method,'rounds',fh.rounds,'event_name',fh.event_name,'source_url',fh.source_url) ORDER BY fh.fight_date DESC NULLS LAST),'[]'::json) FROM zero43_national_fight_history fh WHERE fh.national_fighter_id=zero43_national_fighters.id) AS fight_history,
       (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
       FROM zero43_national_fighters WHERE (full_name ILIKE $1 OR COALESCE(ring_name,'') ILIKE $1)
@@ -1979,7 +1979,7 @@ function boxrecImportData(raw){
  });
  const latest=fights.map(x=>x.date).sort().at(-1);
  const age=(Date.now()-Date.parse(latest+"T23:59:59Z"))/86400000;
- if(raw.retired===true||age>365) throw Error("This boxer is not current under the ZERO43 filter (retired or no bout in the last 365 days).");
+ if(raw.retired!==false||age>365) throw Error("Confirm the boxer is not retired and has fought within the last 365 days before importing as current.");
  const wins=fights.filter(x=>x.result==="win").length,losses=fights.filter(x=>x.result==="loss").length,draws=fights.filter(x=>x.result==="draw").length,nc=fights.filter(x=>x.result==="no contest").length;
  return {fullName,gender,division,profile,fights,latest,wins,losses,draws,nc,ring:String(raw.ring_name||"").slice(0,100),location:String(raw.location||"").slice(0,160),stance:String(raw.stance||"").slice(0,30)};
 }
