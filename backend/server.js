@@ -1547,30 +1547,29 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
     if(q.length<2) return sendError(res,400,"Type at least two letters of the boxer's name or ring name.");
     const targetResult=await pool.query(
       `SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,
-        (wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(rr.organization||' '||CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END||' ('||rr.weight_division||')', ' · ' ORDER BY rr.organization,rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking,
+        (wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(rr.organization||' '||CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END||' ('||rr.weight_division||')', ' · ' ORDER BY rr.organization,rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking,
         (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
        FROM zero43_national_fighters
-       WHERE verification_status='verified'
-         AND (full_name ILIKE $1 OR COALESCE(ring_name,'') ILIKE $1)
-       ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) OR LOWER(COALESCE(ring_name,''))=LOWER($2) THEN 0 ELSE 1 END,full_name
+       WHERE (full_name ILIKE $1 OR COALESCE(ring_name,'') ILIKE $1)
+       ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) OR LOWER(COALESCE(ring_name,''))=LOWER($2) THEN 0 ELSE 1 END,CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,full_name
        LIMIT 10`,
       ["%"+q+"%",q]
     );
-    if(!targetResult.rows.length) return res.json({success:true,target:null,candidates:[],message:"No verified boxer found by that name in the national database. Check the spelling or add the boxer to the verified register."});
+    if(!targetResult.rows.length) return res.json({success:true,target:null,candidates:[],message:"No boxer record found by that name in the National Boxer Vault. Check the spelling or add the boxer record."});
     const exactTarget=targetResult.rows.find(f=>String(f.full_name||'').toLowerCase()===q.toLowerCase()||String(f.ring_name||'').toLowerCase()===q.toLowerCase());
     if(!exactTarget && targetResult.rows.length>1) return res.json({success:true,target:null,matches:targetResult.rows.map(f=>({id:f.id,full_name:f.full_name,ring_name:f.ring_name,weight_division:f.weight_division,career_type:f.career_type,location:f.location})),candidates:[],message:"More than one boxer matches that name. Select the exact boxer before opponent matching."});
     const target=exactTarget||targetResult.rows[0];
     if(!target.weight_division) return res.json({success:true,target,candidates:[],message:"This boxer's division has not been confirmed. An administrator must update the profile before opponent matching."});
     const candidateResult=await pool.query(
       `SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,
-        (wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(rr.organization||' '||CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END||' ('||rr.weight_division||')', ' · ' ORDER BY rr.organization,rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking,
+        (wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(rr.organization||' '||CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END||' ('||rr.weight_division||')', ' · ' ORDER BY rr.organization,rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking,
         (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
        FROM zero43_national_fighters
-       WHERE verification_status='verified' AND id<>$1
+       WHERE id<>$1
          AND LOWER(COALESCE(weight_division,''))=LOWER($2)
          AND ($3='' OR LOWER(career_type)=LOWER($3))
          AND ($4='' OR LOWER(COALESCE(location,'')) LIKE LOWER($4))
-       ORDER BY ABS((wins+losses+draws+no_contests)-$5),full_name
+       ORDER BY CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,ABS((wins+losses+draws+no_contests)-$5),full_name
        LIMIT 60`,
       [target.id,target.weight_division,target.career_type==="unknown"?"":target.career_type,division?"%"+division+"%":"",target.total_bouts]
     );
@@ -1584,7 +1583,7 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
       const score=Math.max(0,Math.min(100,75-Math.min(45,boutGap*4)+(candidateRanks.length?5:0)+rankingFit));
       return {...f,match_score:score,match_label:score>=75?"Strong potential match":score>=50?"Possible match":"Needs closer review",bout_gap:boutGap,shared_ranking_comparisons:sharedRanks};
     }).sort((a,b)=>b.match_score-a.match_score||a.bout_gap-b.bout_gap);
-    res.json({success:true,target,candidates,message:candidates.length?"Potential opponents are ranked using verified division, career type, recorded bout totals and comparable published rankings from the same organisation and division.":"No verified opponents currently match this boxer's division and career type."});
+    res.json({success:true,target,candidates,message:candidates.length?"Vault search includes verified and unverified records. Treat unverified entries as research leads only; formal introductions still require verified records.":"No other Vault records currently match this boxer's division and career type."});
   } catch(e) { console.error("Private opponent search failed:",e.message); return sendError(res,500,"Unable to search potential opponents."); }
 });
 
@@ -1689,20 +1688,20 @@ app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(re
   try{
     const q=String(req.query.q||"").trim().slice(0,160),location=String(req.query.location||"").trim().slice(0,100);
     if(q.length<2)return sendError(res,400,"Type at least two letters of the boxer's name or ring name.");
-    const targetResult=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(rr.organization||' '||CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END||' ('||rr.weight_division||')', ' · ' ORDER BY rr.organization,rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking,
+    const targetResult=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(rr.organization||' '||CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END||' ('||rr.weight_division||')', ' · ' ORDER BY rr.organization,rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking,
       (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
-      FROM zero43_national_fighters WHERE verification_status='verified' AND (full_name ILIKE $1 OR COALESCE(ring_name,'') ILIKE $1)
-      ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) OR LOWER(COALESCE(ring_name,''))=LOWER($2) THEN 0 ELSE 1 END,full_name LIMIT 10`,["%"+q+"%",q]);
-    if(!targetResult.rows.length)return res.json({success:true,target:null,candidates:[],message:"No verified boxer found by that name in the national database. Check the spelling or add the boxer to the verified register."});
+      FROM zero43_national_fighters WHERE (full_name ILIKE $1 OR COALESCE(ring_name,'') ILIKE $1)
+      ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) OR LOWER(COALESCE(ring_name,''))=LOWER($2) THEN 0 ELSE 1 END,CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,full_name LIMIT 10`,["%"+q+"%",q]);
+    if(!targetResult.rows.length)return res.json({success:true,target:null,candidates:[],message:"No boxer record found by that name in the National Boxer Vault. Check the spelling or add the boxer record."});
     const exactTarget=targetResult.rows.find(f=>f.full_name.toLowerCase()===q.toLowerCase()||(f.ring_name||"").toLowerCase()===q.toLowerCase());
     if(!exactTarget && targetResult.rows.length>1)return res.json({success:true,target:null,matches:targetResult.rows.map(f=>({id:f.id,full_name:f.full_name,ring_name:f.ring_name,weight_division:f.weight_division,career_type:f.career_type,location:f.location})),candidates:[],message:"More than one boxer matches that name. Select the exact boxer before opponent matching."});
     const target=exactTarget||targetResult.rows[0];
     if(!target.weight_division)return res.json({success:true,target,candidates:[],message:"This boxer's weight division has not been confirmed. ZERO43 must update the profile before opponent matching."});
-    const found=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(rr.organization||' '||CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END||' ('||rr.weight_division||')', ' · ' ORDER BY rr.organization,rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking,
+    const found=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,(SELECT STRING_AGG(rr.organization||' '||CASE WHEN rr.designation='champion' THEN 'Champion' ELSE '#'||rr.rank_position::text END||' ('||rr.weight_division||')', ' · ' ORDER BY rr.organization,rr.rank_position) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS zero43_ranking,
       (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
-      FROM zero43_national_fighters WHERE verification_status='verified' AND id<>$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2)
+      FROM zero43_national_fighters WHERE id<>$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2)
       AND ($3='' OR LOWER(career_type)=LOWER($3)) AND ($4='' OR LOWER(COALESCE(location,'')) LIKE LOWER($4))
-      ORDER BY ABS((wins+losses+draws+no_contests)-$5),full_name LIMIT 60`,
+      ORDER BY CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,ABS((wins+losses+draws+no_contests)-$5),full_name LIMIT 60`,
       [target.id,target.weight_division,target.career_type==="unknown"?"":target.career_type,location?"%"+location.toLowerCase()+"%":"",target.total_bouts]);
     const targetRanks=target.official_rankings||[];
     const candidates=found.rows.map(f=>{
@@ -1712,7 +1711,7 @@ app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(re
       const score=Math.max(0,Math.min(100,75-Math.min(45,gap*4)+(candidateRanks.length?5:0)+rankingFit));
       return {...f,match_score:score,match_label:score>=75?"Strong potential match":score>=50?"Possible match":"Needs closer review",bout_gap:gap,shared_ranking_comparisons:sharedRanks};
     }).sort((a,b)=>b.match_score-a.match_score||a.bout_gap-b.bout_gap);
-    res.json({success:true,target,candidates,message:candidates.length?"Potential opponents are ranked using verified division, career type, recorded bout totals and comparable published rankings from the same organisation and division.":"No verified opponents currently match this boxer's division and career type."});
+    res.json({success:true,target,candidates,message:candidates.length?"Vault search includes verified and unverified records. Treat unverified entries as research leads only; formal introductions still require verified records.":"No other Vault records currently match this boxer's division and career type."});
   }catch(e){console.error("Manager opponent search failed:",e.message);return sendError(res,500,"Unable to search potential opponents.");}
 });
 app.get("/api/admin/network/managers",verifySupabaseUser,requireAdmin,async(req,res)=>{
