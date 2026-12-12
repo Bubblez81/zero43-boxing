@@ -1597,32 +1597,88 @@ app.post("/api/matchmaker/apply",verifySupabaseUser,async(req,res)=>{
 
 app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,async(req,res)=>{
   try{
-    const q=String(req.query.q||"").trim().slice(0,160),location=String(req.query.division||"").trim().slice(0,100);
+    const q=String(req.query.q||"").trim().slice(0,160);
     if(q.length<2)return sendError(res,400,"Type at least two letters of the boxer's name or ring name.");
+
     const targetResult=await pool.query(`SELECT id,full_name,ring_name,career_type,gender,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,
       (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
       FROM zero43_national_fighters WHERE (full_name ILIKE $1 OR COALESCE(ring_name,'') ILIKE $1)
-      ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) OR LOWER(COALESCE(ring_name,''))=LOWER($2) THEN 0 ELSE 1 END,CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,full_name LIMIT 10`,["%"+q+"%",q]);
-    const bsa=await pool.query(`SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes FROM zero43_bsa_rankings WHERE full_name ILIKE $1 ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) THEN 0 ELSE 1 END,gender,weight_division LIMIT 20`,["%"+q+"%",q]);
-    if(!targetResult.rows.length){
-      const licensees=await pool.query(`SELECT full_name,licence_type,gender,province,register_year,verification_status,source_url FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' ORDER BY full_name LIMIT 10`,["%"+q+"%"]);
-      if(!bsa.rows.length&&!licensees.rows.length)return res.json({success:true,target:null,candidates:[],bsa_matches:[],message:"No match found in the ZERO43 Vault or the imported BSA ranking/register sources. Check the spelling or ask Admin to add a sourced record."});
-      return res.json({success:true,target:null,candidates:[],bsa_matches:bsa.rows,licensee_matches:licensees.rows,message:bsa.rows.length?"BSA ranking found. This is an official ranking lead only; ZERO43 profile, fight record and current eligibility are not verified.":"BSA licence register entry found, but no November 2026 ranking was matched. Licence listing alone does not confirm current eligibility or fight record."});
+      ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) OR LOWER(COALESCE(ring_name,''))=LOWER($2) THEN 0 ELSE 1 END,CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,full_name LIMIT 10`,
+      ["%"+q+"%",q]);
+
+    const bsa=await pool.query(`SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes
+      FROM zero43_bsa_rankings WHERE full_name ILIKE $1
+      ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) THEN 0 ELSE 1 END,gender,weight_division,CASE designation WHEN 'champion' THEN 0 WHEN 'ranked' THEN 1 ELSE 2 END,rank_position NULLS FIRST LIMIT 20`,
+      ["%"+q+"%",q]);
+
+    let target=targetResult.rows[0]||null;
+    if(!target && bsa.rows.length){
+      const exact=bsa.rows.find(x=>x.full_name.toLowerCase()===q.toLowerCase())||bsa.rows[0];
+      target={id:null,full_name:exact.full_name,ring_name:"",career_type:"professional",gender:exact.gender,weight_division:exact.weight_division,location:exact.province||"",wins:0,losses:0,draws:0,no_contests:0,total_bouts:0,verification_status:"bsa_ranking_only",official_rankings:[],bsa_rankings:[exact],source_type:"BSA_RANKING"};
     }
-    const target=targetResult.rows[0];
+
+    if(!target){
+      const licensees=await pool.query(`SELECT full_name,licence_type,gender,province,register_year,verification_status,source_url
+        FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' ORDER BY full_name LIMIT 10`,["%"+q+"%"]);
+      return res.json({success:true,target:null,candidates:[],bsa_matches:[],licensee_matches:licensees.rows,bsa_matchmaking_suggestions:[],message:licensees.rows.length?"A BSA register listing was found, but no matching BSA division/rating or ZERO43 boxer profile was found.":"No match found in the ZERO43 Vault or imported BSA ranking/register sources. Check the spelling or ask Admin to add a sourced record."});
+    }
+
+    const targetBsa=bsa.rows.find(x=>x.full_name.toLowerCase()===target.full_name.toLowerCase())||bsa.rows[0]||null;
+    if(targetBsa){
+      target.gender=target.gender||targetBsa.gender;
+      target.weight_division=target.weight_division||targetBsa.weight_division;
+    }
     target.bsa_rankings=bsa.rows;
-    if(!target.weight_division)return res.json({success:true,target,candidates:[],bsa_matches:bsa.rows,message:"Vault profile found, but its division is not confirmed. BSA ranking information is shown separately where available."});
-    const found=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,
-      (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
-      FROM zero43_national_fighters WHERE id<>$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2)
-      AND ($3='' OR LOWER(career_type)=LOWER($3)) AND gender=$6 AND gender<>'' AND ($4='' OR LOWER(COALESCE(location,'')) LIKE LOWER($4))
-      ORDER BY CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,ABS((wins+losses+draws+no_contests)-$5),full_name LIMIT 60`,
-      [target.id,target.weight_division,target.career_type==="unknown"?"":target.career_type,location?"%"+location.toLowerCase()+"%":"",target.total_bouts,target.gender||""]);
-    const candidates=found.rows.map(f=>({...f,match_score:50,match_label:f.verification_status==="verified"?"Potential Vault match":"Research lead — not verified"}));
-    const bsaOpponents=await pool.query(`SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes FROM zero43_bsa_rankings WHERE LOWER(weight_division)=LOWER($1) AND full_name<>$2 AND $3<>'' AND gender=$3 ORDER BY CASE designation WHEN 'champion' THEN 0 WHEN 'ranked' THEN 1 ELSE 2 END,rank_position NULLS FIRST,full_name LIMIT 60`,
-      [target.weight_division,target.full_name,target.gender||bsa.rows[0]?.gender||""]);
-    res.json({success:true,target,candidates,bsa_opponents:bsaOpponents.rows,message:"Vault results and BSA ranking leads are shown separately. BSA-only entries are not verified ZERO43 profiles; formal introductions still require two verified Vault profiles."});
-  }catch(e){console.error("Manager opponent search failed:",e.message);return sendError(res,500,"Unable to search potential opponents.");}
+
+    if(!target.weight_division || !target.gender){
+      const licensees=await pool.query(`SELECT full_name,licence_type,gender,province,register_year,verification_status,source_url
+        FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' ORDER BY full_name LIMIT 10`,["%"+q+"%"]);
+      return res.json({success:true,target,candidates:[],bsa_matches:bsa.rows,licensee_matches:licensees.rows,bsa_matchmaking_suggestions:[],message:"The boxer was found, but gender and/or weight division could not be confirmed. ZERO43 will not suggest cross-division or mismatched-gender bouts."});
+    }
+
+    const divisionRatings=await pool.query(`SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes
+      FROM zero43_bsa_rankings
+      WHERE gender=$1 AND LOWER(weight_division)=LOWER($2) AND designation IN ('champion','ranked')
+      ORDER BY CASE designation WHEN 'champion' THEN 0 ELSE 1 END,rank_position NULLS FIRST,full_name`,
+      [target.gender,target.weight_division]);
+
+    const targetRating=divisionRatings.rows.find(x=>x.full_name.toLowerCase()===target.full_name.toLowerCase())||targetBsa;
+    const targetRank=targetRating?.rank_position==null?null:Number(targetRating.rank_position);
+    const suggestions=divisionRatings.rows
+      .filter(x=>x.full_name.toLowerCase()!==target.full_name.toLowerCase())
+      .map(x=>{
+        let priority=50,reason="Same-gender, same-division BSA-rated boxer";
+        if(x.designation==="champion" && targetRank===1){priority=1;reason="Division champion — the #1 rated contender is the next ranking position";}
+        else if(x.designation==="ranked" && targetRating?.designation==="champion" && Number(x.rank_position)===1){priority=1;reason="Highest-ranked BSA contender for the division champion";}
+        else if(x.designation==="ranked" && targetRank && Number(x.rank_position)===targetRank-1){priority=2;reason="Adjacent ranking — one position above the searched boxer";}
+        else if(x.designation==="ranked" && targetRank && Number(x.rank_position)===targetRank+1){priority=3;reason="Adjacent ranking — one position below the searched boxer";}
+        else if(x.designation==="champion"){priority=4;reason="Current BSA division champion";}
+        else if(x.designation==="ranked"){priority=10+Number(x.rank_position||99);reason="BSA ranked boxer in the same division";}
+        return {...x,matchmaking_reason:reason,matchmaking_priority:priority,source_type:"BSA_RANKING"};
+      })
+      .sort((a,b)=>a.matchmaking_priority-b.matchmaking_priority||(a.rank_position||0)-(b.rank_position||0))
+      .slice(0,30);
+
+    let candidates=[];
+    if(target.id && target.verification_status!=="bsa_ranking_only"){
+      const found=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,
+        (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
+        FROM zero43_national_fighters WHERE id<>$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2)
+        AND gender=$3 AND gender<>'' AND ($4='' OR LOWER(career_type)=LOWER($4))
+        ORDER BY CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,ABS((wins+losses+draws+no_contests)-$5),full_name LIMIT 60`,
+        [target.id,target.weight_division,target.gender,target.career_type==="unknown"?"":target.career_type,target.total_bouts||0]);
+      candidates=found.rows.map(f=>({...f,match_score:50,match_label:f.verification_status==="verified"?"Verified ZERO43 profile":"Research lead — not verified"}));
+    }
+
+    const licensees=await pool.query(`SELECT full_name,licence_type,gender,province,register_year,verification_status,source_url
+      FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' ORDER BY full_name LIMIT 10`,["%"+q+"%"]);
+
+    res.json({
+      success:true,target,candidates,bsa_matches:bsa.rows,licensee_matches:licensees.rows,
+      bsa_matchmaking_suggestions:suggestions,
+      message:"Matchmaking suggestions are based on the published BSA ratings and restricted to the same gender and weight division. They are research suggestions only; availability, medical clearance, licence status and fight agreements must be confirmed separately."
+    });
+  }catch(e){console.error("Matchmaker ratings and matchmaking search failed:",e.message);return sendError(res,500,"Unable to search boxer ratings and matchmaking suggestions.");}
 });
 
 /* APPROVED MATCHMAKERS: REQUEST A CONTROLLED INTRODUCTION */
