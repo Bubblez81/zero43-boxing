@@ -1646,20 +1646,11 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
 
     const targetRating=divisionRatings.rows.find(x=>x.full_name.toLowerCase()===target.full_name.toLowerCase())||targetBsa;
     const targetRank=targetRating?.rank_position==null?null:Number(targetRating.rank_position);
-    const suggestions=divisionRatings.rows
-      .filter(x=>x.full_name.toLowerCase()!==target.full_name.toLowerCase())
-      .map(x=>{
-        let priority=50,reason="Same-gender, same-division BSA-rated boxer";
-        if(x.designation==="champion" && targetRank===1){priority=1;reason="Division champion — the #1 rated contender is the next ranking position";}
-        else if(x.designation==="ranked" && targetRating?.designation==="champion" && Number(x.rank_position)===1){priority=1;reason="Highest-ranked BSA contender for the division champion";}
-        else if(x.designation==="ranked" && targetRank && Number(x.rank_position)===targetRank-1){priority=2;reason="Adjacent ranking — one position above the searched boxer";}
-        else if(x.designation==="ranked" && targetRank && Number(x.rank_position)===targetRank+1){priority=3;reason="Adjacent ranking — one position below the searched boxer";}
-        else if(x.designation==="champion"){priority=4;reason="Current BSA division champion";}
-        else if(x.designation==="ranked"){priority=10+Number(x.rank_position||99);reason="BSA ranked boxer in the same division";}
-        return {...x,matchmaking_reason:reason,matchmaking_priority:priority,source_type:"BSA_RANKING"};
-      })
-      .sort((a,b)=>a.matchmaking_priority-b.matchmaking_priority||(a.rank_position||0)-(b.rank_position||0))
-      .slice(0,30);
+    // Matchmaker rule: return ONLY the immediately next position below the searched boxer.
+    // Champion -> #1; #1 -> #2; #2 -> #3; and so on. Never include higher or later ranks.
+    const nextRank=targetRating?.designation==="champion"?1:(Number.isInteger(targetRank)&&targetRank>=1?targetRank+1:null);
+    const nextBoxer=nextRank===null?null:divisionRatings.rows.find(x=>x.designation==="ranked"&&Number(x.rank_position)===nextRank);
+    const suggestions=nextBoxer?[{...nextBoxer,matchmaking_reason:"The immediately next-ranked boxer in the same gender and weight division",matchmaking_priority:1,source_type:"BSA_RANKING"}]:[];
 
     let candidates=[];
     if(target.id && target.verification_status!=="bsa_ranking_only"){
@@ -1677,7 +1668,7 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
       FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' ORDER BY full_name LIMIT 10`,["%"+q+"%"]);
 
     res.json({
-      success:true,target,candidates,bsa_matches:bsa.rows,licensee_matches:licensees.rows,
+      success:true,target,candidates:[],bsa_matches:[],licensee_matches:[],
       bsa_matchmaking_suggestions:suggestions,
       message:"Matchmaking suggestions are based on the published BSA ratings and restricted to the same gender and weight division. They are research suggestions only; availability, medical clearance, licence status and fight agreements must be confirmed separately."
     });
