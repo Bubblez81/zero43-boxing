@@ -3,6 +3,7 @@ const express = require("express");
 const { Pool } = require("pg");
 const cors = require("cors");
 const helmet = require("helmet");
+const BSA_NOVEMBER_2026_RANKINGS = require("./data/bsa-rankings-2026-11");
 const {
   randomUUID,
   createHmac,
@@ -568,6 +569,29 @@ async function initializeNetworkTables() {
     CREATE INDEX IF NOT EXISTS zero43_partner_enquiries_created_idx
       ON zero43_partner_enquiries(created_at DESC);
   `);
+  // Load the complete official BSA November 2026 ratings snapshot.
+  // Replace only this dated snapshot so repeated restarts never create duplicates.
+  await pool.query("DELETE FROM zero43_bsa_rankings WHERE source_date = DATE '2026-11-30'");
+  if (BSA_NOVEMBER_2026_RANKINGS.length) {
+    const values = [];
+    const placeholders = BSA_NOVEMBER_2026_RANKINGS.map((entry, index) => {
+      const offset = index * 10;
+      values.push(
+        entry.gender, entry.weight_division, entry.rank_position,
+        entry.designation, entry.full_name, entry.normalized_name,
+        entry.province, entry.source_date, entry.source_url, entry.source_notes
+      );
+      return `(${Array.from({length:10}, (_, n) => "$" + (offset+n+1)).join(",")})`;
+    });
+    await pool.query(
+      `INSERT INTO zero43_bsa_rankings
+       (gender,weight_division,rank_position,designation,full_name,normalized_name,province,source_date,source_url,source_notes)
+       VALUES ${placeholders.join(",")}`,
+      values
+    );
+    console.log(`Loaded ${BSA_NOVEMBER_2026_RANKINGS.length} official BSA November 2026 rating entries.`);
+  }
+
   await pool.query(`    INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,career_type,weight_division,location,source_url,source_name,private_notes,verification_status)
     SELECT s.id,s.candidate_name,LOWER(REGEXP_REPLACE(TRIM(s.candidate_name),'\\s+',' ','g')),s.ring_name,'unknown',s.weight_division,s.location,s.source_url,s.source_name,
     CONCAT('Migrated from previous private shortlist. Reported record (unverified): ',COALESCE(s.reported_record,''),'. ',COALESCE(s.notes,'')),
