@@ -2322,7 +2322,32 @@ app.get("/api/matchmaker/search",async(req,res)=>{
         (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
         FROM zero43_national_fighters WHERE id<>$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2)
         AND gender=$3 AND gender<>'' AND ($4='' OR LOWER(career_type)=LOWER($4))
-        ORDER BY CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,ABS((wins+losses+draws+no_contests)-$5),full_name LIMIT 60`,
+        ORDER BY
+          CASE
+            WHEN EXISTS (
+              SELECT 1 FROM zero43_bsa_rankings br
+              WHERE br.normalized_name=zero43_national_fighters.normalized_name
+                AND br.gender=$3
+                AND LOWER(br.weight_division)=LOWER($2)
+                AND br.designation='champion'
+            ) THEN 0
+            WHEN EXISTS (
+              SELECT 1 FROM zero43_bsa_rankings br
+              WHERE br.normalized_name=zero43_national_fighters.normalized_name
+                AND br.gender=$3
+                AND LOWER(br.weight_division)=LOWER($2)
+                AND br.designation='ranked'
+            ) THEN 1
+            ELSE 2
+          END,
+          (SELECT MIN(br.rank_position) FROM zero43_bsa_rankings br
+            WHERE br.normalized_name=zero43_national_fighters.normalized_name
+              AND br.gender=$3
+              AND LOWER(br.weight_division)=LOWER($2)
+              AND br.designation='ranked') ASC NULLS LAST,
+          CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,
+          ABS((wins+losses+draws+no_contests)-$5),full_name
+        LIMIT 60`,
         [target.id,target.weight_division,target.gender,target.career_type==="unknown"?"":target.career_type,target.total_bouts||0]);
       candidates=found.rows.map(f=>({...f,match_score:50,match_label:f.verification_status==="verified"?"Verified ZERO43 profile":"Research lead — not verified"}));
     }
