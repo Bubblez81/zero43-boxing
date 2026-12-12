@@ -1552,7 +1552,7 @@ app.post("/api/admin/network/bsa-licensees/import",verifySupabaseUser,requireAdm
   const client=await pool.connect();
   try{
     const rows=Array.isArray(req.body?.rows)?req.body.rows:[];
-    if(!rows.length||rows.length>1500){client.release();return sendError(res,400,"Provide 1 to 1,500 register entries.");}
+    if(!rows.length||rows.length>1500)return sendError(res,400,"Provide 1 to 1,500 register entries.");
     await client.query("BEGIN");let imported=0,updated=0,skipped=0;
     for(const raw of rows){
       const d=bsaLicenseeData(raw);
