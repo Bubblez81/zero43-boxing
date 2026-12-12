@@ -1997,7 +1997,7 @@ app.post("/api/admin/network/boxrec/import",verifySupabaseUser,requireAdmin,asyn
    let fighterId;
    if(prior.rows.length){
     fighterId=prior.rows[0].id;
-    await client.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name=$4,career_type='professional',gender=$5,weight_division=$6,location=$7,stance=$8,wins=$9,losses=$10,draws=$11,no_contests=$12,source_url=$13,source_name='BoxRec',source_checked_at=NOW(),profile_url=$13,boxrec_current_active=TRUE,boxrec_last_fight_date=$14,updated_at=NOW() WHERE id=$1",[fighterId,x.fullName,x.ring,key,x.gender,x.division,x.location,x.stance,x.wins,x.losses,x.draws,x.nc,x.profile,x.latest]);
+    await client.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name=$4,career_type='professional',gender=$5,weight_division=$6,location=$7,stance=$8,wins=$9,losses=$10,draws=$11,no_contests=$12,source_url=$13,source_name='BoxRec',source_checked_at=NOW(),profile_url=$13,boxrec_current_active=TRUE,boxrec_last_fight_date=$14,updated_at=NOW() WHERE id=$1",[fighterId,x.fullName,key,x.ring,x.gender,x.division,x.location,x.stance,x.wins,x.losses,x.draws,x.nc,x.profile,x.latest]);
     await client.query("DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1 AND source_url LIKE 'https://boxrec.com/%'",[fighterId]);updated++;
    }else{
     fighterId=randomUUID();
