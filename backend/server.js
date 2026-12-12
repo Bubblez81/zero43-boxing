@@ -688,6 +688,43 @@ async function initializeNetworkTables() {
       SELECT 1 FROM zero43_national_fighters WHERE normalized_name='a mthelanga'
     );
   `);
+  // Add/update the next batch of supplied South African boxer records.
+  const moreSuppliedBoxers = [
+    {name:'Siphiwe Mbhele',normalized:'sip­hiwe mbhele'.replace('­',''),division:'Super Welterweight',location:'Gauteng, South Africa',type:'professional',wins:5,losses:1,draws:0,start:2022,end:2025,notes:'User supplied professional record 5-1-0; recent bout sequence: win, win, loss, win, win, win. KO total not supplied.'},
+    {name:'Siphelele Myeza',normalized:'siphelele myeza',division:'Minimumweight',location:'Durban, KwaZulu-Natal, South Africa',type:'professional',wins:12,losses:4,draws:0,start:2017,end:2026,notes:'User supplied professional record 12-4-0; recent bout sequence: win, loss, win, loss, win, win. KO total not supplied.'},
+    {name:'Siphesihle Mkhonza',normalized:'siphesihle mkhonza',division:'Light Flyweight',location:'KwaZulu-Natal, South Africa',type:'professional',wins:1,losses:3,draws:0,start:2022,end:2026,notes:'User supplied professional record 1-3-0; recent bout sequence: loss, loss, loss, win. KO total not supplied.'},
+    {name:'Siphesihle Mpolweni',normalized:'siphesihle mpolweni',ring:'Ben 10',division:'Super Bantamweight',location:'Makhanda, Eastern Cape, South Africa',type:'professional',wins:3,losses:2,draws:0,start:2024,end:2026,notes:'User supplied professional record 3-2-0; ring name Ben 10; recent bout sequence: win, win, loss, win, loss. KO total not supplied.'},
+    {name:'Siphamandla Baleni',normalized:'siphamandla baleni',ring:'Toytoy',division:'Minimumweight',location:'Mthatha, Eastern Cape, South Africa',type:'professional',wins:22,losses:9,draws:2,start:2011,end:2026,notes:'User supplied professional record 22-9-2; ring name Toytoy; recent bout sequence: win, loss, loss, loss, loss, win. KO total not supplied.'},
+    {name:'Siphosethu Mvula',normalized:'siphosethu mvula',division:'Super Featherweight',location:'Duncan Village, Eastern Cape, South Africa',type:'professional',wins:17,losses:5,draws:1,start:2012,end:2026,notes:'User supplied professional record 17-5-1; recent bout sequence: win, win, loss, win, loss, win. KO total not supplied.'},
+    {name:'Siphesihle Sityo',normalized:'siphesihle sityo',division:'Minimumweight',location:'Eastern Cape, South Africa',type:'professional',wins:9,losses:3,draws:1,start:2019,end:2026,notes:'User supplied professional record 9-3-1; recent bout sequence: win, win, win, loss, win, loss. KO total not supplied.'},
+    {name:'Siphosethu Matyholweni',normalized:'siphosethu matyholweni',division:'Flyweight',location:'Gauteng, South Africa',type:'professional',wins:2,losses:1,draws:0,start:2024,end:2026,notes:'User supplied professional record 2-1-0; recent bout sequence: loss, win, win. KO total not supplied.'},
+    {name:'Siphesihle Mntungwa',normalized:'siphesihle mntungwa',division:'Lightweight',location:'KwaZulu-Natal, South Africa',type:'professional',wins:8,losses:3,draws:2,start:2015,end:2024,notes:'User supplied professional record 8-3-2; recent bout sequence: draw, draw, win, loss, win, loss. KO total not supplied.'},
+    {name:'Siphamandla Danesi',normalized:'siphamandla danesi',division:'Welterweight',location:'South Africa',type:'amateur',wins:1,losses:1,draws:0,start:2024,end:2024,notes:'User supplied amateur record 1-1-0; recent bout sequence: win, loss. KO total not supplied.'}
+  ];
+  for (const boxer of moreSuppliedBoxers) {
+    const ringName=boxer.ring||'';
+    await pool.query(`
+      UPDATE zero43_national_fighters
+      SET full_name=$2, ring_name=$3, career_type=$4, gender='Male',
+          weight_division=$5, location=$6, wins=$7, losses=$8, draws=$9,
+          no_contests=0, career_start_year=$10, career_end_year=$11,
+          verification_status='in_review',
+          source_name='User-supplied details; verification pending',
+          source_checked_at=NOW(), private_notes=$12
+      WHERE normalized_name=$1
+    `, [boxer.normalized,boxer.name,ringName,boxer.type,boxer.division,boxer.location,
+         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
+    await pool.query(`
+      INSERT INTO zero43_national_fighters
+        (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
+         wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,
+         verification_status,source_name,source_checked_at,private_notes)
+      SELECT gen_random_uuid(),$2,$1,$3,$4,'Male',$5,$6,$7,$8,$9,0,NULL,
+             $10,$11,'in_review','User-supplied details; verification pending',NOW(),$12
+      WHERE NOT EXISTS (SELECT 1 FROM zero43_national_fighters WHERE normalized_name=$1)
+    `, [boxer.normalized,boxer.name,ringName,boxer.type,boxer.division,boxer.location,
+         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
+  }
   // Add/update three more user-supplied professional boxer profiles.
   const suppliedBoxers = [
     {name:'Siseko Teyisi',normalized:'siseko teyisi',ring:'King Panda',division:'Light Flyweight',location:'Mdantsane, East London, Eastern Cape, South Africa',wins:10,losses:0,draws:0,start:2023,end:2026,notes:'User supplied professional record 10-0-0; six recent bout results shown as wins. Ring name King Panda. KO total and external source not supplied.'},
