@@ -1412,7 +1412,7 @@ function renderApprovedManagerDesk(root){
 function managerBoxerCard(f,label){
  const card=matchmakerEl("article","matchmaker-candidate"),info=matchmakerEl("div","");
  if(f.photo_url&&/^https?:\/\//i.test(f.photo_url)){const img=document.createElement("img");img.src=f.photo_url;img.alt=f.full_name;img.loading="lazy";img.style.cssText="width:82px;height:82px;object-fit:cover;border-radius:5px;float:left;margin:0 12px 8px 0";info.appendChild(img);}
- info.append(matchmakerEl("strong","",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")),matchmakerEl("small","",[label,f.career_type,f.weight_division,f.location].filter(Boolean).join(" · ")),matchmakerEl("p","",Number(f.wins||0)+"-"+Number(f.losses||0)+"-"+Number(f.draws||0)+"-"+Number(f.no_contests||0)+" record · "+Number(f.total_bouts||0)+" bouts"));
+ info.append(matchmakerEl("strong","",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")),matchmakerEl("small","",[label,f.career_type,f.weight_division,f.location].filter(Boolean).join(" · ")),matchmakerEl("p","",Number(f.wins||0)+"-"+Number(f.losses||0)+"-"+Number(f.draws||0)+"-"+Number(f.no_contests||0)+" record · "+Number(f.total_bouts||0)+" bouts"+(f.zero43_ranking?" · ZERO43 ranking: "+f.zero43_ranking:" · No published ZERO43 ranking")+(f.zero43_ranking?" · ZERO43 ranking: "+f.zero43_ranking:" · No published ZERO43 ranking")));
  const team=[["Promoter",f.promoter],["Trainer",f.trainer],["Manager",f.manager],["Coach",f.coach],["Gym",f.gym],["Federation",f.federation]].filter(x=>x[1]);if(team.length)info.appendChild(matchmakerEl("p","",team.map(x=>x[0]+": "+x[1]).join(" · ")));card.appendChild(info);return card;
 }
 async function loadManagerApplicationsAdmin(){
@@ -3208,7 +3208,37 @@ async function loadMatchmakingIntroductionRequestsAdmin(){
   if(!(r.data||[]).length)box.textContent="No introduction requests have been received yet.";
  }catch(e){box.textContent=e.message;}
 }
-async function loadMatchmakerApplicationsAdmin(){const box=document.getElementById("networkAdminMatchmakers");if(!box||!isAdmin)return;box.textContent="Loading matchmaker applications...";try{const r=await networkAdminRequest("/api/admin/network/matchmakers");box.innerHTML="";(r.data||[]).forEach(x=>{const card=document.createElement("div");card.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #383838;border-radius:4px";const title=document.createElement("strong");title.textContent=x.full_name+" — "+String(x.status).toUpperCase();const detail=document.createElement("p");detail.style.cssText="color:#bbb;font-size:12px;white-space:pre-wrap";detail.textContent=[x.email,x.organisation,x.role_title,x.contact_number,x.reason].filter(Boolean).join(" · ");const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";["approved","rejected","suspended","pending"].forEach(v=>{const b=document.createElement("button");b.className="admin-btn";b.textContent=v.toUpperCase();b.disabled=x.status===v;b.onclick=async()=>{b.disabled=true;try{await networkAdminRequest("/api/admin/network/matchmakers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:v})});await loadMatchmakerApplicationsAdmin();}catch(e){alert(e.message);b.disabled=false;}};actions.appendChild(b);});card.append(title,detail,actions);box.appendChild(card);});if(!(r.data||[]).length)box.textContent="No matchmaker applications received yet.";}catch(e){box.textContent=e.message;}}
+async function loadMatchmakerApplicationsAdmin(){
+ const box=document.getElementById("networkAdminMatchmakers");if(!box||!isAdmin)return;
+ box.textContent="Loading matchmaker applications...";
+ try{
+  const r=await networkAdminRequest("/api/admin/network/matchmakers");box.innerHTML="";
+  (r.data||[]).forEach(x=>{
+   const card=document.createElement("div");card.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #383838;border-radius:4px";
+   const title=document.createElement("strong");title.textContent=x.full_name+" — "+String(x.status).toUpperCase();
+   const detail=document.createElement("p");detail.style.cssText="color:#bbb;font-size:12px;white-space:pre-wrap";detail.textContent=[x.email,x.organisation,x.role_title,x.contact_number,x.reason].filter(Boolean).join(" · ");
+   const feedback=document.createElement("p");feedback.className="matchmaker-help";feedback.setAttribute("aria-live","polite");
+   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
+   ["approved","rejected","suspended","pending"].forEach(v=>{
+    const b=document.createElement("button");b.className="admin-btn";b.textContent=v.toUpperCase();b.disabled=x.status===v;
+    b.onclick=async()=>{
+     if(v==="approved"&&!confirm("Approve "+x.full_name+" ("+x.email+") for the ZERO43 Matchmaker Desk?"))return;
+     b.disabled=true;b.textContent="SAVING...";
+     try{
+      const saved=await networkAdminRequest("/api/admin/network/matchmakers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:v})});
+      const actual=saved.data?.status;
+      if(actual!==v)throw new Error("The server did not confirm the requested status. Please try again.");
+      feedback.textContent="SAVED — "+actual.toUpperCase()+". Account: "+(saved.data.email||x.email)+". Refreshing approval list...";
+      await loadMatchmakerApplicationsAdmin();
+     }catch(e){feedback.textContent="NOT SAVED — "+e.message;b.disabled=false;b.textContent=v.toUpperCase();}
+    };
+    actions.appendChild(b);
+   });
+   card.append(title,detail,actions,feedback);box.appendChild(card);
+  });
+  if(!(r.data||[]).length)box.textContent="No matchmaker applications received yet.";
+ }catch(e){box.textContent="Could not load matchmaker applications: "+e.message;}
+}
 async function loadNetworkAdmin() {
   if(!isAdmin||!isPrivateAdminRoute()) return;
   loadBsaLicensees();
