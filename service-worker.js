@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v71-script-loader-fix";
+const CACHE_NAME = "zero43-boxing-v72-lindelani-fighter-profile";
 
 const APP_FILES = [
   "./",
