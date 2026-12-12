@@ -636,6 +636,64 @@ button,a,.network-tabs button,.fighter-profile-button{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
+
+/* ZERO43 ANDROID PHONE NAVIGATION: SHOW EVERY SECTION WITHOUT SIDE OVERFLOW */
+@media(max-width:700px){
+  header{
+    width:100%;
+    min-width:0;
+    padding-left:max(8px, env(safe-area-inset-left, 0px));
+    padding-right:max(8px, env(safe-area-inset-right, 0px));
+  }
+  #mainNavigation{
+    display:grid !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    grid-auto-flow:row;
+    align-items:stretch;
+    justify-content:stretch !important;
+    gap:4px !important;
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0;
+    overflow:visible !important;
+    white-space:normal !important;
+    flex:none !important;
+  }
+  #mainNavigation button{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-width:0 !important;
+    max-width:100%;
+    min-height:38px;
+    padding:7px 2px !important;
+    margin:0;
+    border:1px solid #30291b;
+    border-radius:4px;
+    flex:none !important;
+    overflow:hidden;
+  }
+  #mainNavigation .nav-label{
+    display:block;
+    max-width:100%;
+    font-size:clamp(7px,2.15vw,9px) !important;
+    line-height:1.15;
+    letter-spacing:0 !important;
+    text-align:center;
+    white-space:nowrap;
+  }
+  #mainNavigation .nav-icon{
+    width:17px;
+    height:17px;
+    margin:0 0 3px;
+    flex:none;
+  }
+}
+@media(max-width:360px){
+  #mainNavigation{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+  #mainNavigation .nav-label{font-size:8px !important}
+}
 </style>
 </head>
 
