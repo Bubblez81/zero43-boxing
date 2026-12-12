@@ -388,6 +388,15 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 
 .public-sponsor-section{margin:30px 0;padding:25px;background:linear-gradient(145deg,#19160f,#0c0c0c);border:1px solid #66512b;border-radius:5px}.public-sponsor-section h3{font-size:clamp(23px,3vw,32px);margin:9px 0}.public-sponsor-section h3 span{color:var(--gold-bright)}.public-sponsor-section>p{font-size:12px;color:#aaa}.public-sponsor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}.public-sponsor-card{min-height:145px;padding:18px;background:#111;border:1px solid #383024;text-align:center;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}.public-sponsor-card img{max-width:100%;width:150px;height:72px;object-fit:contain}.public-sponsor-card h4{font-size:14px;color:#f0d48d}.public-sponsor-card p{font-size:11px;color:#aaa;line-height:1.6}.public-sponsor-card a{font-size:10px;color:var(--gold);font-weight:900;text-decoration:none;letter-spacing:1px}/* ZERO43 INDIVIDUAL FIGHTER PROFILES */
 .fighter-profile-button{display:block;width:100%;margin-top:16px;padding:13px 12px;background:linear-gradient(135deg,#f0d58d,#c49a43);color:#080808;border:0;border-radius:3px;font-size:10px;font-weight:1000;letter-spacing:1px;cursor:pointer}.fighter-profile-button:hover{filter:brightness(1.1)}
+/* ZERO43 compact clickable fighter name directory */
+.zero43-fighter-directory{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%;margin:14px 0 24px}
+.zero43-fighter-name{min-width:0;min-height:48px;padding:8px 5px;border:1px solid #d6ad55;border-radius:4px;background:#fff;color:#111;font-size:12px;font-weight:900;line-height:1.25;text-align:center;overflow-wrap:anywhere;cursor:pointer;box-shadow:inset 0 0 0 1px #ffffff22;transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
+.zero43-fighter-name:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 3px 12px #d6ad5533}
+.zero43-fighter-name.is-champion{background:linear-gradient(135deg,#2878d0,#1555a8);color:#fff;border-color:#d6ad55}
+.zero43-fighter-name.is-number-one{background:linear-gradient(135deg,#1c9955,#11683a);color:#fff;border-color:#d6ad55}
+@media(max-width:650px){.zero43-fighter-directory{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.zero43-fighter-name{min-height:45px;font-size:11px;padding:7px 4px}}
+@media(max-width:360px){.zero43-fighter-directory{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 #fighterProfileOverlay{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:18px;background:#000e;backdrop-filter:blur(8px)}#fighterProfileOverlay.open{display:flex}
 .fighter-profile-panel{position:relative;width:min(900px,100%);max-height:92vh;overflow:auto;background:linear-gradient(145deg,#1b1b1b,#080808);border:1px solid #a7833d;border-radius:7px;box-shadow:0 25px 90px #000;padding:25px}
 .fighter-profile-close{position:sticky;top:0;float:right;z-index:2;background:#292929;color:#f2d58b;border:1px solid #6d552c;border-radius:3px;padding:10px 14px;font-weight:900;cursor:pointer}
@@ -2102,27 +2111,52 @@ async function loadNetworkRankings(){
 
 async function loadNetworkFighters() {
   const results=document.getElementById("networkResults");
+  const notice=document.getElementById("networkNotice");
   results.innerHTML="";
-  document.getElementById("networkNotice").textContent="Loading fighter profiles...";
+  notice.textContent="Loading ZERO43 fighter directory...";
   try {
-    const response=await fetch(`${API_BASE_URL}/api/network/fighters`);
-    const result=await response.json();
-    if(!response.ok||!result.success) throw new Error(result.error||"Unable to load fighters.");
+    const [fighterResponse,rankingResponse]=await Promise.all([
+      fetch(`${API_BASE_URL}/api/network/fighters`),
+      fetch(`${API_BASE_URL}/api/network/rankings`).catch(()=>null)
+    ]);
+    const result=await fighterResponse.json();
+    if(!fighterResponse.ok||!result.success) throw new Error(result.error||"Unable to load fighters.");
     const fighters=result.data||[];
-    if(!fighters.length) { document.getElementById("networkNotice").textContent="Fighter profiles will appear here as ZERO43 verifies and publishes them."; return; }
-    document.getElementById("networkNotice").textContent=fighters.length+" published fighter profile"+(fighters.length===1?"":"s")+".";
-    fighters.forEach(f=>{
-      const record=Number(f.wins||0)+" Wins · "+Number(f.losses||0)+" Losses · "+Number(f.draws||0)+" Draws";
-      const meta=[f.weight_division,f.location].filter(Boolean).join(" • ")||"BOXING PROFILE";
-      const desc=[f.ring_name?"Known as "+f.ring_name:"",f.nationality||"",f.stance?"Stance: "+f.stance:"",record].filter(Boolean).join(" | ");
-      const card=makeNetworkRecordCard(f.full_name,meta,desc,f.photo_url,f.social_url,"FIGHTER LINK ↗");
-      const view=document.createElement("button");
-      view.type="button"; view.className="fighter-profile-button"; view.textContent="VIEW FULL FIGHTER PROFILE";
-      view.addEventListener("click",()=>openFighterProfile(f));
-      card.querySelector(".network-record-body").appendChild(view);
-      card.classList.add("fighter-record"); results.appendChild(card);
+    let rankings=[];
+    if(rankingResponse&&rankingResponse.ok){
+      const rankingData=await rankingResponse.json();
+      if(rankingData.success) rankings=rankingData.data||[];
+    }
+    if(!fighters.length) {
+      notice.textContent="Published fighter names will appear here as ZERO43 verifies and publishes their profiles.";
+      return;
+    }
+    const rankByFighter=new Map();
+    rankings.forEach(r=>{
+      const key=String(r.fighter_id||"");
+      if(!key)return;
+      if(!rankByFighter.has(key))rankByFighter.set(key,[]);
+      rankByFighter.get(key).push(r);
     });
-  } catch(error) { document.getElementById("networkNotice").textContent=error.message; }
+    const directory=document.createElement("div");
+    directory.className="zero43-fighter-directory";
+    fighters.forEach(f=>{
+      const fighterRanks=rankByFighter.get(String(f.id))||[];
+      const isChampion=fighterRanks.some(r=>String(r.designation||"").toLowerCase()==="champion");
+      const isNumberOne=!isChampion&&fighterRanks.some(r=>Number(r.rank_position)===1);
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="zero43-fighter-name"+(isChampion?" is-champion":isNumberOne?" is-number-one":"");
+      button.textContent=f.full_name||f.ring_name||"Unnamed fighter";
+      button.title="Open "+button.textContent+"'s ZERO43 fighter profile";
+      button.addEventListener("click",()=>openFighterProfile(f));
+      directory.appendChild(button);
+    });
+    results.appendChild(directory);
+    notice.textContent=fighters.length+" published fighters. Select a name to open the fighter's profile.";
+  } catch(error) {
+    notice.textContent=error.message||"Fighter directory is temporarily unavailable.";
+  }
 }
 
 function openFighterProfile(f){
@@ -2156,6 +2190,27 @@ function openFighterProfile(f){
     });
   }).catch(()=>{historyList.textContent='Fight history is temporarily unavailable.';});
   const section=document.createElement('section');section.className='fighter-profile-section';const heading=document.createElement('h3');heading.textContent='FIGHTER BIOGRAPHY';const bio=document.createElement('p');bio.className='fighter-profile-bio';bio.textContent=f.bio||'A biography has not yet been added to this fighter profile.';section.append(heading,bio);panel.appendChild(section);
+  const matchedVideos=(videos||[]).filter(v=>{
+    const haystack=[v.title,v.description,v.boxer_name,v.fighter_name].filter(Boolean).join(" ").toLowerCase();
+    const names=[f.full_name,f.ring_name].filter(Boolean).map(x=>String(x).toLowerCase());
+    return names.some(name=>name.length>2&&haystack.includes(name));
+  });
+  const trainingVideos=matchedVideos.filter(v=>String(v.category||"").toUpperCase()==="TRAINING");
+  const highlightVideos=matchedVideos.filter(v=>["FEATURED","LIVE","VIDEOS"].includes(String(v.category||"").toUpperCase()));
+  function addFighterVideoSection(title,list,emptyText){
+    const section=document.createElement("section");section.className="fighter-profile-section";
+    const heading=document.createElement("h3");heading.textContent=title;section.appendChild(heading);
+    if(!list.length){const empty=document.createElement("p");empty.className="fighter-profile-bio";empty.textContent=emptyText;section.appendChild(empty);}
+    list.forEach(video=>{
+      const item=document.createElement("div");item.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #383020";
+      const label=document.createElement("span");label.style.cssText="color:#eee;font-size:13px;font-weight:700";label.textContent=video.title||"ZERO43 video";
+      const watch=document.createElement("button");watch.type="button";watch.className="fighter-profile-button";watch.style.cssText="width:auto;min-width:88px;margin:0;padding:9px 12px";watch.textContent="WATCH";
+      watch.addEventListener("click",()=>openPlayer(video));item.append(label,watch);section.appendChild(item);
+    });
+    panel.appendChild(section);
+  }
+  addFighterVideoSection("TRAINING DRILLS",trainingVideos,"No training drills have been published for this fighter yet.");
+  addFighterVideoSection("FIGHT HIGHLIGHTS",highlightVideos,"No fight highlights have been published for this fighter yet.");
   if(f.social_url&&/^https:\/\//i.test(f.social_url)){const links=document.createElement('div');links.className='fighter-profile-links';const link=document.createElement('a');link.href=f.social_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='FOLLOW / FIGHTER LINK ↗';links.appendChild(link);panel.appendChild(links);}
   overlay.replaceChildren(panel);overlay.classList.add('open');document.body.style.overflow='hidden';close.focus();
 }
