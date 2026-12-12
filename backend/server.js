@@ -856,7 +856,7 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Siseko Teyisi","siseko teyisi","King Panda","professional","Light Flyweight","Mdantsane, East London, Eastern Cape, South Africa",10,0,0,0,2023,2026,null,"User supplied 10-0-0."],
     ["Siseko Makeleni","siseko makeleni","","professional","Lightweight","Eastern Cape, South Africa",10,5,0,0,2014,2024,null,"User supplied 10-5-0."],
     ["Oumpie Sibeko","oumpie sibeko","","professional","Lightweight","Qwa Qwa, Free State, South Africa",4,3,1,0,2012,2026,null,"Formerly Oumpie Stevens; user supplied 4-3-1."],
-    ["Siphiwe Mbhele","sip h iwe mbhele".replace(/ /g,""),"","professional","Super Welterweight","Gauteng, South Africa",5,1,0,0,2022,2025,null,"User supplied 5-1-0."],
+    ["Siphiwe Mbhele","siphiwe mbhele","","professional","Super Welterweight","Gauteng, South Africa",5,1,0,0,2022,2025,null,"User supplied 5-1-0."],
     ["Siphelele Myeza","siphelele myeza","","professional","Minimumweight","Durban, KwaZulu-Natal, South Africa",12,4,0,0,2017,2026,null,"User supplied 12-4-0."],
     ["Siphesihle Mkhonza","siphesihle mkhonza","","professional","Light Flyweight","KwaZulu-Natal, South Africa",1,3,0,0,2022,2026,null,"User supplied 1-3-0."],
     ["Siphesihle Mpolweni","siphesihle mpolweni","Ben 10","professional","Super Bantamweight","Makhanda, Eastern Cape, South Africa",3,2,0,0,2024,2026,null,"User supplied 3-2-0."],
