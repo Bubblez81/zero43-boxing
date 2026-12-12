@@ -684,6 +684,7 @@ nav{min-width:0;max-width:100%}
       </div>
       <div class="network-tabs" aria-label="Boxing network sections">
         <button type="button" onclick="showNetworkPage('MATCHMAKER',this)">MATCHMAKER DESK</button>
+        <button type="button" onclick="showNetworkPage('MANAGER',this)">MANAGER DESK</button>
         <button type="button" onclick="showNetworkPage('HIGHLIGHTS',this)">HIGHLIGHTS</button>
       </div>
       <div id="networkNotice" class="network-notice" role="status"></div>
@@ -829,6 +830,7 @@ nav{min-width:0;max-width:100%}
       <div id="networkAdminRankings"></div>
 
       <hr style="border-color:#444;margin:28px 0">
+      <h4 style="color:var(--gold);margin:22px 0 12px">MANAGER ACCESS APPROVALS</h4><p class="admin-note">Review manager applications. Approved managers can search verified potential opponents but cannot open the private National Boxer Vault.</p><div id="networkAdminManagers" class="admin-note">Loading manager applications...</div><hr style="border-color:#444;margin:25px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">MATCHMAKER ACCESS APPROVALS</h4><p class="admin-note">Approve only known matchmakers. Approved accounts can search potential opponents but cannot open the National Boxer Vault.</p><div id="networkAdminMatchmakers" class="admin-note">Loading applications...</div><hr style="border-color:#444;margin:25px 0">\n      <hr style="border-color:#444;margin:25px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">MATCHMAKING INTRODUCTION REQUESTS</h4>
       <p class="admin-note">Review requests from approved matchmakers. ZERO43 controls every introduction; private Vault records and direct contact details are not exposed in the Matchmaker Desk.</p>
@@ -1347,6 +1349,85 @@ function loadNetworkHighlights(){
 }
 
 
+
+// ZERO43 MANAGER DESK — APPROVAL-GATED OPPONENT SEARCH
+async function managerApi(path,options={}){
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error||!data.session?.access_token)throw new Error("Please sign in to your manager account.");
+ const response=await fetch(API_BASE_URL+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token,...(options.headers||{})}});
+ const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Manager request failed.");return result;
+}
+function managerGate(root,title,description){
+ root.innerHTML="";const p=matchmakerEl("section","matchmaker-panel");p.style.maxWidth="720px";p.style.margin="20px auto";
+ p.append(matchmakerEl("h3","",title),matchmakerEl("p","matchmaker-help",description));root.appendChild(p);return p;
+}
+async function loadManagerDesk(){
+ const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");root.innerHTML="";notice.textContent="Checking manager access...";
+ try{
+  const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
+  if(!data.session){renderManagerSignIn(root);return;}
+  const access=await managerApi("/api/manager/access");
+  if(!access.application){renderManagerApplication(root);return;}
+  if(access.application.status!=="approved"){
+   const p=managerGate(root,"MANAGER ACCESS "+access.application.status.toUpperCase(),"Your manager application is "+access.application.status+". An administrator must approve your account before opponent searching is enabled. The private National Boxer Vault is not accessible here.");
+   p.append(matchmakerEl("p","matchmaker-help","Account: "+access.application.email));
+   const refresh=matchmakerEl("button","gold-btn","CHECK APPROVAL STATUS");refresh.type="button";refresh.onclick=loadManagerDesk;
+   const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();loadManagerDesk();};p.append(refresh,out);return;
+  }
+  renderApprovedManagerDesk(root);notice.textContent="Approved manager access active. You can search verified boxer records without opening the private Vault.";
+ }catch(e){notice.textContent=e.message;managerGate(root,"MANAGER SIGN-IN REQUIRED","Sign in with your registered manager account. Only administrator-approved managers can search opponents.");}
+}
+function renderManagerSignIn(root){
+ const p=managerGate(root,"REGISTERED BOXER MANAGERS ONLY","Sign in to an approved manager account, or create an account and apply for ZERO43 approval. The National Boxer Vault remains private.");
+ const email=matchmakerEl("input"),password=matchmakerEl("input"),status=matchmakerEl("p","matchmaker-help","");
+ email.type="email";email.placeholder="Email address";email.autocomplete="email";password.type="password";password.placeholder="Password (minimum 8 characters)";
+ const signin=matchmakerEl("button","gold-btn","SIGN IN");signin.type="button";signin.onclick=async()=>{status.textContent="Signing in...";try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await loadManagerDesk();}catch(e){status.textContent=e.message;}};
+ const signup=matchmakerEl("button","admin-btn","CREATE MANAGER ACCOUNT");signup.type="button";signup.onclick=async()=>{if(!email.value.trim()||password.value.length<8){status.textContent="Enter an email and a password of at least 8 characters.";return;}status.textContent="Creating account...";try{const {data,error}=await supabaseClient.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(!data.session)status.textContent="Account created. Confirm your email, then return here to sign in and apply for approval.";else await loadManagerDesk();}catch(e){status.textContent=e.message;}};
+ const forgot=matchmakerEl("button","auth-link","FORGOT PASSWORD?");forgot.type="button";forgot.onclick=async()=>{try{if(!email.value.trim())throw new Error("Enter your email address first.");const {error}=await supabaseClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:window.location.origin+window.location.pathname});if(error)throw error;status.textContent="Password reset email sent.";}catch(e){status.textContent=e.message;}};
+ p.append(matchmakerEl("label","","EMAIL ADDRESS"),email,matchmakerEl("label","","PASSWORD"),password,signin,signup,forgot,status);
+}
+function renderManagerApplication(root){
+ const p=managerGate(root,"APPLY FOR MANAGER ACCESS","Complete this application for ZERO43 administrator review. Opponent searching remains locked until approval.");
+ const fields=[["full_name","Full name","text"],["organisation","Boxing gym / organisation / promoter","text"],["contact_number","Contact number","tel"],["reason","Tell us about the boxer(s) you manage and your experience","textarea"]],inputs={};
+ fields.forEach(([key,label,type])=>{p.appendChild(matchmakerEl("label","",label));const el=matchmakerEl(type==="textarea"?"textarea":"input");if(type!=="textarea")el.type=type;el.placeholder=label;inputs[key]=el;p.appendChild(el);});
+ const status=matchmakerEl("p","matchmaker-help",""),submit=matchmakerEl("button","gold-btn","SUBMIT FOR APPROVAL");submit.type="button";submit.onclick=async()=>{submit.disabled=true;status.textContent="Submitting...";try{const body={};Object.keys(inputs).forEach(k=>body[k]=inputs[k].value.trim());await managerApi("/api/manager/apply",{method:"POST",body:JSON.stringify(body)});await loadManagerDesk();}catch(e){status.textContent=e.message;submit.disabled=false;}};
+ const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();loadManagerDesk();};p.append(submit,status,out);
+}
+function renderApprovedManagerDesk(root){
+ const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
+ p.append(matchmakerEl("h3","","MANAGER OPPONENT FINDER"),matchmakerEl("p","matchmaker-help","Search the boxer you manage by full name or ring name. ZERO43 will return verified potential opponents in the same weight division and career type. This is a controlled search service, not access to the private Vault."));
+ const search=matchmakerEl("input");search.type="search";search.placeholder="Enter the name or ring name of your boxer";
+ const location=matchmakerEl("input");location.placeholder="Optional: filter opponents by city / province";
+ const button=matchmakerEl("button","gold-btn","FIND POTENTIAL OPPONENTS");button.type="button";
+ const status=matchmakerEl("p","matchmaker-help",""),results=matchmakerEl("div","matchmaker-candidates");
+ async function run(){const q=search.value.trim();if(q.length<2){status.textContent="Enter at least two letters of your boxer's name.";return;}button.disabled=true;status.textContent="Searching verified boxer records...";results.innerHTML="";
+  try{const r=await managerApi("/api/manager/search?q="+encodeURIComponent(q)+"&location="+encodeURIComponent(location.value.trim()));status.textContent=r.message||"";if(!r.target)return;
+   results.appendChild(managerBoxerCard(r.target,"BOXER SEARCHED"));
+   if(r.candidates?.length){results.appendChild(matchmakerEl("h3","","POTENTIAL OPPONENTS"));r.candidates.forEach(f=>results.appendChild(managerBoxerCard(f,f.match_label+" · "+f.match_score+"% compatibility indicator")));}
+  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
+ }
+ button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});location.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
+ p.append(search,location,button,status,results);shell.appendChild(p);root.appendChild(shell);
+}
+function managerBoxerCard(f,label){
+ const card=matchmakerEl("article","matchmaker-candidate"),info=matchmakerEl("div","");
+ if(f.photo_url&&/^https?:\/\//i.test(f.photo_url)){const img=document.createElement("img");img.src=f.photo_url;img.alt=f.full_name;img.loading="lazy";img.style.cssText="width:82px;height:82px;object-fit:cover;border-radius:5px;float:left;margin:0 12px 8px 0";info.appendChild(img);}
+ info.append(matchmakerEl("strong","",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")),matchmakerEl("small","",[label,f.career_type,f.weight_division,f.location].filter(Boolean).join(" · ")),matchmakerEl("p","",Number(f.wins||0)+"-"+Number(f.losses||0)+"-"+Number(f.draws||0)+"-"+Number(f.no_contests||0)+" record · "+Number(f.total_bouts||0)+" bouts"));
+ const team=[["Promoter",f.promoter],["Trainer",f.trainer],["Manager",f.manager],["Coach",f.coach],["Gym",f.gym],["Federation",f.federation]].filter(x=>x[1]);if(team.length)info.appendChild(matchmakerEl("p","",team.map(x=>x[0]+": "+x[1]).join(" · ")));card.appendChild(info);return card;
+}
+async function loadManagerApplicationsAdmin(){
+ const box=document.getElementById("networkAdminManagers");if(!box||!isAdmin)return;box.textContent="Loading manager applications...";
+ try{const r=await networkAdminRequest("/api/admin/network/managers");box.innerHTML="";
+ (r.data||[]).forEach(x=>{const card=document.createElement("div");card.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #383838;border-radius:4px";
+ const title=document.createElement("strong");title.textContent=x.full_name+" — "+String(x.status).toUpperCase();
+ const detail=document.createElement("p");detail.style.cssText="color:#bbb;font-size:12px;white-space:pre-wrap";detail.textContent=[x.email,x.organisation,x.contact_number,x.reason].filter(Boolean).join(" · ");
+ const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
+ ["approved","rejected","suspended","pending"].forEach(v=>{const b=document.createElement("button");b.className="admin-btn";b.textContent=v.toUpperCase();b.disabled=x.status===v;b.onclick=async()=>{b.disabled=true;try{await networkAdminRequest("/api/admin/network/managers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:v})});await loadManagerApplicationsAdmin();}catch(e){alert(e.message);b.disabled=false;}};actions.appendChild(b);});
+ card.append(title,detail,actions);box.appendChild(card);});
+ if(!(r.data||[]).length)box.textContent="No manager applications received yet.";
+ }catch(e){box.textContent=e.message;}
+}
+
 let matchmakerFighters=[];
 let matchmakerRankings=[];
 let matchmakerCard=[];
@@ -1589,7 +1670,7 @@ async function loadNetworkEvents() {
 
 function showNetworkPage(page,button) {
   page=String(page||"FIGHTERS").toUpperCase();
-  if(!["MATCHMAKER","HIGHLIGHTS","FIGHTERS","RANKINGS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
+  if(!["MATCHMAKER","MANAGER","HIGHLIGHTS","FIGHTERS","RANKINGS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
   activeNetworkPage=page;
   hideAllAuthPanels(); closePlayer();
   document.getElementById("hero").style.display="none";
@@ -1598,9 +1679,10 @@ function showNetworkPage(page,button) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={MATCHMAKER:"ZERO43 MATCHMAKER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER DIRECTORY",RANKINGS:"RANKINGS & CHAMPIONS",STATS:"BOXING STATISTICS",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={MATCHMAKER:"ZERO43 MATCHMAKER DESK",MANAGER:"ZERO43 MANAGER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER DIRECTORY",RANKINGS:"RANKINGS & CHAMPIONS",STATS:"BOXING STATISTICS",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
-    MATCHMAKER:"A practical workspace for matchmakers and promoters. Search published fighters, compare records and rankings, identify possible opponents and assemble a draft fight card.",
+    MATCHMAKER:"A private workspace for approved matchmakers to search verified boxer records and identify potential opponents.",
+    MANAGER:"A private workspace for approved boxer managers. Search a boxer in the ZERO43 verified records and discover potential opponents in the same weight division.",
     HIGHLIGHTS:"The home of ZERO43 fight footage, interviews, press conferences, weigh-ins and behind-the-scenes boxing stories. Every video shown here comes from content published by ZERO43.",
     FIGHTERS:"Discover verified fighter profiles. Records and details are displayed only when supplied and approved by ZERO43.",
     RANKINGS:"Explore independently verified ZERO43 network rankings, champions, contenders and prospects by weight division.",
@@ -1614,12 +1696,13 @@ function showNetworkPage(page,button) {
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
-  form.style.display=page==="MATCHMAKER"||page==="RANKINGS"||page==="STATS"||page==="HIGHLIGHTS"?"none":page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
+  form.style.display=page==="MATCHMAKER"||page==="MANAGER"||page==="RANKINGS"||page==="STATS"||page==="HIGHLIGHTS"?"none":page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
   const disclaimer=document.getElementById("rankingsDisclaimer");if(disclaimer)disclaimer.style.display=page==="RANKINGS"?"block":"none";
   document.getElementById("networkFormTitle").textContent=page==="PARTNERS"?"Become a ZERO43 partner":page==="INDUSTRY"?"Connect with the ZERO43 network":"Work with ZERO43 Media";
   document.getElementById("networkFormIntro").textContent=page==="PARTNERS"?"Tell us about your brand and the boxing partnership you have in mind.":page==="INDUSTRY"?"Promoters, matchmakers, gyms, coaches and organisations can introduce themselves here.":"Send ZERO43 Media your details and we will review your enquiry.";
   type.value=page==="PARTNERS"?"sponsorship":page==="INDUSTRY"?"general":page==="FIGHTERS"?"fighter":"event";
   if(page==="MATCHMAKER") loadMatchmakerDesk();
+  else if(page==="MANAGER") loadManagerDesk();
   else if(page==="HIGHLIGHTS") loadNetworkHighlights();
   else if(page==="FIGHTERS") loadNetworkFighters();
   else if(page==="RANKINGS") loadNetworkRankings();
@@ -3132,6 +3215,7 @@ async function loadNetworkAdmin() {
   loadNetworkSponsorsAdmin();
   loadIndustryProfilesAdmin();
   loadMatchmakerShortlistAdmin();
+  loadManagerApplicationsAdmin();
   loadMatchmakerApplicationsAdmin();
   loadMatchmakingIntroductionRequestsAdmin();
   loadNationalFightHistory();
