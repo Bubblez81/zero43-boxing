@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v58-community-event-hub";
+const CACHE_NAME = "zero43-boxing-v59-midnight-event-refresh";
 
 const APP_FILES = [
   "./",
