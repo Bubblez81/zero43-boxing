@@ -188,6 +188,8 @@ async function initializeNetworkTables() {
       rounds VARCHAR(40) DEFAULT '', source_url TEXT NOT NULL, notes TEXT DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS zero43_national_fight_history_fighter_idx ON zero43_national_fight_history(national_fighter_id,fight_date DESC NULLS LAST);
+    ALTER TABLE zero43_national_fight_history ADD COLUMN IF NOT EXISTS career_type VARCHAR(20) NOT NULL DEFAULT 'unknown' CHECK(career_type IN ('professional','amateur','unknown'));
+    CREATE INDEX IF NOT EXISTS zero43_national_fight_history_type_idx ON zero43_national_fight_history(national_fighter_id,career_type,fight_date DESC NULLS LAST);
     UPDATE zero43_national_fighters SET normalized_name=LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) WHERE normalized_name='';
 
 
@@ -1955,7 +1957,7 @@ app.get("/api/network/fighters/:id/fights", async (req,res) => {
   try {
     const fighter=await pool.query("SELECT id,career_type FROM zero43_national_fighters WHERE id=$1 AND verification_status<>'rejected'",[req.params.id]);
     if(!fighter.rows.length) return sendError(res,404,"Fighter profile not found.");
-    const result=await pool.query("SELECT id,opponent_name AS opponent,fight_date,event_name,result,method,rounds,notes,source_url FROM zero43_national_fight_history WHERE national_fighter_id=$1 ORDER BY fight_date DESC NULLS LAST,created_at DESC",[req.params.id]);
+    const result=await pool.query("SELECT id,opponent_name AS opponent,fight_date,event_name,result,method,rounds,career_type,notes,source_url FROM zero43_national_fight_history WHERE national_fighter_id=$1 ORDER BY fight_date DESC NULLS LAST,created_at DESC",[req.params.id]);
     res.json({success:true,career_type:fighter.rows[0].career_type,data:result.rows});
   } catch(error) { console.error("ZERO43 Vault fight history failed:",error.message); return sendError(res,500,"Unable to load this fighter\'s fight history."); }
 });
