@@ -1788,8 +1788,8 @@ async function findBsaNextOpponent(targetRank){
   if(designation==='champion')condition="designation='ranked' AND rank_position=1";
   else if(Number.isInteger(position)&&position>=1){condition="designation='ranked' AND rank_position=$3";params.push(position+1);}
   else return [];
-  const sql="SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes FROM zero43_bsa_rankings WHERE gender=$1 AND LOWER(weight_division)=LOWER($2) AND "+condition+" ORDER BY source_date DESC NULLS LAST,full_name LIMIT 10";
-  const result=await pool.query(sql,params);return result.rows;
+  const sql="SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes FROM zero43_bsa_rankings WHERE gender=$1 AND LOWER(weight_division)=LOWER($2) AND "+condition+" ORDER BY source_date DESC NULLS LAST,full_name LIMIT 1";
+  const result=await pool.query(sql,params);return result.rows.slice(0,1);
 }
 app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
   try{
@@ -1818,7 +1818,7 @@ app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(re
       [target.id,target.weight_division,target.career_type==="unknown"?"":target.career_type,location?"%"+location.toLowerCase()+"%":"",target.total_bouts]);
     const bsaOpponents=bsa.rows.length?await findBsaNextOpponent(bsa.rows[0]):[];
     const nextNames=new Set(bsaOpponents.map(x=>String(x.full_name||'').trim().toLowerCase()));
-    const candidates=found.rows.filter(f=>nextNames.has(String(f.full_name||'').trim().toLowerCase())).map(f=>({...f,match_score:100,match_label:'Next boxer in the same BSA division ranking'}));
+    const candidates=found.rows.filter(f=>nextNames.has(String(f.full_name||'').trim().toLowerCase())).slice(0,1).map(f=>({...f,match_score:100,match_label:'Only the immediately next-ranked boxer in the same BSA division'}));
     res.json({success:true,target,candidates,bsa_opponents:bsaOpponents,message:bsaOpponents.length?'Potential opponent selected strictly by the next BSA ranking position in the same gender and division.':'No next-ranked BSA opponent is available. ZERO43 will not guess an opponent.'});
   }catch(e){console.error("Manager opponent search failed:",e.message);return sendError(res,500,"Unable to search potential opponents.");}
 });
