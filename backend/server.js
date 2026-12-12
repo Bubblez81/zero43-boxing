@@ -1829,8 +1829,9 @@ app.get("/api/admin/network/bsa-licensees",verifySupabaseUser,requireAdmin,async
     if(province){args.push(province);where.push("province=$"+args.length);}
     if(status!=="all"){args.push(status);where.push("verification_status=$"+args.length);}
     const r=await pool.query("SELECT id,full_name,licence_type,gender,province,register_row_number,licence_number,register_year,verification_status,source_url,source_checked_at,private_notes FROM zero43_bsa_licensees "+(where.length?"WHERE "+where.join(" AND "):"")+" ORDER BY licence_type,normalized_name LIMIT 1000",args);
-    const counts=await pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE licence_number<>'')::int AS with_licence_number,COUNT(*) FILTER(WHERE verification_status='verified')::int AS verified FROM zero43_bsa_licensees");
-    res.json({success:true,data:r.rows,summary:counts.rows[0]});
+    const counts=await pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE licence_number<>'' )::int AS with_licence_number,COUNT(*) FILTER(WHERE verification_status='verified')::int AS verified FROM zero43_bsa_licensees");
+    const categories=await pool.query("SELECT licence_type,COUNT(*)::int AS total FROM zero43_bsa_licensees GROUP BY licence_type ORDER BY LOWER(licence_type)");
+    res.json({success:true,data:r.rows,summary:counts.rows[0],category_counts:categories.rows});
   } catch(e){console.error("BSA licensee list failed:",e.message);return sendError(res,500,"Unable to load BSA licensees.");}
 });
 app.post("/api/admin/network/bsa-licensees/import-preview",verifySupabaseUser,requireAdmin,async(req,res)=>{
