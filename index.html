@@ -1715,7 +1715,7 @@ function renderApprovedManagerDesk(root){
   matchmakerEl("p","matchmaker-help","Search by weight division to view available boxers, their published BSA ratings and the top three contenders. Men’s and women’s divisions are kept separate. Boxers without a published BSA rating appear afterwards as UNRANKED."));
  const gender=matchmakerEl("select");
  gender.innerHTML='<option value="">MEN & WOMEN — SHOW SEPARATELY</option><option value="Male">MEN</option><option value="Female">WOMEN</option>';
- const division=matchmakerEl("input");division.type="search";division.placeholder="Enter a weight division, e.g. Lightweight";division.autocomplete="off";
+ const divisionSearch=matchmakerEl("input");divisionSearch.type="search";divisionSearch.placeholder="Enter a weight division, e.g. Lightweight";divisionSearch.autocomplete="off";
  const button=matchmakerEl("button","gold-btn","SEARCH DIVISION");button.type="button";
  const status=matchmakerEl("p","matchmaker-help","Enter a division and select SEARCH DIVISION. No boxer list is displayed until you search.");
  const results=matchmakerEl("div","matchmaker-candidates");
@@ -1739,7 +1739,7 @@ function renderApprovedManagerDesk(root){
   return card;
  }
  async function run(){
-  const q=division.value.trim();results.innerHTML="";
+  const q=divisionSearch.value.trim();results.innerHTML="";
   if(q.length<3){status.textContent="Enter at least three letters of a weight division.";return;}
   button.disabled=true;status.textContent="Loading "+q+" division rankings...";
   try{
@@ -1756,8 +1756,8 @@ function renderApprovedManagerDesk(root){
   }catch(e){status.textContent=e.message||"Unable to search this division.";}
   finally{button.disabled=false;}
  }
- button.onclick=run;division.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
- p.append(gender,division,button,status,results);
+ button.onclick=run;divisionSearch.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
+ p.append(gender,divisionSearch,button,status,results);
  // Fight Opportunities and Requests: manager enquiry is sent directly to ZERO43 for review.
  const opportunities=matchmakerEl("section","matchmaker-panel");
  opportunities.style.marginTop="22px";
@@ -1777,7 +1777,6 @@ function renderApprovedManagerDesk(root){
  requestForm.addEventListener("submit",event=>{event.preventDefault();const subject=encodeURIComponent("ZERO43 Manager Desk — "+requestType.value);const body=encodeURIComponent("Request type: "+requestType.value+"\nBoxer: "+boxerName.value.trim()+"\nProposed opponent: "+opponentName.value.trim()+"\nWeight division: "+division.value.trim()+"\nManager: "+contactName.value.trim()+"\nContact: "+contactNumber.value.trim()+"\n\nDetails:\n"+eventDetails.value.trim());window.location.href="mailto:zero43media01@gmail.com?subject="+subject+"&body="+body;requestStatus.textContent="Your email app should open with the request ready to send to ZERO43. The request is submitted only after you send that email.";});
  opportunities.appendChild(requestForm);
  shell.append(p,opportunities);root.appendChild(shell);
-}
 }
 
 function renderBsaRankingLead(b){
