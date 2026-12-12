@@ -1661,6 +1661,16 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
       if(below)suggestions.push({...below,matchmaking_side:"lower",matchmaking_reason:"Ranked #"+(targetRank+1)+" — immediately below",matchmaking_priority:2,source_type:"BSA_RANKING"});
     }
 
+    const internationalResult=await pool.query(`SELECT id,full_name,ring_name,gender,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,source_url,source_name,source_checked_at,profile_url,
+      (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('fight_date',fh.fight_date,'opponent_name',fh.opponent_name,'result',fh.result,'method',fh.method,'rounds',fh.rounds,'event_name',fh.event_name,'source_url',fh.source_url) ORDER BY fh.fight_date DESC NULLS LAST),'[]'::json) FROM zero43_national_fight_history fh WHERE fh.national_fighter_id=zero43_national_fighters.id) AS fight_history,
+      (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
+      FROM zero43_national_fighters
+      WHERE gender=$1 AND LOWER(weight_division)=LOWER($2) AND career_type='professional'
+        AND COALESCE(location,'')<>'' AND LOWER(location) NOT LIKE '%south africa%' AND LOWER(location) NOT IN ('za','rsa')
+        AND verification_status IN ('verified','in_review') AND ($3::uuid IS NULL OR id<>$3::uuid)
+      ORDER BY CASE verification_status WHEN 'verified' THEN 0 ELSE 1 END,ABS((wins+losses+draws+no_contests)-$4),full_name LIMIT 100`,
+      [target.gender,target.weight_division,target.id||null,target.total_bouts||0]);
+
     let candidates=[];
     if(target.id && target.verification_status!=="bsa_ranking_only"){
       const found=await pool.query(`SELECT id,full_name,ring_name,gender,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,source_url,source_name,source_checked_at,profile_url,(boxrec_current_active AND boxrec_last_fight_date>=CURRENT_DATE-INTERVAL '365 days') AS boxrec_current_active,boxrec_last_fight_date,
@@ -1679,7 +1689,8 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
     res.json({
       success:true,target,candidates:[],bsa_matches:[],licensee_matches:[],
       bsa_matchmaking_suggestions:suggestions,
-      message:"Matchmaking suggestions are based on the published BSA ratings and restricted to the same gender and weight division. They are research suggestions only; availability, medical clearance, licence status and fight agreements must be confirmed separately."
+      international_opponents:internationalResult.rows,
+      message:"ZERO43 checked same-gender, same-division BSA rankings and sourced international professional profiles. Overseas profiles are drawn from the ZERO43 Boxer Vault; they are not a live internet-wide search. Availability, medical clearance, licence status and fight agreements must be confirmed separately."
     });
   }catch(e){console.error("Matchmaker ratings and matchmaking search failed:",e.message);return sendError(res,500,"Unable to search boxer ratings and matchmaking suggestions.");}
 });
