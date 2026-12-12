@@ -1870,29 +1870,20 @@ function renderApprovedMatchmakerDesk(root,notice){
     results.appendChild(matchmakerEl("p","matchmaker-help","No adjacent BSA-ranked matchup suggestions could be generated. Check whether the boxer has a confirmed gender, division and current published rating."));
    }
 
-   if(r.target && r.target.id && r.target.gender && r.target.weight_division){
+   if(r.target && r.target.gender && r.target.weight_division){
     const international=matchmakerEl("section","matchmaker-panel");
-    international.appendChild(matchmakerEl("h3","","INTERNATIONAL OPPONENTS — WORLDWIDE"));
-    international.appendChild(matchmakerEl("p","matchmaker-help","Search professional boxers outside South Africa in the same gender and weight division. Results come from sourced profiles stored in the ZERO43 Boxer Vault; verification status is shown."));
-    const country=matchmakerEl("input");country.type="search";country.placeholder="Optional country — leave blank for worldwide";
-    const find=matchmakerEl("button","gold-btn","FIND INTERNATIONAL OPPONENTS");find.type="button";
-    const internationalStatus=matchmakerEl("p","matchmaker-help","Ready to search the international boxer directory.");
+    international.appendChild(matchmakerEl("h3","","INTERNATIONAL OPPONENTS — AUTOMATIC WORLDWIDE MATCH"));
+    international.appendChild(matchmakerEl("p","matchmaker-help","ZERO43 automatically checks sourced international professional profiles in the same gender and weight division whenever you search a boxer. Country is shown beside every opponent."));
     const internationalResults=matchmakerEl("div","matchmaker-candidates");
-    const searchInternational=async()=>{
-     find.disabled=true;internationalStatus.textContent="Searching international ZERO43 boxer records...";internationalResults.innerHTML="";
-     try{
-      const params=new URLSearchParams({gender:r.target.gender,division:r.target.weight_division,exclude_id:r.target.id});
-      if(country.value.trim())params.set("country",country.value.trim());
-      const found=await matchmakerApi("/api/matchmaker/international-opponents?"+params.toString());
-      internationalStatus.textContent=found.message||("Found "+found.count+" international profiles.");
-      found.data.forEach(boxer=>internationalResults.appendChild(renderVaultBoxerCard(boxer,boxer.verification_status==="verified"?"INTERNATIONAL — VERIFIED PROFILE":"INTERNATIONAL — UNDER REVIEW",r.target.id)));
-     }catch(error){internationalStatus.textContent=error.message;}
-     finally{find.disabled=false;}
-    };
-    find.onclick=searchInternational;country.addEventListener("keydown",e=>{if(e.key==="Enter")searchInternational();});
-    international.append(country,find,internationalStatus,internationalResults);results.appendChild(international);
+    const overseas=r.international_opponents||[];
+    if(overseas.length){
+     overseas.forEach(boxer=>internationalResults.appendChild(renderVaultBoxerCard(boxer,boxer.verification_status==="verified"?"INTERNATIONAL — VERIFIED":"INTERNATIONAL — UNDER REVIEW",r.target.id||"")));
+    }else{
+     internationalResults.appendChild(matchmakerEl("p","matchmaker-help","No international profiles are currently stored for this gender and weight division. Add sourced profiles to the ZERO43 Boxer Vault to make them appear automatically."));
+    }
+    international.appendChild(internationalResults);results.appendChild(international);
    }else if(r.target){
-    results.appendChild(matchmakerEl("p","matchmaker-help","International opponent search requires a saved ZERO43 boxer profile with confirmed gender and weight division."));
+    results.appendChild(matchmakerEl("p","matchmaker-help","International opponents require confirmed gender and weight division."));
    }
 
    status.textContent=r.message||"Search complete.";
@@ -1915,7 +1906,7 @@ function renderBsaLicenseLead(b){
  card.append(matchmakerEl("strong","",b.full_name),matchmakerEl("small","",["BSA REGISTER LISTING",b.licence_type,b.gender,b.province,b.register_year,String(b.verification_status||"listed").toUpperCase()].filter(Boolean).join(" · ")),matchmakerEl("p","matchmaker-help","Register listing only. This is not proof of an active licence, fight record or ZERO43 profile."));
  if(b.source_url){const a=matchmakerEl("a","","OPEN BSA REGISTER ↗");a.href=b.source_url;a.target="_blank";a.rel="noopener noreferrer";card.appendChild(a);}return card;
 }
-function renderVaultBoxerCard(f,label,targetId=""){const card=matchmakerEl("article","matchmaker-candidate"),info=matchmakerEl("div","");if(f.photo_url&&/^https?:\/\//i.test(f.photo_url)){const img=document.createElement("img");img.src=f.photo_url;img.alt=f.full_name;img.loading="lazy";img.style.cssText="width:82px;height:82px;object-fit:cover;border-radius:5px;float:left;margin:0 12px 8px 0";info.appendChild(img);}info.append(matchmakerEl("strong","",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")),matchmakerEl("small","",[label,f.career_type,f.weight_division,f.location,"RECORD: "+String(f.verification_status||"unverified").replace(/_/g," ").toUpperCase()].filter(Boolean).join(" · ")),matchmakerEl("p","",Number(f.wins||0)+"-"+Number(f.losses||0)+"-"+Number(f.draws||0)+"-"+Number(f.no_contests||0)+" record · "+Number(f.total_bouts||0)+" bouts"));
+function renderVaultBoxerCard(f,label,targetId=""){const card=matchmakerEl("article","matchmaker-candidate"),info=matchmakerEl("div","");if(f.photo_url&&/^https?:\/\//i.test(f.photo_url)){const img=document.createElement("img");img.src=f.photo_url;img.alt=f.full_name;img.loading="lazy";img.style.cssText="width:82px;height:82px;object-fit:cover;border-radius:5px;float:left;margin:0 12px 8px 0";info.appendChild(img);}info.append(matchmakerEl("strong","",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")),matchmakerEl("small","",[label,f.career_type,f.weight_division,(f.location||"COUNTRY NOT RECORDED"),"RECORD: "+String(f.verification_status||"unverified").replace(/_/g," ").toUpperCase()].filter(Boolean).join(" · ")),matchmakerEl("p","",Number(f.wins||0)+"-"+Number(f.losses||0)+"-"+Number(f.draws||0)+"-"+Number(f.no_contests||0)+" record · "+Number(f.total_bouts||0)+" bouts"));
  if(f.official_rankings?.length){
   info.appendChild(matchmakerEl("strong","","PUBLISHED RANKINGS"));
   const rankList=matchmakerEl("div","matchmaker-help","");
