@@ -648,6 +648,19 @@ async function initializeNetworkTables() {
       WHERE normalized_name='lindelani sibisi'
     );
   `);
+  // Refresh Lindani Duba from the BoxRec profile supplied by the user.
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET full_name='Lindani Duba', career_type='professional', gender='Male',
+        weight_division='Super Bantamweight', location='KwaZulu-Natal, South Africa',
+        wins=2, losses=0, draws=0, no_contests=0,
+        career_start_year=2026, career_end_year=2026,
+        verification_status='in_review',
+        source_url='https://boxrec.com/en/box-pro/1431489', source_name='BoxRec',
+        source_checked_at=NOW(), profile_url='https://boxrec.com/en/box-pro/1431489',
+        private_notes='BoxRec profile ID 1431489. User-supplied profile details: professional, Super Bantamweight, 2 wins, 0 losses, 0 draws, career shown 2026-2026, KwaZulu-Natal, South Africa. KO count not supplied; requires verification.'
+    WHERE normalized_name='lindani duba';
+  `);
   // Add additional supplied boxers to the private Intelligence vault.
   await pool.query("INSERT INTO zero43_national_fighters (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,verification_status,source_url,source_name,source_checked_at,profile_url,private_notes) SELECT gen_random_uuid(),v.full_name,v.normalized_name,v.ring_name,v.career_type,'Male',v.division,v.location,v.wins,v.losses,v.draws,0,v.kos,v.start_year,v.end_year,'in_review',v.source_url,v.source_name,NOW(),v.profile_url,v.notes FROM (VALUES ('Lindani Duba','lindani duba','','professional','Super Bantamweight','KwaZulu-Natal, South Africa',2,0,0,0,2026,2026,'https://fightannex.com/en/fighters/lindani-duba','FightAnnex','https://fightannex.com/en/fighters/lindani-duba','FightAnnex lists a February 2026 pro debut win over Anele Gcwabaza; its 29 Nov 2026 results report a points win over Ricardo Shaw. Captured record 2-0-0; 0 KOs, pending reconciliation.'),('Lindelani Sithole','lindelani sithole','Doctor','professional','Super Flyweight','KwaZulu-Natal, South Africa',0,1,0,0,2026,2026,'https://boxingsa.co.za/approved-licensees/','User-supplied details; verification pending','','User supplied 0-1-0, one loss, pro, Super Flyweight and career 2026-2026. Also supplied 2012-2012; meaning unclear and not applied.'),('Oscar Lindeman','oscar lindeman','','amateur','Light Heavyweight','',2,2,0,0,NULL,NULL,'https://boxingsa.co.za/approved-licensees/','User-supplied details; verification pending','','User supplied amateur, Light Heavyweight and digits interpreted as 2-2-0. No bout list or location supplied.'),('Lindeni Mkhize','lindeni mkhize','Doctor','unknown','','KwaZulu-Natal, South Africa',0,0,0,0,2026,2026,'https://boxingsa.co.za/approved-licensees/','User-supplied details; verification pending','','User supplied name, Doctor, KwaZulu-Natal and date range 2026-2026. Career type, division and record not supplied; no record invented.')) AS v(full_name,normalized_name,ring_name,career_type,division,location,wins,losses,draws,kos,start_year,end_year,source_url,source_name,profile_url,notes) WHERE NOT EXISTS (SELECT 1 FROM zero43_national_fighters n WHERE n.normalized_name=v.normalized_name);");
 
