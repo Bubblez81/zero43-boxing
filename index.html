@@ -1629,7 +1629,7 @@ function renderApprovedManagerDesk(root){
    const r=await managerApi("/api/manager/search?q="+encodeURIComponent(q)+"&location="+encodeURIComponent(location.value.trim()));
    if(r.bsa_matches?.length){results.appendChild(matchmakerEl("h3","","BSA RANKING MATCHES"));r.bsa_matches.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
    if(r.licensee_matches?.length){results.appendChild(matchmakerEl("h3","","BSA LICENSEE MATCHES"));r.licensee_matches.forEach(b=>results.appendChild(renderBsaLicenseLead(b)));}
-   if(r.bsa_opponents?.length){results.appendChild(matchmakerEl("h3","","BSA RANKED OPPONENT LEADS"));r.bsa_opponents.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
+   if(r.bsa_opponents?.length){results.appendChild(matchmakerEl("h3","","RANK-BASED POTENTIAL OPPONENT"));r.bsa_opponents.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
    if(r.matches?.length){
     const chooser=matchmakerEl("div","matchmaker-candidates");
     r.matches.forEach(f=>{const pick=matchmakerEl("button","admin-btn",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")+" · "+(f.weight_division||"Division unconfirmed"));pick.type="button";pick.onclick=()=>{search.value=f.full_name;run();};chooser.appendChild(pick);});
