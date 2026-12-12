@@ -1555,7 +1555,7 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
       ["%"+q+"%",q]
     );
     if(!targetResult.rows.length) return res.json({success:true,target:null,candidates:[],message:"No verified boxer found by that name in the national database. Check the spelling or add the boxer to the verified register."});
-    const exactTarget=targetResult.rows.find(f=>LOWER(f.full_name)===LOWER(q)||LOWER(COALESCE(f.ring_name,''))===LOWER(q));
+    const exactTarget=targetResult.rows.find(f=>String(f.full_name||'').toLowerCase()===q.toLowerCase()||String(f.ring_name||'').toLowerCase()===q.toLowerCase());
     if(!exactTarget && targetResult.rows.length>1) return res.json({success:true,target:null,matches:targetResult.rows.map(f=>({id:f.id,full_name:f.full_name,ring_name:f.ring_name,weight_division:f.weight_division,career_type:f.career_type,location:f.location})),candidates:[],message:"More than one boxer matches that name. Select the exact boxer before opponent matching."});
     const target=exactTarget||targetResult.rows[0];
     if(!target.weight_division) return res.json({success:true,target,candidates:[],message:"This boxer's division has not been confirmed. An administrator must update the profile before opponent matching."});
