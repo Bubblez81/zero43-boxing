@@ -2112,46 +2112,29 @@ async function loadNetworkRankings(){
 async function loadNetworkFighters() {
   const results=document.getElementById("networkResults");
   const notice=document.getElementById("networkNotice");
-  results.innerHTML="";
-  notice.textContent="";
-  const wrap=document.createElement("div");
-  wrap.className="zero43-fighter-search";
-  const input=document.createElement("input");
-  input.type="search";
-  input.id="zero43FighterSearch";
+  results.innerHTML=""; notice.textContent="";
+  const wrap=document.createElement("div"); wrap.className="zero43-fighter-search";
+  const input=document.createElement("input"); input.type="search"; input.id="zero43FighterSearch";
   input.placeholder="Search a South African boxer by name...";
-  input.setAttribute("aria-label","Search South African boxers");
-  input.autocomplete="off";
-  const status=document.createElement("div");
-  status.className="zero43-fighter-search-status";
-  status.setAttribute("role","status");
-  wrap.append(input,status);
-  results.appendChild(wrap);
-  let fighters=[];
-  try{
-    const response=await fetch(`${API_BASE_URL}/api/network/fighters`);
-    const data=await response.json();
-    if(!response.ok||!data.success)throw new Error(data.error||"Unable to search the ZERO43 Intelligence Vault.");
-    fighters=data.data||[];
-  }catch(error){status.textContent=error.message||"ZERO43 Intelligence is temporarily unavailable.";return;}
-  let timer=null;
+  input.setAttribute("aria-label","Search South African boxers"); input.autocomplete="off";
+  const status=document.createElement("div"); status.className="zero43-fighter-search-status"; status.setAttribute("role","status");
+  wrap.append(input,status); results.appendChild(wrap);
+  let timer=null,requestNumber=0;
   input.addEventListener("input",()=>{
     clearTimeout(timer);
-    timer=setTimeout(()=>{
-      const query=input.value.trim().toLowerCase();
-      status.replaceChildren();
-      if(!query){status.textContent="";return;}
-      const matches=fighters.filter(f=>[f.full_name,f.ring_name].some(n=>String(n||"").toLowerCase().includes(query))).slice(0,20);
-      if(!matches.length){status.textContent="No boxer found in the ZERO43 Intelligence Vault. Try another spelling.";return;}
-      matches.forEach(f=>{
-        const button=document.createElement("button");
-        button.type="button";
-        button.className="zero43-fighter-search-result";
-        button.textContent=f.full_name||f.ring_name||"Unnamed boxer";
-        button.addEventListener("click",()=>openFighterProfile(f));
-        status.appendChild(button);
-      });
-    },180);
+    timer=setTimeout(async()=>{
+      const query=input.value.trim(); const currentRequest=++requestNumber; status.replaceChildren();
+      if(query.length<2){status.textContent="";return;}
+      status.textContent="Searching the ZERO43 Intelligence Vault...";
+      try{
+        const response=await fetch(API_BASE_URL+"/api/network/fighters?q="+encodeURIComponent(query));
+        const data=await response.json(); if(currentRequest!==requestNumber)return;
+        if(!response.ok||!data.success)throw new Error(data.error||"Unable to search the ZERO43 Intelligence Vault.");
+        status.replaceChildren(); const matches=data.data||[];
+        if(!matches.length){status.textContent="No boxer found in the ZERO43 Intelligence Vault. Try another spelling.";return;}
+        matches.forEach(f=>{const button=document.createElement("button");button.type="button";button.className="zero43-fighter-search-result";button.textContent=f.full_name||f.ring_name||"Unnamed boxer";button.addEventListener("click",()=>openFighterProfile(f));status.appendChild(button);});
+      }catch(error){if(currentRequest===requestNumber)status.textContent=error.message||"ZERO43 Intelligence is temporarily unavailable.";}
+    },220);
   });
 }
 function openFighterProfile(f){
@@ -2165,7 +2148,7 @@ function openFighterProfile(f){
   const name=document.createElement('h2');name.className='fighter-profile-name';name.textContent=f.full_name||'Fighter';intro.appendChild(name);
   if(f.ring_name){const ring=document.createElement('p');ring.className='fighter-profile-ringname';ring.textContent='“'+f.ring_name+'”';intro.appendChild(ring);}
   const meta=document.createElement('p');meta.className='fighter-profile-meta';meta.textContent=[f.weight_division?'Weight division: '+f.weight_division:'',f.nationality?'Nationality: '+f.nationality:'',f.location?'Based in: '+f.location:'',f.stance?'Stance: '+f.stance:''].filter(Boolean).join('\n')||'Fighter details will be updated as information becomes available.';intro.appendChild(meta);top.appendChild(intro);panel.appendChild(top);
-  const stats=document.createElement('div');stats.className='fighter-record-stats';[[f.wins,'WINS'],[f.losses,'LOSSES'],[f.draws,'DRAWS']].forEach(([value,label])=>{const box=document.createElement('div');box.className='fighter-record-stat';const strong=document.createElement('strong');strong.textContent=Number(value||0);const span=document.createElement('span');span.textContent=label;box.append(strong,span);stats.appendChild(box);});panel.appendChild(stats);
+  const stats=document.createElement('div');stats.className='fighter-record-stats';[[f.record_wins||f.wins,'WINS'],[f.record_losses||f.losses,'LOSSES'],[f.record_draws||f.draws,'DRAWS'],[f.knockouts,'KNOCKOUTS'],[f.documented_fights,'BOUTS STORED']].forEach(([value,label])=>{const box=document.createElement('div');box.className='fighter-record-stat';const strong=document.createElement('strong');strong.textContent=Number(value||0);const span=document.createElement('span');span.textContent=label;box.append(strong,span);stats.appendChild(box);});panel.appendChild(stats);
   const historySection=document.createElement('section');historySection.className='fighter-profile-section';
   const historyHeading=document.createElement('h3');historyHeading.textContent='FIGHT HISTORY';
   const historyList=document.createElement('div');historyList.className='fighter-profile-bio';historyList.textContent='Loading verified fight history...';
