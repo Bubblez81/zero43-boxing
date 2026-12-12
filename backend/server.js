@@ -486,6 +486,22 @@ async function initializeNetworkTables() {
     );
     CREATE INDEX IF NOT EXISTS zero43_matchmaker_access_status_idx
       ON zero43_matchmaker_access(status, created_at DESC);
+    CREATE TABLE IF NOT EXISTS zero43_manager_access (
+      id UUID PRIMARY KEY,
+      auth_user_id UUID NOT NULL UNIQUE,
+      email VARCHAR(254) NOT NULL,
+      full_name VARCHAR(160) NOT NULL,
+      organisation VARCHAR(180) DEFAULT '',
+      contact_number VARCHAR(60) DEFAULT '',
+      reason TEXT DEFAULT '',
+      status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','suspended')),
+      reviewed_by UUID,
+      reviewed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_manager_access_status_idx
+      ON zero43_manager_access(status, created_at DESC);
     CREATE TABLE IF NOT EXISTS zero43_matchmaking_requests (
       id UUID PRIMARY KEY,
       matchmaker_access_id UUID NOT NULL REFERENCES zero43_matchmaker_access(id) ON DELETE CASCADE,
@@ -1615,6 +1631,60 @@ app.patch("/api/admin/network/matchmaking-requests/:id",verifySupabaseUser,requi
     if(!r.rows.length) return sendError(res,404,"Introduction request not found.");
     res.json({success:true,data:r.rows[0]});
   } catch(e) { return sendError(res,500,"Unable to update the introduction request."); }
+});
+
+/* ZERO43 MANAGER ACCESS AND PRIVATE OPPONENT SEARCH */
+async function requireApprovedManager(req,res,next) {
+  try {
+    const r=await pool.query("SELECT id,status FROM zero43_manager_access WHERE auth_user_id=$1 LIMIT 1",[req.authUser.id]);
+    if(!r.rows.length)return sendError(res,403,"Apply for manager access first.");
+    if(r.rows[0].status!=="approved")return res.status(403).json({success:false,error:"Your manager account is "+r.rows[0].status+". Opponent searching is available only after administrator approval.",status:r.rows[0].status});
+    req.manager=r.rows[0];next();
+  } catch(e){console.error("Manager access check failed:",e.message);return sendError(res,500,"Unable to verify manager access.");}
+}
+app.get("/api/manager/access",verifySupabaseUser,async(req,res)=>{
+  try{const r=await pool.query("SELECT id,email,full_name,organisation,status,created_at,reviewed_at FROM zero43_manager_access WHERE auth_user_id=$1 LIMIT 1",[req.authUser.id]);res.json({success:true,application:r.rows[0]||null});}
+  catch(e){return sendError(res,500,"Unable to check your manager application.");}
+});
+app.post("/api/manager/apply",verifySupabaseUser,async(req,res)=>{
+  try{
+    const email=String(req.authUser.email||"").trim().toLowerCase(),fullName=String(req.body.full_name||"").trim().slice(0,160),organisation=String(req.body.organisation||"").trim().slice(0,180),contact=String(req.body.contact_number||"").trim().slice(0,60),reason=String(req.body.reason||"").trim().slice(0,2000);
+    if(!req.authUser.email_confirmed_at)return sendError(res,403,"Please confirm your email address before applying.");
+    if(fullName.length<2||!email)return sendError(res,400,"Enter your full name and use a confirmed email address.");
+    const r=await pool.query(`INSERT INTO zero43_manager_access(id,auth_user_id,email,full_name,organisation,contact_number,reason) VALUES($1,$2,$3,$4,$5,$6,$7)
+      ON CONFLICT(auth_user_id) DO UPDATE SET email=EXCLUDED.email,full_name=EXCLUDED.full_name,organisation=EXCLUDED.organisation,contact_number=EXCLUDED.contact_number,reason=EXCLUDED.reason,status=CASE WHEN zero43_manager_access.status='approved' THEN 'approved' ELSE 'pending' END,updated_at=NOW()
+      RETURNING id,email,full_name,organisation,status,created_at`,[randomUUID(),req.authUser.id,email,fullName,organisation,contact,reason]);
+    res.status(201).json({success:true,application:r.rows[0]});
+  }catch(e){console.error("Manager application failed:",e.message);return sendError(res,500,"Unable to submit your manager application.");}
+});
+app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  try{
+    const q=String(req.query.q||"").trim().slice(0,160),location=String(req.query.location||"").trim().slice(0,100);
+    if(q.length<2)return sendError(res,400,"Type at least two letters of the boxer's name or ring name.");
+    const targetResult=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation
+      FROM zero43_national_fighters WHERE verification_status='verified' AND (full_name ILIKE $1 OR COALESCE(ring_name,'') ILIKE $1)
+      ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) OR LOWER(COALESCE(ring_name,''))=LOWER($2) THEN 0 ELSE 1 END,full_name LIMIT 10`,["%"+q+"%",q]);
+    if(!targetResult.rows.length)return res.json({success:true,target:null,candidates:[],message:"No verified boxer found by that name in the national database."});
+    const target=targetResult.rows[0];
+    if(!target.weight_division)return res.json({success:true,target,candidates:[],message:"This boxer's weight division has not been confirmed. ZERO43 must update the profile before opponent matching."});
+    const found=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,promoter,trainer,manager,coach,gym,federation
+      FROM zero43_national_fighters WHERE verification_status='verified' AND id<>$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2)
+      AND ($3='' OR LOWER(career_type)=LOWER($3)) AND ($4='' OR LOWER(COALESCE(location,'')) LIKE LOWER($4))
+      ORDER BY ABS((wins+losses+draws+no_contests)-$5),full_name LIMIT 60`,
+      [target.id,target.weight_division,target.career_type==="unknown"?"":target.career_type,location?"%"+location.toLowerCase()+"%":"",target.total_bouts]);
+    const candidates=found.rows.map(f=>{const gap=Math.abs(Number(target.total_bouts)-Number(f.total_bouts)),score=Math.max(0,Math.min(100,85-Math.min(50,gap*5)));return {...f,match_score:score,match_label:score>=75?"Strong potential match":score>=50?"Possible match":"Needs closer review",bout_gap:gap};}).sort((a,b)=>b.match_score-a.match_score||a.bout_gap-b.bout_gap);
+    res.json({success:true,target,candidates,message:candidates.length?"Potential opponents are ranked by verified division, career type and recorded bout totals.":"No verified opponents currently match this boxer's division and career type."});
+  }catch(e){console.error("Manager opponent search failed:",e.message);return sendError(res,500,"Unable to search potential opponents.");}
+});
+app.get("/api/admin/network/managers",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{const r=await pool.query("SELECT id,auth_user_id,email,full_name,organisation,contact_number,reason,status,created_at,reviewed_at FROM zero43_manager_access ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,created_at DESC");res.json({success:true,data:r.rows});}
+  catch(e){return sendError(res,500,"Unable to load manager applications.");}
+});
+app.patch("/api/admin/network/managers/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{const status=String(req.body.status||"").toLowerCase();if(!["approved","rejected","suspended","pending"].includes(status))return sendError(res,400,"Choose a valid manager access status.");
+    const r=await pool.query("UPDATE zero43_manager_access SET status=$2,reviewed_by=$3,reviewed_at=NOW(),updated_at=NOW() WHERE id=$1 RETURNING id,email,full_name,organisation,status,reviewed_at",[req.params.id,status,req.authUser.id]);
+    if(!r.rows.length)return sendError(res,404,"Manager application not found.");res.json({success:true,data:r.rows[0});
+  }catch(e){return sendError(res,500,"Unable to update manager access.");}
 });
 
 /* ADMIN: REVIEW MATCHMAKER ACCESS APPLICATIONS */
