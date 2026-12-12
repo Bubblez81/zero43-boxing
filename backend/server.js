@@ -182,6 +182,29 @@ async function initializeNetworkTables() {
     UPDATE zero43_national_fighters SET normalized_name=LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) WHERE normalized_name='';
 
 
+    CREATE TABLE IF NOT EXISTS zero43_bsa_licensees (
+      id UUID PRIMARY KEY,
+      full_name VARCHAR(180) NOT NULL,
+      normalized_name VARCHAR(200) NOT NULL,
+      licence_type VARCHAR(60) NOT NULL,
+      gender VARCHAR(30) DEFAULT '',
+      province VARCHAR(80) DEFAULT '',
+      register_row_number INTEGER,
+      licence_number VARCHAR(100) DEFAULT '',
+      register_year VARCHAR(20) NOT NULL DEFAULT '2026/2027',
+      verification_status VARCHAR(30) NOT NULL DEFAULT 'listed'
+        CHECK (verification_status IN ('listed','verified','needs_review','not_listed')),
+      source_url TEXT NOT NULL,
+      source_checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      private_notes TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(normalized_name,licence_type,province,register_year)
+    );
+    CREATE INDEX IF NOT EXISTS zero43_bsa_licensees_name_idx
+      ON zero43_bsa_licensees(normalized_name);
+    CREATE INDEX IF NOT EXISTS zero43_bsa_licensees_type_province_idx
+      ON zero43_bsa_licensees(licence_type,province,verification_status);
     CREATE TABLE IF NOT EXISTS zero43_matchmaker_shortlist (
       id UUID PRIMARY KEY,
       candidate_name VARCHAR(160) NOT NULL,
@@ -1475,6 +1498,83 @@ app.delete("/api/admin/network/national-fighters/:id",verifySupabaseUser,require
 app.post("/api/admin/network/national-fighters/import-preview",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const rows=Array.isArray(req.body?.rows)?req.body.rows:[];if(!rows.length||rows.length>1000)return sendError(res,400,"Provide 1 to 1,000 rows.");const importable=[],duplicates=[],invalid=[],seen=new Set();for(const raw of rows){try{const d=nationalData(raw),key=nationalKey(d.name)+"|"+d.division.toLowerCase();if(seen.has(key)){duplicates.push({full_name:d.name,reason:"Repeated in this CSV."});continue;}seen.add(key);const found=await pool.query("SELECT full_name FROM zero43_national_fighters WHERE normalized_name=$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2) LIMIT 1",[nationalKey(d.name),d.division]);if(found.rows.length){duplicates.push({full_name:d.name,reason:"Already stored: "+found.rows[0].full_name});continue;}importable.push({...d});}catch(e){invalid.push({full_name:String(raw.full_name||""),reason:e.message});}}res.json({success:true,importable,duplicates,invalid});}catch(e){return sendError(res,500,"Unable to preview import.");}});
 app.post("/api/admin/network/national-fighters/import",verifySupabaseUser,requireAdmin,async(req,res)=>{const client=await pool.connect();try{const rows=Array.isArray(req.body?.rows)?req.body.rows:[];if(!rows.length||rows.length>1000){client.release();return sendError(res,400,"Provide 1 to 1,000 rows.");}await client.query("BEGIN");let imported=0,skipped=0;for(const raw of rows){const d=nationalData(raw),key=nationalKey(d.name),dupe=await client.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2) LIMIT 1",[key,d.division]);if(dupe.rows.length){skipped++;continue;}await client.query("INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,verification_status,source_url,source_name,source_checked_at,private_notes,photo_url,promoter,trainer,manager,coach,gym,federation,profile_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW(),$16,$17,$18,$19,$20,$21,$22,$23)",[randomUUID(),d.name,key,d.ring,d.career,d.division,d.location,d.stance,d.wins,d.losses,d.draws,d.nc,d.verify,d.source,d.sourceName,d.notes,d.photo,d.promoter,d.trainer,d.manager,d.coach,d.gym,d.federation,d.profile]);imported++;}await client.query("COMMIT");res.status(201).json({success:true,imported,skipped});}catch(e){await client.query("ROLLBACK");return sendError(res,400,e.message);}finally{client.release();}});
 
+
+/* BSA OFFICIAL LICENSEE REGISTER — ADMIN ONLY */
+function bsaLicenseeData(raw) {
+  const fullName=String(raw.full_name||"").trim().slice(0,180);
+  const licenceType=String(raw.licence_type||"").trim().slice(0,60);
+  const province=String(raw.province||"").trim().slice(0,80);
+  const gender=String(raw.gender||"").trim().slice(0,30);
+  const licenceNumber=String(raw.licence_number||"").trim().slice(0,100);
+  const year=String(raw.register_year||"2026/2027").trim().slice(0,20);
+  const source=String(raw.source_url||"https://boxingsa.co.za/approved-licensees/").trim().slice(0,2000);
+  const rowNumber=raw.register_row_number===""||raw.register_row_number==null?null:Number(raw.register_row_number);
+  const status=String(raw.verification_status||"listed").trim();
+  if(fullName.length<2) throw Error("Full name is required.");
+  if(!licenceType) throw Error("Licence category is required.");
+  if(!province) throw Error("Province is required.");
+  if(!/^https?:\/\//i.test(source)) throw Error("A valid official source link is required.");
+  if(rowNumber!==null&&(!Number.isInteger(rowNumber)||rowNumber<1||rowNumber>100000)) throw Error("Register row number must be a positive whole number.");
+  if(!["listed","verified","needs_review","not_listed"].includes(status)) throw Error("Invalid verification status.");
+  return {fullName,normalizedName:nationalKey(fullName),licenceType,gender,province,licenceNumber,year,source,rowNumber,status,notes:String(raw.private_notes||"").slice(0,2000)};
+}
+app.get("/api/admin/network/bsa-licensees",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const q=nationalKey(req.query.q),type=String(req.query.licence_type||"").trim(),province=String(req.query.province||"").trim(),status=String(req.query.verification_status||"all").trim(),args=[],where=[];
+    if(q){args.push("%"+q+"%");where.push("(normalized_name ILIKE $"+args.length+" OR LOWER(licence_number) ILIKE $"+args.length+")");}
+    if(type){args.push(type);where.push("licence_type=$"+args.length);}
+    if(province){args.push(province);where.push("province=$"+args.length);}
+    if(status!=="all"){args.push(status);where.push("verification_status=$"+args.length);}
+    const r=await pool.query("SELECT id,full_name,licence_type,gender,province,register_row_number,licence_number,register_year,verification_status,source_url,source_checked_at,private_notes FROM zero43_bsa_licensees "+(where.length?"WHERE "+where.join(" AND "):"")+" ORDER BY licence_type,normalized_name LIMIT 1000",args);
+    const counts=await pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE licence_number<>'')::int AS with_licence_number,COUNT(*) FILTER(WHERE verification_status='verified')::int AS verified FROM zero43_bsa_licensees");
+    res.json({success:true,data:r.rows,summary:counts.rows[0]});
+  } catch(e){console.error("BSA licensee list failed:",e.message);return sendError(res,500,"Unable to load BSA licensees.");}
+});
+app.post("/api/admin/network/bsa-licensees/import-preview",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const rows=Array.isArray(req.body?.rows)?req.body.rows:[];
+    if(!rows.length||rows.length>1500)return sendError(res,400,"Provide 1 to 1,500 register entries.");
+    const importable=[],duplicates=[],invalid=[],seen=new Set();
+    for(const raw of rows){
+      try{
+        const d=bsaLicenseeData(raw),key=[d.normalizedName,d.licenceType.toLowerCase(),d.province.toLowerCase(),d.year].join("|");
+        if(seen.has(key)){duplicates.push({full_name:d.fullName,reason:"Repeated in this upload."});continue;}
+        seen.add(key);
+        const found=await pool.query("SELECT id FROM zero43_bsa_licensees WHERE normalized_name=$1 AND LOWER(licence_type)=LOWER($2) AND LOWER(province)=LOWER($3) AND register_year=$4 LIMIT 1",[d.normalizedName,d.licenceType,d.province,d.year]);
+        if(found.rows.length){duplicates.push({full_name:d.fullName,reason:"Already in the ZERO43 register."});continue;}
+        importable.push({full_name:d.fullName,licence_type:d.licenceType,gender:d.gender,province:d.province,register_row_number:d.rowNumber,licence_number:d.licenceNumber,register_year:d.year,verification_status:d.status,source_url:d.source,private_notes:d.notes});
+      }catch(e){invalid.push({full_name:String(raw.full_name||""),reason:e.message});}
+    }
+    res.json({success:true,importable,duplicates,invalid});
+  }catch(e){return sendError(res,500,"Unable to preview BSA register import.");}
+});
+app.post("/api/admin/network/bsa-licensees/import",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  const client=await pool.connect();
+  try{
+    const rows=Array.isArray(req.body?.rows)?req.body.rows:[];
+    if(!rows.length||rows.length>1500){client.release();return sendError(res,400,"Provide 1 to 1,500 register entries.");}
+    await client.query("BEGIN");let imported=0,updated=0,skipped=0;
+    for(const raw of rows){
+      const d=bsaLicenseeData(raw);
+      const exists=await client.query("SELECT id FROM zero43_bsa_licensees WHERE normalized_name=$1 AND LOWER(licence_type)=LOWER($2) AND LOWER(province)=LOWER($3) AND register_year=$4 LIMIT 1",[d.normalizedName,d.licenceType,d.province,d.year]);
+      if(exists.rows.length){
+        await client.query("UPDATE zero43_bsa_licensees SET gender=$2,register_row_number=$3,source_url=$4,source_checked_at=NOW(),updated_at=NOW() WHERE id=$1",[exists.rows[0].id,d.gender,d.rowNumber,d.source]);updated++;continue;
+      }
+      await client.query("INSERT INTO zero43_bsa_licensees(id,full_name,normalized_name,licence_type,gender,province,register_row_number,licence_number,register_year,verification_status,source_url,source_checked_at,private_notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW(),$12)",[randomUUID(),d.fullName,d.normalizedName,d.licenceType,d.gender,d.province,d.rowNumber,d.licenceNumber,d.year,d.status,d.source,d.notes]);imported++;
+    }
+    await client.query("COMMIT");res.status(201).json({success:true,imported,updated,skipped});
+  }catch(e){await client.query("ROLLBACK");return sendError(res,400,e.message);}finally{client.release();}
+});
+app.patch("/api/admin/network/bsa-licensees/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const d=req.body||{},licenceNumber=String(d.licence_number||"").trim().slice(0,100),status=String(d.verification_status||"needs_review");
+    if(!["listed","verified","needs_review","not_listed"].includes(status))return sendError(res,400,"Invalid verification status.");
+    if(status==="verified"&&!licenceNumber)return sendError(res,400,"A verified record must have an official licence number.");
+    const r=await pool.query("UPDATE zero43_bsa_licensees SET licence_number=$2,verification_status=$3,private_notes=$4,updated_at=NOW() WHERE id=$1 RETURNING id,full_name,licence_type,province,licence_number,verification_status",[req.params.id,licenceNumber,status,String(d.private_notes||"").slice(0,2000)]);
+    if(!r.rows.length)return sendError(res,404,"BSA licensee record not found.");
+    res.json({success:true,data:r.rows[0]});
+  }catch(e){return sendError(res,400,"Unable to update BSA licence verification.");}
+});
 
 /* PRIVATE NATIONAL BOXER FIGHT HISTORY — ADMIN ONLY */
 app.get("/api/admin/network/national-fight-history",verifySupabaseUser,requireAdmin,async(req,res)=>{
