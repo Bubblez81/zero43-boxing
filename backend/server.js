@@ -1797,6 +1797,11 @@ async function findBsaAdjacentOpponents(targetRank){
   }
   return {higher,lower};
 }
+// Keep the existing lower-ranked compatibility result intact for older Manager Desk consumers.
+async function findBsaNextOpponent(targetRank){
+  const adjacent=await findBsaAdjacentOpponents(targetRank);
+  return adjacent.lower;
+}
 app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
   try{
     const q=String(req.query.q||"").trim().slice(0,160),location=String(req.query.location||"").trim().slice(0,100);
