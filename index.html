@@ -1580,11 +1580,11 @@ async function loadNetworkRankings(){
     if(!response.ok||!data.success)throw new Error(data.error||"Unable to load rankings.");
     const rows=data.data||[];
     if(!rows.length){notice.textContent="No rankings have been published yet. ZERO43 will display verified champions and ranked fighters here.";return;}
-    const groups=new Map();rows.forEach(r=>{const key=r.weight_division||"Division not specified";if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r);});
-    notice.textContent=rows.length+" published ranking listing"+(rows.length===1?"":"s")+" across "+groups.size+" weight division"+(groups.size===1?"":"s")+".";
-    groups.forEach((items,division)=>{
-      const section=document.createElement("section");section.className="rankings-division";
-      const heading=document.createElement("h3");heading.textContent=division;section.appendChild(heading);
+    const groups=new Map();rows.forEach(r=>{const division=r.weight_division||"Division not specified",organization=r.organization||"ZERO43",key=organization+"|"+division;if(!groups.has(key))groups.set(key,{organization,division,items:[]});groups.get(key).items.push(r);});
+    notice.textContent=rows.length+" published ranking listing"+(rows.length===1?"":"s")+" across "+groups.size+" organisation and division group"+(groups.size===1?"":"s")+".";
+    groups.forEach(group=>{
+      const items=group.items,section=document.createElement("section");section.className="rankings-division";
+      const heading=document.createElement("h3");heading.textContent=group.organization+" · "+group.division;section.appendChild(heading);
       items.forEach(r=>{
         const row=document.createElement("div");row.className="ranking-row";
         const pos=document.createElement("div");pos.className="ranking-position";pos.textContent=r.designation==="champion"?"★":"#"+r.rank_position;
