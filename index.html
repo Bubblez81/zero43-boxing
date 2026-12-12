@@ -2113,36 +2113,47 @@ async function loadNetworkFighters() {
   const results=document.getElementById("networkResults");
   const notice=document.getElementById("networkNotice");
   results.innerHTML="";
-  notice.textContent="Loading boxer names from the ZERO43 Intelligence Vault...";
-  try {
+  notice.textContent="";
+  const wrap=document.createElement("div");
+  wrap.className="zero43-fighter-search";
+  const input=document.createElement("input");
+  input.type="search";
+  input.id="zero43FighterSearch";
+  input.placeholder="Search a South African boxer by name...";
+  input.setAttribute("aria-label","Search South African boxers");
+  input.autocomplete="off";
+  const status=document.createElement("div");
+  status.className="zero43-fighter-search-status";
+  status.setAttribute("role","status");
+  wrap.append(input,status);
+  results.appendChild(wrap);
+  let fighters=[];
+  try{
     const response=await fetch(`${API_BASE_URL}/api/network/fighters`);
-    const result=await response.json();
-    if(!response.ok||!result.success) throw new Error(result.error||"Unable to load fighters.");
-    const fighters=result.data||[];
-    if(!fighters.length) {
-      notice.textContent="No South African boxer names are currently stored in the ZERO43 Intelligence Vault.";
-      return;
-    }
-    const directory=document.createElement("div");
-    directory.className="zero43-fighter-directory";
-    fighters.forEach(f=>{
-      const isChampion=Boolean(f.is_champion);
-      const isNumberOne=!isChampion&&Boolean(f.is_number_one);
-      const button=document.createElement("button");
-      button.type="button";
-      button.className="zero43-fighter-name"+(isChampion?" is-champion":isNumberOne?" is-number-one":"");
-      button.textContent=f.full_name||f.ring_name||"Unnamed fighter";
-      button.title="Open "+button.textContent+"'s ZERO43 fighter profile";
-      button.addEventListener("click",()=>openFighterProfile(f));
-      directory.appendChild(button);
-    });
-    results.appendChild(directory);
-    notice.textContent=fighters.length+" boxer profiles from the ZERO43 Intelligence Vault. Select a name to open the profile.";
-  } catch(error) {
-    notice.textContent=error.message||"ZERO43 Intelligence Vault is temporarily unavailable.";
-  }
+    const data=await response.json();
+    if(!response.ok||!data.success)throw new Error(data.error||"Unable to search the ZERO43 Intelligence Vault.");
+    fighters=data.data||[];
+  }catch(error){status.textContent=error.message||"ZERO43 Intelligence is temporarily unavailable.";return;}
+  let timer=null;
+  input.addEventListener("input",()=>{
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      const query=input.value.trim().toLowerCase();
+      status.replaceChildren();
+      if(!query){status.textContent="";return;}
+      const matches=fighters.filter(f=>[f.full_name,f.ring_name].some(n=>String(n||"").toLowerCase().includes(query))).slice(0,20);
+      if(!matches.length){status.textContent="No boxer found in the ZERO43 Intelligence Vault. Try another spelling.";return;}
+      matches.forEach(f=>{
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="zero43-fighter-search-result";
+        button.textContent=f.full_name||f.ring_name||"Unnamed boxer";
+        button.addEventListener("click",()=>openFighterProfile(f));
+        status.appendChild(button);
+      });
+    },180);
+  });
 }
-
 function openFighterProfile(f){
   let overlay=document.getElementById("fighterProfileOverlay");
   if(!overlay){overlay=document.createElement('div');overlay.id='fighterProfileOverlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Fighter profile');overlay.addEventListener('click',event=>{if(event.target===overlay)closeFighterProfile();});document.body.appendChild(overlay);}
@@ -2264,13 +2275,13 @@ function showNetworkPage(page,button) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MANAGER:"ZERO43 MANAGER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER DIRECTORY",STATS:"BOXING STATISTICS",EVENTS:"ZERO43 PROMOTER INTELLIGENCE DESK",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MANAGER:"ZERO43 MANAGER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER SEARCH",STATS:"BOXING STATISTICS",EVENTS:"ZERO43 PROMOTER INTELLIGENCE DESK",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
     RECORDS:"Search the public ZERO43 boxer-record reference library by full name, surname or ring name. Available career totals and sourced fight history appear only after you search. Private National Boxer Vault notes remain protected.",
     MATCHMAKER:"A professional workspace for approved matchmakers to search boxer records and review published ratings by organisation and weight division.",
     MANAGER:"A professional workspace for approved boxer managers to search boxer records and review published ratings, rankings and verification status.",
     HIGHLIGHTS:"The home of ZERO43 fight footage, interviews, press conferences, weigh-ins and behind-the-scenes boxing stories. Every video shown here comes from content published by ZERO43.",
-    FIGHTERS:"Discover verified fighter profiles. Records and details are displayed only when supplied and approved by ZERO43.",
+    FIGHTERS:"Search for a South African boxer by name using ZERO43 Intelligence.",
     STATS:"Explore the ZERO43 network-wide boxing statistics dashboard, including published fighter records and documented knockout results.",
     EVENTS:"An open promoter workspace powered by ZERO43 Intelligence. No account or login is needed. Search available boxer profiles, review domestic and international opponent options, and send fight opportunity requests directly to ZERO43.",
     INDUSTRY:"A place for promoters, matchmakers, gyms, coaches and boxing organisations to connect with ZERO43 Media.",
@@ -2281,7 +2292,7 @@ function showNetworkPage(page,button) {
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
-  form.style.display=page==="RECORDS"||page==="MATCHMAKER"||page==="MANAGER"||page==="STATS"||page==="HIGHLIGHTS"||page==="EVENTS"?"none":page==="FIGHTERS"?"block":"grid";
+  form.style.display=page==="RECORDS"||page==="MATCHMAKER"||page==="MANAGER"||page==="STATS"||page==="HIGHLIGHTS"||page==="EVENTS"||page==="FIGHTERS"?"none":"grid";
   document.getElementById("networkFormTitle").textContent=page==="PARTNERS"?"Become a ZERO43 partner":page==="INDUSTRY"?"Connect with the ZERO43 network":"Work with ZERO43 Media";
   document.getElementById("networkFormIntro").textContent=page==="PARTNERS"?"Tell us about your brand and the boxing partnership you have in mind.":page==="INDUSTRY"?"Promoters, matchmakers, gyms, coaches and organisations can introduce themselves here.":"Send ZERO43 Media your details and we will review your enquiry.";
   type.value=page==="PARTNERS"?"sponsorship":page==="INDUSTRY"?"general":page==="FIGHTERS"?"fighter":"event";
