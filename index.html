@@ -2113,37 +2113,21 @@ async function loadNetworkFighters() {
   const results=document.getElementById("networkResults");
   const notice=document.getElementById("networkNotice");
   results.innerHTML="";
-  notice.textContent="Loading ZERO43 fighter directory...";
+  notice.textContent="Loading boxer names from the ZERO43 Intelligence Vault...";
   try {
-    const [fighterResponse,rankingResponse]=await Promise.all([
-      fetch(`${API_BASE_URL}/api/network/fighters`),
-      fetch(`${API_BASE_URL}/api/network/rankings`).catch(()=>null)
-    ]);
-    const result=await fighterResponse.json();
-    if(!fighterResponse.ok||!result.success) throw new Error(result.error||"Unable to load fighters.");
+    const response=await fetch(`${API_BASE_URL}/api/network/fighters`);
+    const result=await response.json();
+    if(!response.ok||!result.success) throw new Error(result.error||"Unable to load fighters.");
     const fighters=result.data||[];
-    let rankings=[];
-    if(rankingResponse&&rankingResponse.ok){
-      const rankingData=await rankingResponse.json();
-      if(rankingData.success) rankings=rankingData.data||[];
-    }
     if(!fighters.length) {
-      notice.textContent="Published fighter names will appear here as ZERO43 verifies and publishes their profiles.";
+      notice.textContent="No South African boxer names are currently stored in the ZERO43 Intelligence Vault.";
       return;
     }
-    const rankByFighter=new Map();
-    rankings.forEach(r=>{
-      const key=String(r.fighter_id||"");
-      if(!key)return;
-      if(!rankByFighter.has(key))rankByFighter.set(key,[]);
-      rankByFighter.get(key).push(r);
-    });
     const directory=document.createElement("div");
     directory.className="zero43-fighter-directory";
     fighters.forEach(f=>{
-      const fighterRanks=rankByFighter.get(String(f.id))||[];
-      const isChampion=fighterRanks.some(r=>String(r.designation||"").toLowerCase()==="champion");
-      const isNumberOne=!isChampion&&fighterRanks.some(r=>Number(r.rank_position)===1);
+      const isChampion=Boolean(f.is_champion);
+      const isNumberOne=!isChampion&&Boolean(f.is_number_one);
       const button=document.createElement("button");
       button.type="button";
       button.className="zero43-fighter-name"+(isChampion?" is-champion":isNumberOne?" is-number-one":"");
@@ -2153,9 +2137,9 @@ async function loadNetworkFighters() {
       directory.appendChild(button);
     });
     results.appendChild(directory);
-    notice.textContent=fighters.length+" published fighters. Select a name to open the fighter's profile.";
+    notice.textContent=fighters.length+" boxer profiles from the ZERO43 Intelligence Vault. Select a name to open the profile.";
   } catch(error) {
-    notice.textContent=error.message||"Fighter directory is temporarily unavailable.";
+    notice.textContent=error.message||"ZERO43 Intelligence Vault is temporarily unavailable.";
   }
 }
 
