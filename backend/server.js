@@ -737,7 +737,7 @@ async function initializeNetworkTables() {
          verification_status,source_name,source_checked_at,private_notes)
       SELECT gen_random_uuid(),$2,$1::varchar(200),$3,$4,'Male',$5,$6,$7,$8,$9,0,NULL,
              $10,$11,'in_review','User-supplied details; verification pending',NOW(),$12
-      WHERE NOT EXISTS (SELECT 1 FROM zero43_national_fighters WHERE normalized_name=$1::varchar(200)::varchar(200))
+      WHERE NOT EXISTS (SELECT 1 FROM zero43_national_fighters WHERE normalized_name=$1::varchar(200))
     `, [boxer.normalized,boxer.name,ringName,boxer.type,boxer.division,boxer.location,
          boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
   }
@@ -841,7 +841,7 @@ async function initializeNetworkTables() {
              $5,$6,$7,0,$8,$9,'in_review',
              'User-supplied details; verification pending',NOW(),$10
       WHERE NOT EXISTS (
-        SELECT 1 FROM zero43_national_fighters WHERE normalized_name=$1
+        SELECT 1 FROM zero43_national_fighters WHERE normalized_name=$1::varchar(200)
       )
     `, [boxer.normalized,boxer.name,boxer.division,boxer.location,
          boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
