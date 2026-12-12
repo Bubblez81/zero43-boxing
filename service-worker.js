@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v60-event-poster-upload";
+const CACHE_NAME = "zero43-boxing-v61-promoter-intelligence-desk";
 
 const APP_FILES = [
   "./",
