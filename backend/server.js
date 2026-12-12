@@ -1961,13 +1961,16 @@ app.get("/api/network/rankings",async(req,res)=>{
 });
 app.get("/api/network/events", async (req, res) => {
   try {
+    // Expiry follows South African local time: the event disappears at 00:00
+    // on the calendar day after its event_date.
+    await pool.query("DELETE FROM zero43_events WHERE event_date < (NOW() AT TIME ZONE 'Africa/Johannesburg')::date");
     const result = await pool.query(`
       SELECT id, title, promoter, venue, city, event_date,
              description, poster_url, ticket_url
       FROM zero43_events
       WHERE status = 'published'
-        AND (event_date IS NULL OR event_date >= CURRENT_DATE - INTERVAL '30 days')
-      ORDER BY event_date ASC NULLS LAST, created_at DESC
+        AND event_date >= (NOW() AT TIME ZONE 'Africa/Johannesburg')::date
+      ORDER BY event_date ASC, created_at DESC
     `);
     res.json({ success: true, data: result.rows });
   } catch (error) {
@@ -1977,6 +1980,28 @@ app.get("/api/network/events", async (req, res) => {
 });
 
 app.get("/api/network/sponsors",async(req,res)=>{try{const r=await pool.query("SELECT id,name,description,logo_url,website_url FROM zero43_sponsors WHERE status='published' ORDER BY display_order,name");res.json({success:true,data:r.rows});}catch(e){console.error(e);return sendError(res,500,"Unable to load sponsors.");}});
+app.post("/api/network/events", async (req,res) => {
+  try {
+    const d=req.body||{},title=String(d.title||"").trim().slice(0,180),eventDate=String(d.event_date||"").trim();
+    if(title.length<3) return sendError(res,400,"Please provide an event or tournament name.");
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(eventDate)) return sendError(res,400,"Please provide a valid event date.");
+    const today=await pool.query("SELECT (NOW() AT TIME ZONE 'Africa/Johannesburg')::date::text AS today");
+    if(eventDate<today.rows[0].today) return sendError(res,400,"Only upcoming events can be submitted.");
+    for(const field of ["poster_url","ticket_url"]) if(d[field]&&!/^https:\\/\\//i.test(String(d[field]))) return sendError(res,400,"Poster and ticket links must begin with https://.");
+    const result=await pool.query(
+      `INSERT INTO zero43_events(id,title,promoter,venue,city,event_date,description,poster_url,ticket_url,status)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft') RETURNING id`,
+      [randomUUID(),title,String(d.promoter||"").trim().slice(0,160),String(d.venue||"").trim().slice(0,180),
+       String(d.city||"").trim().slice(0,120),eventDate,String(d.description||"").trim().slice(0,5000),
+       String(d.poster_url||"").trim().slice(0,2000),String(d.ticket_url||"").trim().slice(0,2000)]
+    );
+    res.status(201).json({success:true,message:"Event submitted for ZERO43 review.",data:{id:result.rows[0].id}});
+  } catch(error) {
+    console.error("Public event submission failed:",error.message);
+    return sendError(res,500,"Unable to submit this event. Please try again.");
+  }
+});
+
 app.post("/api/network/enquiries", async (req, res) => {
   try {
     const type = String(req.body.enquiry_type || "").trim().toLowerCase();
