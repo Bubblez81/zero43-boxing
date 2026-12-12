@@ -1760,18 +1760,11 @@ function renderApprovedMatchmakerDesk(root,notice){
      results.appendChild(matchmakerEl("p","matchmaker-help","This boxer was identified from the published BSA ratings. A verified ZERO43 Vault profile and full fight record were not found in this search."));
     }else{
      results.appendChild(renderVaultBoxerCard(r.target,"BOXER SEARCHED"));
-     if(r.target.bsa_rankings?.length){
-      results.appendChild(matchmakerEl("h4","","PUBLISHED BSA RATING"));
-      r.target.bsa_rankings.forEach(b=>results.appendChild(renderBsaRankingLead(b)));
-     }
     }
-   }else{
-    (r.bsa_matches||[]).forEach(b=>results.appendChild(renderBsaRankingLead(b)));
-    (r.licensee_matches||[]).forEach(b=>results.appendChild(renderBsaLicenseLead(b)));
    }
    if(r.bsa_matchmaking_suggestions?.length){
-    results.appendChild(matchmakerEl("h3","","RANKING-BASED MATCHMAKING SUGGESTIONS"));
-    results.appendChild(matchmakerEl("p","matchmaker-help","ZERO43 prioritises the champion and adjacent ranked boxers in the same gender and weight division."));
+    results.appendChild(matchmakerEl("h3","","ONE POTENTIAL OPPONENT"));
+    results.appendChild(matchmakerEl("p","matchmaker-help","Only the immediately next-ranked boxer in the same gender and weight division is shown."));
     r.bsa_matchmaking_suggestions.forEach(b=>{
      const card=renderBsaRankingLead(b);
      card.appendChild(matchmakerEl("p","matchmaker-help","MATCHMAKING BASIS: "+(b.matchmaking_reason||"Same division and gender ranking match")));
@@ -1780,10 +1773,7 @@ function renderApprovedMatchmakerDesk(root,notice){
    }else if(r.target){
     results.appendChild(matchmakerEl("p","matchmaker-help","No BSA-ranked matchup suggestions could be generated. Check whether the boxer has a confirmed gender, division and current published rating."));
    }
-   if(r.candidates?.length){
-    results.appendChild(matchmakerEl("h3","","ADDITIONAL ZERO43 BOXER RECORDS IN THIS DIVISION"));
-    r.candidates.forEach(x=>results.appendChild(renderVaultBoxerCard(x,x.match_label,r.target?.id||"")));
-   }
+
    status.textContent=r.message||"Search complete.";
    if(!r.target&&!r.bsa_matches?.length&&!r.licensee_matches?.length)status.textContent=r.message||"No boxer record found.";
   }catch(e){status.textContent=e.message;}
