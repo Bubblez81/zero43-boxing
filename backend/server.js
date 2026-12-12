@@ -1772,15 +1772,30 @@ app.post("/api/manager/apply",verifySupabaseUser,async(req,res)=>{
     res.status(201).json({success:true,application:r.rows[0]});
   }catch(e){console.error("Manager application failed:",e.message);return sendError(res,500,"Unable to submit your manager application.");}
 });
-async function findBsaNextOpponent(targetRank){
-  if(!targetRank||!targetRank.gender||!targetRank.weight_division)return [];
+async function findBsaAdjacentOpponents(targetRank){
+  const empty={higher:[],lower:[]};
+  if(!targetRank||!targetRank.gender||!targetRank.weight_division)return empty;
   const designation=String(targetRank.designation||'').toLowerCase(),position=Number(targetRank.rank_position);
-  let condition='',params=[targetRank.gender,targetRank.weight_division];
-  if(designation==='champion')condition="designation='ranked' AND rank_position=1";
-  else if(Number.isInteger(position)&&position>=1){condition="designation='ranked' AND rank_position=$3";params.push(position+1);}
-  else return [];
-  const sql="SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes FROM zero43_bsa_rankings WHERE gender=$1 AND LOWER(weight_division)=LOWER($2) AND "+condition+" ORDER BY source_date DESC NULLS LAST,full_name LIMIT 1";
-  const result=await pool.query(sql,params);return result.rows.slice(0,1);
+  if(designation!=='champion'&&(!Number.isInteger(position)||position<1))return empty;
+  const base=[targetRank.gender,targetRank.weight_division];
+  const select="SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes FROM zero43_bsa_rankings WHERE gender=$1 AND LOWER(weight_division)=LOWER($2) AND ";
+  const latest=" ORDER BY source_date DESC NULLS LAST,full_name LIMIT 1";
+  let higher=[],lower=[];
+  if(designation==='champion'){
+    const below=await pool.query(select+"designation='ranked' AND rank_position=1"+latest,base);
+    lower=below.rows.slice(0,1);
+  }else{
+    if(position===1){
+      const above=await pool.query(select+"LOWER(designation)='champion'"+latest,base);
+      higher=above.rows.slice(0,1);
+    }else{
+      const above=await pool.query(select+"designation='ranked' AND rank_position=$3"+latest,[...base,position-1]);
+      higher=above.rows.slice(0,1);
+    }
+    const below=await pool.query(select+"designation='ranked' AND rank_position=$3"+latest,[...base,position+1]);
+    lower=below.rows.slice(0,1);
+  }
+  return {higher,lower};
 }
 app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
   try{
@@ -1796,11 +1811,12 @@ app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(re
       const licensees=await pool.query(`SELECT full_name,licence_type,gender,province,register_year,verification_status,source_url FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' ORDER BY full_name LIMIT 10`,["%"+q+"%"]);
       if(!bsa.rows.length&&!licensees.rows.length)return res.json({success:true,target:null,candidates:[],bsa_matches:[],message:"No match found in the ZERO43 Vault or the imported BSA ranking/register sources. Check the spelling or ask Admin to add a sourced record."});
       const nextOpponents=bsa.rows.length?await findBsaNextOpponent(bsa.rows[0]):[];
-      return res.json({success:true,target:null,candidates:[],bsa_matches:bsa.rows,bsa_opponents:nextOpponents,licensee_matches:licensees.rows,message:bsa.rows.length?(nextOpponents.length?"Next opponent follows the same-gender, same-division BSA ranking order.":"BSA ranking found, but the next ranking position is not available in the imported BSA list."):"BSA licence register entry found, but no ranking was matched. Licence listing alone does not confirm current eligibility or fight record."});
+      const rankingOpponents=bsa.rows.length?await findBsaAdjacentOpponents(bsa.rows[0]):{higher:[],lower:[]};
+      return res.json({success:true,target:null,candidates:[],bsa_matches:bsa.rows,bsa_opponents:nextOpponents,ranking_opponents:rankingOpponents,licensee_matches:licensees.rows,message:bsa.rows.length?"ZERO43 Intelligence checks the nearest higher- and lower-ranked boxers in the same gender and weight division.":"BSA licence register entry found, but no ranking was matched. Licence listing alone does not confirm current eligibility or fight record."});
     }
     const target=targetResult.rows[0];
     target.bsa_rankings=bsa.rows;
-    if(!target.weight_division)return res.json({success:true,target,candidates:[],bsa_matches:bsa.rows,message:"Vault profile found, but its division is not confirmed. BSA ranking information is shown separately where available."});
+    if(!target.weight_division)return res.json({success:true,target,candidates:[],bsa_matches:bsa.rows,ranking_opponents:{higher:[],lower:[]},message:"Vault profile found, but its division is not confirmed. BSA ranking information is shown separately where available."});
     const found=await pool.query(`SELECT id,full_name,ring_name,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,
       (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
       FROM zero43_national_fighters WHERE id<>$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2)
@@ -1808,9 +1824,10 @@ app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(re
       ORDER BY CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,ABS((wins+losses+draws+no_contests)-$5),full_name LIMIT 60`,
       [target.id,target.weight_division,target.career_type==="unknown"?"":target.career_type,location?"%"+location.toLowerCase()+"%":"",target.total_bouts]);
     const bsaOpponents=bsa.rows.length?await findBsaNextOpponent(bsa.rows[0]):[];
+    const rankingOpponents=bsa.rows.length?await findBsaAdjacentOpponents(bsa.rows[0]):{higher:[],lower:[]};
     const nextNames=new Set(bsaOpponents.map(x=>String(x.full_name||'').trim().toLowerCase()));
     const candidates=found.rows.filter(f=>nextNames.has(String(f.full_name||'').trim().toLowerCase())).slice(0,1).map(f=>({...f,match_score:100,match_label:'Only the immediately next-ranked boxer in the same BSA division'}));
-    res.json({success:true,target,candidates,bsa_opponents:bsaOpponents,message:bsaOpponents.length?'Potential opponent selected strictly by the next BSA ranking position in the same gender and division.':'No next-ranked BSA opponent is available. ZERO43 will not guess an opponent.'});
+    res.json({success:true,target,candidates,bsa_opponents:bsaOpponents,ranking_opponents:rankingOpponents,message:"ZERO43 Intelligence checks the nearest higher- and lower-ranked boxers in the same gender and weight division. It does not mix divisions or genders."});
   }catch(e){console.error("Manager opponent search failed:",e.message);return sendError(res,500,"Unable to search potential opponents.");}
 });
 app.get("/api/admin/network/managers",verifySupabaseUser,requireAdmin,async(req,res)=>{
