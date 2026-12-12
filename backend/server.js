@@ -2003,6 +2003,19 @@ app.post("/api/network/events", async (req,res) => {
   }
 });
 
+app.post("/api/network/events/:id/edit-preview",async(req,res)=>{
+  try{
+    const code=String(req.body&&req.body.edit_code||"").trim();
+    if(code.length<20)return sendError(res,403,"Enter your private event edit code.");
+    const supplied=createHash("sha256").update(code).digest(),found=await pool.query("SELECT id,title,promoter,venue,city,event_date,description,poster_url,ticket_url,edit_token_hash FROM zero43_events WHERE id=$1",[req.params.id]);
+    if(!found.rows.length||!found.rows[0].edit_token_hash)return sendError(res,404,"Event not found or no longer available to edit.");
+    const stored=Buffer.from(found.rows[0].edit_token_hash,"hex");
+    if(stored.length!==supplied.length||!timingSafeEqual(stored,supplied))return sendError(res,403,"The event ID and private edit code do not match.");
+    const event=found.rows[0];delete event.edit_token_hash;
+    res.json({success:true,data:event});
+  }catch(error){console.error("Event edit lookup failed:",error.message);return sendError(res,500,"Unable to load this event for editing.");}
+});
+
 app.put("/api/network/events/:id",async(req,res)=>{
   try{
     const d=req.body||{},code=String(d.edit_code||"").trim();
