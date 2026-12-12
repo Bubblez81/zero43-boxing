@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v68-fighter-search-only";
+const CACHE_NAME = "zero43-boxing-v69-national-record-search-fighter-search-only";
 
 const APP_FILES = [
   "./",
