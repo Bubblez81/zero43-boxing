@@ -815,6 +815,7 @@ button,a,.network-tabs button,.fighter-profile-button{min-height:44px}
         <p id="networkPageIntro">Discover the people and events shaping boxing.</p>
       </div>
       <div class="network-tabs" aria-label="Boxing network sections">
+        <button type="button" onclick="showNetworkPage('RECORDS',this)">BOXER RECORDS</button>
         <button type="button" onclick="showNetworkPage('MATCHMAKER',this)">MATCHMAKER DESK</button>
         <button type="button" onclick="showNetworkPage('MANAGER',this)">MANAGER DESK</button>
         <button type="button" onclick="showNetworkPage('HIGHLIGHTS',this)">HIGHLIGHTS</button>
@@ -1562,6 +1563,33 @@ function renderBoxRecReferenceCard(b){
  if(Array.isArray(b.fights)){card.appendChild(matchmakerEl("strong","","SOURCED FIGHT HISTORY"));b.fights.forEach(x=>card.appendChild(matchmakerEl("p","matchmaker-help",x.join(" · "))));}
  const link=matchmakerEl("a","",b.linkLabel||"OPEN BOXER RECORD SOURCE ↗");link.href=b.profile;link.target="_blank";link.rel="noopener noreferrer";link.style.cssText="color:#d6ad55";card.appendChild(link);return card;
 }
+function loadPublicBoxerRecords(){
+ const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
+ root.innerHTML="";
+ const panel=matchmakerEl("section","matchmaker-panel");
+ panel.style.gridColumn="1/-1";
+ panel.append(matchmakerEl("h3","","PUBLIC BOXER RECORD SEARCH"),matchmakerEl("p","matchmaker-help","Search the available South African professional boxing record references. This public search does not reveal private National Boxer Vault notes, manager details or administration."));
+ const search=matchmakerEl("input");search.type="search";search.placeholder="Type a boxer's full name, surname or ring name";search.autocomplete="off";
+ const button=matchmakerEl("button","gold-btn","SEARCH BOXER RECORDS");button.type="button";
+ const status=matchmakerEl("p","matchmaker-help","Enter at least two letters, then press SEARCH. No boxer records are shown before a search.");
+ const results=matchmakerEl("div","matchmaker-candidates");
+ function run(){
+  const q=search.value.trim().toLowerCase();results.innerHTML="";
+  if(q.length<2){status.textContent="Enter at least two letters of the boxer's name.";return;}
+  const terms=q.split(/\s+/).filter(Boolean);
+  const found=ZERO43_BOXREC_REFERENCE_RECORDS.filter(b=>{
+   const hay=[b.name,b.ringName,b.division].filter(Boolean).join(" ").toLowerCase();
+   return hay.includes(q)||terms.every(t=>hay.includes(t));
+  });
+  if(!found.length){status.textContent="No sourced public reference found for "+search.value.trim()+". Try the full name or a different spelling.";return;}
+  status.textContent=found.length+" matching public record reference"+(found.length===1?"":"s")+" found for "+search.value.trim()+".";
+  found.forEach(b=>results.appendChild(renderBoxRecReferenceCard(b)));
+ }
+ button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
+ panel.append(search,button,status,results);
+ root.appendChild(panel);
+ notice.textContent="Public boxer-record search is available to everyone. Private National Boxer Vault information remains restricted.";
+}
 function renderApprovedManagerDesk(root){
  const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
  p.append(matchmakerEl("h3","","BOXER RATINGS & RECORD SEARCH"),matchmakerEl("p","matchmaker-help","Search male and female South African professional boxers. ZERO43 Intelligence displays available boxer records, sourced fight history and published BSA ratings. The private National Boxer Vault remains protected."));
@@ -2015,7 +2043,7 @@ async function loadNetworkEvents() {
 
 function showNetworkPage(page,button) {
   page=String(page||"FIGHTERS").toUpperCase();
-  if(!["MATCHMAKER","MANAGER","HIGHLIGHTS","FIGHTERS","RANKINGS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
+  if(!["RECORDS","MATCHMAKER","MANAGER","HIGHLIGHTS","FIGHTERS","RANKINGS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
   activeNetworkPage=page;
   hideAllAuthPanels(); closePlayer();
   document.getElementById("hero").style.display="none";
@@ -2024,8 +2052,9 @@ function showNetworkPage(page,button) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={MATCHMAKER:"ZERO43 MATCHMAKER DESK",MANAGER:"ZERO43 MANAGER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER DIRECTORY",RANKINGS:"RANKINGS & CHAMPIONS",STATS:"BOXING STATISTICS",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MANAGER:"ZERO43 MANAGER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER DIRECTORY",RANKINGS:"RANKINGS & CHAMPIONS",STATS:"BOXING STATISTICS",EVENTS:"BOXING EVENTS",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
+    RECORDS:"Search the public ZERO43 boxer-record reference library by full name, surname or ring name. Available career totals and sourced fight history appear only after you search. Private National Boxer Vault notes remain protected.",
     MATCHMAKER:"A professional workspace for approved matchmakers to search boxer records and review published ratings by organisation and weight division.",
     MANAGER:"A professional workspace for approved boxer managers to search boxer records and review published ratings, rankings and verification status.",
     HIGHLIGHTS:"The home of ZERO43 fight footage, interviews, press conferences, weigh-ins and behind-the-scenes boxing stories. Every video shown here comes from content published by ZERO43.",
@@ -2041,12 +2070,13 @@ function showNetworkPage(page,button) {
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
-  form.style.display=page==="MATCHMAKER"||page==="MANAGER"||page==="RANKINGS"||page==="STATS"||page==="HIGHLIGHTS"?"none":page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
+  form.style.display=page==="RECORDS"||page==="MATCHMAKER"||page==="MANAGER"||page==="RANKINGS"||page==="STATS"||page==="HIGHLIGHTS"?"none":page==="FIGHTERS"||page==="EVENTS"?"block":"grid";
   const disclaimer=document.getElementById("rankingsDisclaimer");if(disclaimer)disclaimer.style.display=page==="RANKINGS"?"block":"none";
   document.getElementById("networkFormTitle").textContent=page==="PARTNERS"?"Become a ZERO43 partner":page==="INDUSTRY"?"Connect with the ZERO43 network":"Work with ZERO43 Media";
   document.getElementById("networkFormIntro").textContent=page==="PARTNERS"?"Tell us about your brand and the boxing partnership you have in mind.":page==="INDUSTRY"?"Promoters, matchmakers, gyms, coaches and organisations can introduce themselves here.":"Send ZERO43 Media your details and we will review your enquiry.";
   type.value=page==="PARTNERS"?"sponsorship":page==="INDUSTRY"?"general":page==="FIGHTERS"?"fighter":"event";
-  if(page==="MATCHMAKER") loadMatchmakerDesk();
+  if(page==="RECORDS") loadPublicBoxerRecords();
+  else if(page==="MATCHMAKER") loadMatchmakerDesk();
   else if(page==="MANAGER") loadManagerDesk();
   else if(page==="HIGHLIGHTS") loadNetworkHighlights();
   else if(page==="FIGHTERS") loadNetworkFighters();
