@@ -881,7 +881,26 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Siphesihle Mntungwa","siphesihle mntungwa","","professional","Lightweight","KwaZulu-Natal, South Africa",8,3,2,0,2015,2024,null,"User supplied 8-3-2."],
     ["Siphamandla Danesi","siphamandla danesi","","amateur","Welterweight","South Africa",1,1,0,0,2024,2024,null,"User supplied amateur 1-1-0."],
     ["Siphosethu Mhlahlo","siphosethu mhlahlo","","professional","Super Flyweight","South Africa",4,6,0,0,2015,2026,null,"User supplied 4-6-0."],
-    ["Siphenathi Nobandla","siphenathi nobandla","","professional","Super Bantamweight","Eastern Cape, South Africa",6,3,1,0,2017,2026,null,"User supplied 6-3-1."]
+    ["Siphenathi Nobandla","siphenathi nobandla","","professional","Super Bantamweight","Eastern Cape, South Africa",6,3,1,0,2017,2026,null,"User supplied 6-3-1."],
+    ["Juan Alberts","juan alberts","","professional","Heavyweight","South Africa",5,1,1,0,2024,2026,null,"User supplied record 5-1-1; ranking position #138; professional status inferred from supplied boxer ranking list."],
+    ["Quilyn Beukes","quilyn beukes","","professional","Super Bantamweight","South Africa",1,1,0,0,2026,2026,null,"User supplied record 1-1-0; ranking position #1201; asterisk omitted from name; professional status inferred from supplied boxer ranking list."],
+    ["Simnikiwe Bongco","simnikiwe bongco","","professional","Super Welterweight","South Africa",5,0,1,0,2024,2026,null,"User supplied record 5-0-1; ranking position #406; professional status inferred from supplied boxer ranking list."],
+    ["Moyisi Booi","moyisi booi","","professional","Super Flyweight","South Africa",8,1,1,0,2023,2026,null,"User supplied record 8-1-1; ranking position #32; professional status inferred from supplied boxer ranking list."],
+    ["Sandise Booi","sandise booi","","professional","Flyweight","South Africa",2,3,0,0,2023,2026,null,"User supplied record 2-3-0; ranking position #222; asterisk omitted from name; professional status inferred from supplied boxer ranking list."],
+    ["Erwin Bothma","erwin bothma","","professional","Super Middleweight","South Africa",0,1,0,0,2026,2026,null,"User supplied record 0-1-0; ranking position #1602; professional status inferred from supplied boxer ranking list."],
+    ["Pieter Breytenbach","pieter breytenbach","","professional","Light Heavyweight","South Africa",1,2,0,0,2024,2026,null,"User supplied record 1-2-0; ranking position #1025; professional status inferred from supplied boxer ranking list."],
+    ["Mncedisi Buthelezi","mncedisi buthelezi","","professional","Bantamweight","South Africa",1,0,0,0,2026,2026,null,"User supplied record 1-0-0; ranking position #859; asterisk omitted from name; professional status inferred from supplied boxer ranking list."],
+    ["Justin Campher","justin campher","","professional","Middleweight","South Africa",0,1,0,0,2026,2026,null,"User supplied record 0-1-0; ranking position #1907; professional status inferred from supplied boxer ranking list."],
+    ["Lusanda Cele","lusanda cele","","professional","Light Flyweight","South Africa",0,1,0,0,2026,2026,null,"User supplied record 0-1-0; ranking position #369; professional status inferred from supplied boxer ranking list."],
+    ["Cedrick Chauke","cedrick chauke","","professional","Lightweight","South Africa",5,2,1,0,2022,2026,null,"User supplied record 5-2-1; ranking position #819; asterisk omitted from name; professional status inferred from supplied boxer ranking list."],
+    ["Wezi Jonathan Chirwa","wezi jonathan chirwa","","professional","Lightweight","South Africa",4,2,0,0,2023,2026,null,"User supplied record 4-2-0; ranking position #1159; professional status inferred from supplied boxer ranking list."],
+    ["Nqaba Dantile","nqaba dantile","","professional","Minimumweight","South Africa",5,0,0,0,2023,2026,null,"User supplied record 5-0-0; ranking position #40; professional status inferred from supplied boxer ranking list."],
+    ["Michael Daries","michael daries","","professional","Bantamweight","South Africa",9,7,0,0,2017,2026,null,"User supplied record 9-7-0; ranking position #396; professional status inferred from supplied boxer ranking list."],
+    ["Matt de Matos","matt de matos","","professional","Welterweight","South Africa",0,2,0,0,2023,2026,null,"User supplied record 0-2-0; ranking position #2038; professional status inferred from supplied boxer ranking list."],
+    ["Jacobus Diederick","jacobus diederick","","professional","Super Welterweight","South Africa",1,0,0,0,2026,2026,null,"User supplied record 1-0-0; ranking position #1909; professional status inferred from supplied boxer ranking list."],
+    ["Ricardo Du Plessis","ricardo du plessis","","professional","Heavyweight","South Africa",1,1,0,0,2026,2026,null,"User supplied record 1-1-0; ranking position #1198; professional status inferred from supplied boxer ranking list."],
+    ["Wanda Duda","wanda duda","","professional","Featherweight","South Africa",0,2,0,0,2024,2025,null,"User supplied record 0-2-0; ranking position #1576; professional status inferred from supplied boxer ranking list."],
+    ["Amzolele Dyeyi","amzolele dyeyi","","professional","Bantamweight","South Africa",6,0,0,0,2024,2026,null,"User supplied record 6-0-0; ranking position #149; professional status inferred from supplied boxer ranking list."]
   ];
   let saved = 0, failed = 0;
   for (const b of boxers) {
