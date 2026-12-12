@@ -1601,7 +1601,7 @@ app.post("/api/matchmaker/apply",verifySupabaseUser,async(req,res)=>{
   } catch(e) { console.error("Matchmaker application failed:",e.message); return sendError(res,500,"Unable to submit your application."); }
 });
 
-app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,async(req,res)=>{
+app.get("/api/matchmaker/search",async(req,res)=>{
   try{
     const q=String(req.query.q||"").trim().slice(0,160);
     if(q.length<2)return sendError(res,400,"Type at least two letters of the boxer's name or ring name.");
