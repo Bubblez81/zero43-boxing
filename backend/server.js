@@ -667,7 +667,7 @@ async function initializeNetworkTables() {
     UPDATE zero43_national_fighters
     SET full_name='A Mthelanga', career_type='amateur', gender='Male',
         weight_division=NULL, location=NULL,
-        wins=0, losses=1, draws=0, no_contests=0, ko_wins=NULL,
+        wins=0, losses=1, draws=0, no_contests=0, ko_wins=0,
         career_start_year=2025, career_end_year=2025,
         verification_status='in_review',
         source_url='https://boxrec.com/en/box-am/1473151', source_name='BoxRec',
