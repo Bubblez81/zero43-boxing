@@ -493,6 +493,19 @@ async function initializeNetworkTables() {
       (gen_random_uuid(),'Khumbulani Eric Zwane','khumbulani eric zwane','Boxer','Male','KWAZULU/NATAL',1156,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Zwelakhe Nhlapo Zwelakhe','zwelakhe nhlapo zwelakhe','Boxer','Male','MPUMALANGA',1157,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/')
     ON CONFLICT (normalized_name,licence_type,province,register_year) DO NOTHING;
+    /* Seed the current BSA-licensed boxer identities into the private ZERO43 Vault.
+       This creates searchable profiles only; it does not invent fight records. */
+    INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,career_type,location,gender,verification_status,source_url,source_name,source_checked_at)
+    SELECT gen_random_uuid(),b.full_name,b.normalized_name,'unknown',b.province,b.gender,'unverified',
+           b.source_url,'Boxing South Africa 2026/2027 Approved Licensees',b.source_checked_at
+    FROM zero43_bsa_licensees b
+    WHERE LOWER(b.licence_type)='boxer'
+      AND NOT EXISTS (
+        SELECT 1 FROM zero43_national_fighters n
+        WHERE n.normalized_name=b.normalized_name
+      );
+
     CREATE TABLE IF NOT EXISTS zero43_matchmaker_shortlist (
       id UUID PRIMARY KEY,
       candidate_name VARCHAR(160) NOT NULL,
