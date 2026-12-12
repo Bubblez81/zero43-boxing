@@ -246,7 +246,7 @@ async function initializeNetworkTables() {
       (gen_random_uuid(),'Hlumelo Gingxana','hlumelo gingxana','Boxer','Male','EASTERN CAPE',190,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Monica Goci','monica goci','Promoter','Female','EASTERN CAPE',192,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Thinumzi Gqola','thinumzi gqola','Boxer','Male','EASTERN CAPE',199,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
-      (gen_random_uuid(),'Siyamkela Gqubule','siyamkela gqubule','Boxer','Male','EASTERN CAPE',200,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/')
+      (gen_random_uuid(),'Siyamkela Gqubule','siyamkela gqubule','Boxer','Male','EASTERN CAPE',200,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Ricardo Achadinha','ricardo achadinha','Second','Male','GAUTENG',1,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Malick Adolph','malick adolph','Boxer','Male','MPUMALANGA',2,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Tracy Ahir','tracy ahir','Ring Official','Female','KWAZULU/NATAL',4,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
