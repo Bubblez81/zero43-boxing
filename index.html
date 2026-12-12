@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
 <meta name="theme-color" content="#080808">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="zero43-icon-192.png">
 <meta name="description" content="ZERO43 BOXING - Your home for boxing news, fighters, videos and live action.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ZERO43 BOXING">
 <title>ZERO43 BOXING</title>
 
@@ -562,6 +562,31 @@ nav{min-width:0;max-width:100%}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+</style>
+
+<style>
+<!-- ZERO43 MOBILE VIEWPORT & SAFE-AREA FIX -->
+/* Let the document use the real phone viewport and scroll naturally. */
+html,body{width:100%;min-width:0;min-height:100%;height:auto;max-width:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+body{margin:0;padding-top:0;padding-bottom:env(safe-area-inset-bottom,0px);overscroll-behavior-y:auto}
+header{top:0;scroll-margin-top:0;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+main{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+footer{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+#intro{top:0;right:0;bottom:0;left:0;min-height:100vh;min-height:100dvh;height:auto}
+#fighterProfileOverlay{padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.fighter-profile-panel{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media(max-width:700px){
+ header{position:sticky;top:0;padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:8px}
+ main{padding-top:16px;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+ .matchmaker-shell,.matchmaker-panel,.network-page,.network-shell{max-width:100%;width:100%;box-sizing:border-box}
+ .matchmaker-panel,.network-page{overflow-wrap:anywhere}
+ input,select,textarea,button{scroll-margin-top:120px;scroll-margin-bottom:24px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ header{position:relative}
+ .hero{min-height:220px}
+ main{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+}
 </style>
 </head>
 
