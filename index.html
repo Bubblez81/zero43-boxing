@@ -1629,7 +1629,8 @@ function renderApprovedManagerDesk(root){
    const r=await managerApi("/api/manager/search?q="+encodeURIComponent(q)+"&location="+encodeURIComponent(location.value.trim()));
    if(r.bsa_matches?.length){results.appendChild(matchmakerEl("h3","","BSA RANKING MATCHES"));r.bsa_matches.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
    if(r.licensee_matches?.length){results.appendChild(matchmakerEl("h3","","BSA LICENSEE MATCHES"));r.licensee_matches.forEach(b=>results.appendChild(renderBsaLicenseLead(b)));}
-   if(r.bsa_opponents?.length){results.appendChild(matchmakerEl("h3","","RANK-BASED POTENTIAL OPPONENT"));r.bsa_opponents.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
+   if(r.ranking_opponents?.higher?.length){results.appendChild(matchmakerEl("h3","","CHALLENGE UP — HIGHER-RANKED OPPONENTS"));r.ranking_opponents.higher.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
+   if(r.ranking_opponents?.lower?.length){results.appendChild(matchmakerEl("h3","","STAY FIGHT-READY — LOWER-RANKED OPPONENTS"));r.ranking_opponents.lower.forEach(b=>results.appendChild(renderBsaRankingLead(b)));}
    if(r.matches?.length){
     const chooser=matchmakerEl("div","matchmaker-candidates");
     r.matches.forEach(f=>{const pick=matchmakerEl("button","admin-btn",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")+" · "+(f.weight_division||"Division unconfirmed"));pick.type="button";pick.onclick=()=>{search.value=f.full_name;run();};chooser.appendChild(pick);});
@@ -1640,7 +1641,7 @@ function renderApprovedManagerDesk(root){
     results.appendChild(managerBoxerCard(r.target,"BOXER SEARCHED"));
     if(r.candidates?.length){results.appendChild(matchmakerEl("h3","","POTENTIAL OPPONENTS"));r.candidates.forEach(f=>results.appendChild(managerBoxerCard(f,f.match_label+" · "+f.match_score+"% compatibility indicator")));}
    }
-   if(!publicCount&&!r.target&&!r.matches?.length&&!r.bsa_matches?.length&&!r.licensee_matches?.length&&!r.bsa_opponents?.length){
+   if(!publicCount&&!r.target&&!r.matches?.length&&!r.bsa_matches?.length&&!r.licensee_matches?.length&&!r.ranking_opponents?.higher?.length&&!r.ranking_opponents?.lower?.length){
     results.appendChild(matchmakerEl("p","matchmaker-help","No matching record found. Try the full name, ring name, or weight division."));
    }
    status.textContent=(r.message||"Search complete.")+(publicCount?" · "+publicCount+" public reference record(s) shown.":"");
