@@ -2232,10 +2232,27 @@ function renderApprovedPromoterDesk(root,notice,application){
    const r=await matchmakerApi("/api/matchmaker/search?q="+encodeURIComponent(q));
    if(r.target){results.appendChild(matchmakerEl("h3","","SELECTED BOXER"));if(r.target.source_type==="BSA_RANKING"){results.appendChild(renderBsaRankingLead(r.target.bsa_rankings?.[0]||r.target));results.appendChild(matchmakerEl("p","matchmaker-help","BSA ranking found, but a matching verified Vault profile and full record were not found."));}else results.appendChild(renderVaultBoxerCard(r.target,"SELECTED BOXER"));}
    const higher=(r.bsa_matchmaking_suggestions||[]).filter(x=>x.matchmaking_side==="higher"),lower=(r.bsa_matchmaking_suggestions||[]).filter(x=>x.matchmaking_side==="lower");
-   if(higher.length||lower.length){results.appendChild(matchmakerEl("h3","","SUGGESTED DOMESTIC MATCHUPS"));higher.forEach(x=>{const c=renderBsaRankingLead(x);c.appendChild(matchmakerEl("p","matchmaker-help",x.matchmaking_reason));results.appendChild(c);});lower.forEach(x=>{const c=renderBsaRankingLead(x);c.appendChild(matchmakerEl("p","matchmaker-help",x.matchmaking_reason));results.appendChild(c);});}
-   if(r.target?.id){results.appendChild(matchmakerEl("h3","","SAME-DIVISION BOXER VAULT OPTIONS"));const locals=r.candidates||[];if(locals.length)locals.forEach(x=>{const mayRequest=r.target.verification_status==="verified"&&x.verification_status==="verified";results.appendChild(renderVaultBoxerCard(x,x.verification_status==="verified"?"VERIFIED LOCAL VAULT PROFILE":"VAULT PROFILE — UNDER REVIEW",mayRequest?r.target.id:""));});else results.appendChild(matchmakerEl("p","matchmaker-help","No other same-division profiles are currently stored in the Vault for this boxer."));}
-   if(r.target?.gender&&r.target?.weight_division){results.appendChild(matchmakerEl("h3","","INTERNATIONAL OPPONENT OPTIONS"));const overseas=r.international_opponents||[];if(overseas.length)overseas.forEach(x=>{const mayRequest=r.target.verification_status==="verified"&&x.verification_status==="verified";results.appendChild(renderVaultBoxerCard(x,x.verification_status==="verified"?"INTERNATIONAL — VERIFIED":"INTERNATIONAL — UNDER REVIEW",mayRequest?r.target.id:""));});else results.appendChild(matchmakerEl("p","matchmaker-help","No international profiles are currently stored for this gender and division. ZERO43 will not invent candidates."));}
-   status.textContent=r.message||"Search complete. Check verification status and sources before proposing a bout.";
+   const addMatchup=(boxer,side)=>{
+    const isHigher=side==="higher";
+    const title=boxer.matchmaking_role||(isHigher?"STEP-UP / CHALLENGE-UP BOUT":"STAY-BUSY / KEEP-ACTIVE BOUT");
+    const card=renderBsaRankingLead(boxer);
+    card.style.border=isHigher?"1px solid #8b6545":"1px solid #398653";
+    card.style.background=isHigher?"linear-gradient(135deg,rgba(112,76,48,.24),rgba(18,18,18,.98))":"linear-gradient(135deg,rgba(39,116,65,.24),rgba(18,18,18,.98))";
+    card.style.borderLeft=isHigher?"5px solid #9b704c":"5px solid #42a765";
+    const heading=matchmakerEl("h4","",title);
+    heading.style.cssText="margin:0 0 10px;color:"+(isHigher?"#c49a72":"#62c982")+";font-size:13px;letter-spacing:.5px";
+    card.prepend(heading);
+    card.appendChild(matchmakerEl("p","matchmaker-help",boxer.matchmaking_reason||"Adjacent official ranking position."));
+    results.appendChild(card);
+   };
+   if(higher.length||lower.length){
+    results.appendChild(matchmakerEl("h3","","RECOMMENDED RANKING MATCHUPS"));
+    higher.forEach(x=>addMatchup(x,"higher"));
+    lower.forEach(x=>addMatchup(x,"lower"));
+   }else if(r.target){
+    results.appendChild(matchmakerEl("p","matchmaker-help","No immediately adjacent ranked opponent is available in the confirmed gender and weight division. ZERO43 will not invent a matchup."));
+   }
+   status.textContent=r.message||"Matchmaking search complete. Only the closest ranking-based opponent options are shown. Confirm records, availability and bout terms before making an offer.";
   }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
  }
  button.onclick=run;search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});p.append(search,button,status,results);
