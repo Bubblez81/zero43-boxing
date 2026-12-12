@@ -740,6 +740,26 @@ footer{
   #mainNavigation{grid-template-columns:repeat(3,minmax(0,1fr)) !important}
   #mainNavigation .nav-label{font-size:8px !important}
 }
+
+/* ZERO43 PHONE DISPLAY POSITION — EXTRA TOP CLEARANCE */
+@media (max-width: 700px){
+  body{
+    padding-top:calc(env(safe-area-inset-top, 0px) + 24px) !important;
+  }
+  header{
+    top:calc(env(safe-area-inset-top, 0px) + 24px) !important;
+  }
+  main{
+    padding-top:24px !important;
+  }
+}
+@supports (padding: max(0px)){
+  @media (max-width: 700px){
+    body{
+      padding-top:max(24px, calc(env(safe-area-inset-top, 0px) + 24px)) !important;
+    }
+  }
+}
 </style>
 </head>
 
