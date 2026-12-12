@@ -1987,7 +1987,7 @@ app.post("/api/network/events", async (req,res) => {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return sendError(res,400,"Please provide a valid event date.");
     const today=await pool.query("SELECT (NOW() AT TIME ZONE 'Africa/Johannesburg')::date::text AS today");
     if(eventDate<today.rows[0].today) return sendError(res,400,"Only upcoming events can be submitted.");
-    for(const field of ["poster_url","ticket_url"]) if(d[field]&&!/^https:\\/\\//i.test(String(d[field]))) return sendError(res,400,"Poster and ticket links must begin with https://.");
+    for(const field of ["poster_url","ticket_url"]) if(d[field]&&!/^https:\/\//i.test(String(d[field]))) return sendError(res,400,"Poster and ticket links must begin with https://.");
     const result=await pool.query(
       `INSERT INTO zero43_events(id,title,promoter,venue,city,event_date,description,poster_url,ticket_url,status)
        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft') RETURNING id`,
