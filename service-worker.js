@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v33-mobile-viewport-fix";
+const CACHE_NAME = "zero43-boxing-v34-blank-launch";
 
 const APP_FILES = [
   "./",
