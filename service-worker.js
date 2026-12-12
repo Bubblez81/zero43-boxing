@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v28-device-compatibility";
+const CACHE_NAME = "zero43-boxing-v29-bsa-licensee-intelligence";
 
 const APP_FILES = [
   "./",
