@@ -176,6 +176,7 @@ async function initializeNetworkTables() {
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS normalized_name VARCHAR(200) NOT NULL DEFAULT '';
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS no_contests INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS ko_wins INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE zero43_national_fighters ALTER COLUMN ko_wins DROP NOT NULL;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS career_start_year INTEGER;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS career_end_year INTEGER;
     ALTER TABLE zero43_national_fighters ADD COLUMN IF NOT EXISTS source_checked_at TIMESTAMPTZ;
@@ -667,7 +668,7 @@ async function initializeNetworkTables() {
     UPDATE zero43_national_fighters
     SET full_name='A Mthelanga', career_type='amateur', gender='Male',
         weight_division=NULL, location=NULL,
-        wins=0, losses=1, draws=0, no_contests=0, ko_wins=0,
+        wins=0, losses=1, draws=0, no_contests=0, ko_wins=NULL,
         career_start_year=2025, career_end_year=2025,
         verification_status='in_review',
         source_url='https://boxrec.com/en/box-am/1473151', source_name='BoxRec',
