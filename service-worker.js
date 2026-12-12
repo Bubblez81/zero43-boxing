@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v62-open-promoter-desk";
+const CACHE_NAME = "zero43-boxing-v63-remove-matchmaker-desk";
 
 const APP_FILES = [
   "./",
