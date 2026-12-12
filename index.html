@@ -1621,7 +1621,7 @@ async function loadManagerDesk(){
    const refresh=matchmakerEl("button","gold-btn","CHECK APPROVAL STATUS");refresh.type="button";refresh.onclick=loadManagerDesk;
    const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();loadManagerDesk();};p.append(refresh,out);return;
   }
-  renderApprovedManagerDesk(root);notice.textContent="Approved manager access active. You can search verified boxer records without opening the private Vault.";
+  renderApprovedManagerDesk(root);notice.textContent="Approved manager access active. Search boxer rankings by weight division. Private National Boxer Vault information remains protected.";
  }catch(e){notice.textContent=e.message;managerGate(root,"MANAGER SIGN-IN REQUIRED","Sign in with your registered manager account. Only administrator-approved managers can search opponents.");}
 }
 function renderManagerSignIn(root){
