@@ -1532,13 +1532,15 @@ const ZERO43_BOXREC_REFERENCE_RECORDS = [
  {name:"Sibusiso Zingange",division:"Super Lightweight",wins:20,losses:8,draws:3,ko:5,koLosses:4,profile:"https://boxrec.com/en/box-pro/654220",lastActivity:"2026",note:"BoxRec profile snapshot; 32 bouts in profile header. December 2026 listing may be scheduled."},
  {name:"Lindelani Sibisi",division:"Featherweight",wins:11,losses:2,draws:0,ko:8,profile:"https://boxrec.com/en/box-pro/1005709",lastActivity:"2026",note:"BoxRec profile snapshot; 13 total bouts."},
  {name:"Thabiso Mchunu",division:"Cruiserweight",wins:25,losses:9,draws:0,ko:14,profile:"https://boxrec.com/en/box-pro/438266",lastActivity:"2026",note:"BoxRec profile snapshot; 34 total bouts."},
+ {name:"Landile Ngxeke",division:"Bantamweight",wins:18,losses:2,draws:1,ko:10,profile:"https://boxrec.com/en/ratings/M/box-pro/Bantam",lastActivity:"Nov 2026",note:"BoxRec bantamweight ratings list him at 18-2-1. Ink Sport reported 10 KO wins after his IBO title victory in November 2026. Link opens the division ratings, not an individual profile."},
+ {name:"Tiisetso Matikinca",division:"Bantamweight",wins:11,losses:0,draws:0,ko:null,profile:"https://boxrec.com/en/ratings/M/box-pro/Bantam",lastActivity:"Current ratings listing",note:"BoxRec bantamweight ratings list him at 11-0-0 and show Mdantsane, Eastern Cape. KO total not confirmed in the retrieved listing. Link opens the division ratings, not an individual profile."},
  {name:"John Paul Masamba",division:"Lightweight",wins:5,losses:0,draws:0,ko:2,profile:"https://boxrec.com/en/box-pro/1155454",lastActivity:"2026",note:"BoxRec profile snapshot; 5 total bouts."}
 ];
 function renderBoxRecReferenceCard(b){
  const card=matchmakerEl("article","matchmaker-candidate");
  card.append(matchmakerEl("strong","",b.name),matchmakerEl("small","",["BOXREC REFERENCE SNAPSHOT",b.division,"PROFILE ACTIVITY: "+b.lastActivity].join(" · ")),
   matchmakerEl("p","",b.wins+" W · "+b.losses+" L · "+b.draws+" D · "+(b.wins+b.losses+b.draws)+" TOTAL BOUTS"),
-  matchmakerEl("p","matchmaker-help",b.ko+" KO WINS"+(b.koLosses!==undefined?" · "+b.koLosses+" KO LOSSES":"")+" · "+b.note),
+  matchmakerEl("p","matchmaker-help",(b.ko===null?"KO total not confirmed":b.ko+" KO WINS")+(b.koLosses!==undefined?" · "+b.koLosses+" KO LOSSES":"")+" · "+b.note),
   matchmakerEl("p","matchmaker-help","Reference only: not a ZERO43-verified vault record. Full fight-by-fight history and current active status still require confirmation."));
  const link=matchmakerEl("a","","OPEN BOXREC PROFILE ↗");link.href=b.profile;link.target="_blank";link.rel="noopener noreferrer";link.style.cssText="color:#d6ad55";card.appendChild(link);return card;
 }
