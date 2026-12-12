@@ -450,7 +450,7 @@ async function initializeNetworkTables() {
       (gen_random_uuid(),'Sihle Zungu','sihle zungu','Ring Official','Male','KWAZULU/NATAL',1154,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Tshiamo Zwane','tshiamo zwane','Boxer','Male','NORTH-WEST',1155,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Khumbulani Eric Zwane','khumbulani eric zwane','Boxer','Male','KWAZULU/NATAL',1156,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
-      (gen_random_uuid(),'Zwelakhe Nhlapo Zwelakhe','zwelakhe nhlapo zwelakhe','Boxer','Male','MPUMALANGA',1157,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
+      (gen_random_uuid(),'Zwelakhe Nhlapo Zwelakhe','zwelakhe nhlapo zwelakhe','Boxer','Male','MPUMALANGA',1157,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/')
     ON CONFLICT (normalized_name,licence_type,province,register_year) DO NOTHING;
     CREATE TABLE IF NOT EXISTS zero43_matchmaker_shortlist (
       id UUID PRIMARY KEY,
