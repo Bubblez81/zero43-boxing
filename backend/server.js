@@ -192,10 +192,7 @@ async function initializeNetworkTables() {
     ALTER TABLE zero43_national_fight_history ADD COLUMN IF NOT EXISTS career_type VARCHAR(20) NOT NULL DEFAULT 'unknown' CHECK(career_type IN ('professional','amateur','unknown'));
     CREATE INDEX IF NOT EXISTS zero43_national_fight_history_type_idx ON zero43_national_fight_history(national_fighter_id,career_type,fight_date DESC NULLS LAST);
     UPDATE zero43_national_fighters SET normalized_name=LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) WHERE normalized_name='';
-    UPDATE zero43_national_fighters SET career_type='professional',gender='Male',weight_division='Featherweight',location='KwaZulu-Natal, South Africa',wins=11,losses=2,draws=0,no_contests=0,ko_wins=8,verification_status='in_review',source_url='https://boxrec.com/en/box-pro/1005709',source_name='BoxRec',profile_url='https://boxrec.com/en/box-pro/1005709',source_checked_at=NOW(),private_notes='BoxRec profile ID 1005709. Profile shows 11 wins, 2 losses, 0 draws, 8 KO wins and 13 bouts. BoxRec currently lists the 11 Dec 2026 Sabelo Ndwandwe bout as scheduled; independent post-fight reporting says Sibisi lost. Keep the BoxRec profile totals as captured and re-check after BoxRec updates.' WHERE normalized_name='lindelani sibisi' AND LOWER(COALESCE(weight_division,''))='featherweight' AND wins=0 AND losses=0 AND draws=0;
-    INSERT INTO zero43_national_fighters(id,full_name,normalized_name,career_type,gender,weight_division,location,wins,losses,draws,no_contests,ko_wins,verification_status,source_url,source_name,source_checked_at,profile_url,private_notes)
-    SELECT gen_random_uuid(),'Lindelani Sibisi','lindelani sibisi','professional','Male','Featherweight','KwaZulu-Natal, South Africa',11,2,0,0,8,'in_review','https://boxrec.com/en/box-pro/1005709','BoxRec',NOW(),'https://boxrec.com/en/box-pro/1005709','BoxRec profile ID 1005709. Profile shows 11 wins, 2 losses, 0 draws, 8 KO wins and 13 bouts. BoxRec currently lists the 11 Dec 2026 Sabelo Ndwandwe bout as scheduled; independent post-fight reporting says Sibisi lost. Keep the BoxRec profile totals as captured and re-check after BoxRec updates.'
-    WHERE NOT EXISTS(SELECT 1 FROM zero43_national_fighters WHERE normalized_name='lindelani sibisi' AND LOWER(COALESCE(weight_division,''))='featherweight');
+
 
 
 
@@ -623,6 +620,34 @@ async function initializeNetworkTables() {
     CONCAT('Migrated from previous private shortlist. Reported record (unverified): ',COALESCE(s.reported_record,''),'. ',COALESCE(s.notes,'')),
     CASE WHEN s.status='verified' THEN 'in_review' ELSE 'unverified' END
     FROM zero43_matchmaker_shortlist s WHERE NOT EXISTS(SELECT 1 FROM zero43_national_fighters n WHERE n.id=s.id);`);
+  // Save Lindelani's profile after all database table migrations are complete.
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET career_type='professional', gender='Male', weight_division='Featherweight',
+        location='KwaZulu-Natal, South Africa', wins=11, losses=2, draws=0,
+        no_contests=0, ko_wins=8, verification_status='in_review',
+        source_url='https://boxrec.com/en/box-pro/1005709', source_name='BoxRec',
+        source_checked_at=NOW(), profile_url='https://boxrec.com/en/box-pro/1005709',
+        private_notes='BoxRec profile ID 1005709. Captured record: 11 wins, 2 losses, 0 draws, 8 KO wins, 13 total bouts. Career shown: 2021-2026.'
+    WHERE normalized_name='lindelani sibisi'
+      AND LOWER(COALESCE(weight_division,''))='featherweight';
+  `);
+  await pool.query(`
+    INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,career_type,gender,weight_division,location,
+       wins,losses,draws,no_contests,ko_wins,verification_status,source_url,
+       source_name,source_checked_at,profile_url,private_notes)
+    SELECT gen_random_uuid(),'Lindelani Sibisi','lindelani sibisi','professional',
+      'Male','Featherweight','KwaZulu-Natal, South Africa',11,2,0,0,8,
+      'in_review','https://boxrec.com/en/box-pro/1005709','BoxRec',NOW(),
+      'https://boxrec.com/en/box-pro/1005709',
+      'BoxRec profile ID 1005709. Captured record: 11 wins, 2 losses, 0 draws, 8 KO wins, 13 total bouts. Career shown: 2021-2026.'
+    WHERE NOT EXISTS (
+      SELECT 1 FROM zero43_national_fighters
+      WHERE normalized_name='lindelani sibisi'
+        AND LOWER(COALESCE(weight_division,''))='featherweight'
+    );
+  `);
 }
 
 // --------------------------------------------------
