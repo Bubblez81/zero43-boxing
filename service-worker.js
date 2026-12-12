@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v44-controls-fixed";
+const CACHE_NAME = "zero43-boxing-v45-startup-fallback";
 
 const APP_FILES = [
   "./",
