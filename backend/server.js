@@ -789,6 +789,48 @@ async function initializeNetworkTables() {
   // Add additional supplied boxers to the private Intelligence vault.
   await pool.query("INSERT INTO zero43_national_fighters (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,verification_status,source_url,source_name,source_checked_at,profile_url,private_notes) SELECT gen_random_uuid(),v.full_name,v.normalized_name,v.ring_name,v.career_type,'Male',v.division,v.location,v.wins,v.losses,v.draws,0,v.kos,v.start_year,v.end_year,'in_review',v.source_url,v.source_name,NOW(),v.profile_url,v.notes FROM (VALUES ('Lindani Duba','lindani duba','','professional','Super Bantamweight','KwaZulu-Natal, South Africa',2,0,0,0,2026,2026,'https://fightannex.com/en/fighters/lindani-duba','FightAnnex','https://fightannex.com/en/fighters/lindani-duba','FightAnnex lists a February 2026 pro debut win over Anele Gcwabaza; its 29 Nov 2026 results report a points win over Ricardo Shaw. Captured record 2-0-0; 0 KOs, pending reconciliation.'),('Lindelani Sithole','lindelani sithole','Doctor','professional','Super Flyweight','KwaZulu-Natal, South Africa',0,1,0,0,2026,2026,'https://boxingsa.co.za/approved-licensees/','User-supplied details; verification pending','','User supplied 0-1-0, one loss, pro, Super Flyweight and career 2026-2026. Also supplied 2012-2012; meaning unclear and not applied.'),('Oscar Lindeman','oscar lindeman','','amateur','Light Heavyweight','',2,2,0,0,NULL,NULL,'https://boxingsa.co.za/approved-licensees/','User-supplied details; verification pending','','User supplied amateur, Light Heavyweight and digits interpreted as 2-2-0. No bout list or location supplied.'),('Lindeni Mkhize','lindeni mkhize','Doctor','unknown','','KwaZulu-Natal, South Africa',0,0,0,0,2026,2026,'https://boxingsa.co.za/approved-licensees/','User-supplied details; verification pending','','User supplied name, Doctor, KwaZulu-Natal and date range 2026-2026. Career type, division and record not supplied; no record invented.')) AS v(full_name,normalized_name,ring_name,career_type,division,location,wins,losses,draws,kos,start_year,end_year,source_url,source_name,profile_url,notes) WHERE NOT EXISTS (SELECT 1 FROM zero43_national_fighters n WHERE n.normalized_name=v.normalized_name);");
 
+
+  // Add/update the next supplied South African professional boxer profiles.
+  const nextSuppliedBoxers = [
+    {
+      name: 'Siphosethu Mhlahlo', normalized: 'siphosethu mhlahlo',
+      division: 'Super Flyweight', location: 'South Africa',
+      wins: 4, losses: 6, draws: 0, start: 2015, end: 2026,
+      notes: 'User-supplied professional record 4-6-0; recent bout sequence: win, win, loss, loss, loss, loss. KO total and exact source not supplied; verification pending.'
+    },
+    {
+      name: 'Siphenathi Nobandla', normalized: 'siphenathi nobandla',
+      division: 'Super Bantamweight', location: 'Eastern Cape, South Africa',
+      wins: 6, losses: 3, draws: 1, start: 2017, end: 2026,
+      notes: 'User-supplied professional record 6-3-1; recent bout sequence: win, win, loss, loss, draw, loss. KO total and exact source not supplied; verification pending.'
+    }
+  ];
+  for (const boxer of nextSuppliedBoxers) {
+    await pool.query(`
+      UPDATE zero43_national_fighters
+      SET full_name=$2, career_type='professional', gender='Male',
+          weight_division=$3, location=$4, wins=$5, losses=$6, draws=$7,
+          no_contests=0, career_start_year=$8, career_end_year=$9,
+          verification_status='in_review', source_name='User-supplied details; verification pending',
+          source_checked_at=NOW(), private_notes=$10
+      WHERE normalized_name=$1
+    `, [boxer.normalized,boxer.name,boxer.division,boxer.location,
+         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
+    await pool.query(`
+      INSERT INTO zero43_national_fighters
+        (id,full_name,normalized_name,career_type,gender,weight_division,location,
+         wins,losses,draws,no_contests,career_start_year,career_end_year,
+         verification_status,source_name,source_checked_at,private_notes)
+      SELECT gen_random_uuid(),$2,$1,'professional','Male',$3,$4,
+             $5,$6,$7,0,$8,$9,'in_review',
+             'User-supplied details; verification pending',NOW(),$10
+      WHERE NOT EXISTS (
+        SELECT 1 FROM zero43_national_fighters WHERE normalized_name=$1
+      )
+    `, [boxer.normalized,boxer.name,boxer.division,boxer.location,
+         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
+  }
+
 }
 
 // --------------------------------------------------
