@@ -1080,7 +1080,7 @@ footer{
       <hr style="border-color:#444;margin:28px 0">
       <hr style="border-color:#444;margin:28px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">MANAGER ACCESS APPROVALS</h4><p class="admin-note">Review manager applications. Approved managers can search boxer profiles and published ratings but cannot open the private National Boxer Vault.</p><div id="networkAdminManagers" class="admin-note">Loading manager applications...</div><hr style="border-color:#444;margin:25px 0">
-      <h4 style="color:var(--gold);margin:22px 0 12px">MATCHMAKER ACCESS APPROVALS</h4><p class="admin-note">Approve only known matchmakers. Approved accounts can search boxer profiles and published ratings but cannot open the National Boxer Vault.</p><div id="networkAdminMatchmakers" class="admin-note">Loading applications...</div><hr style="border-color:#444;margin:25px 0">\n      <hr style="border-color:#444;margin:25px 0">
+      <h4 style="color:var(--gold);margin:22px 0 12px">PROMOTER / MATCHMAKER ACCESS APPROVALS</h4><p class="admin-note">Review promoter and matchmaker applications here. Promoters applying through the Promoter Intelligence Desk are labelled “Promoter”. Approve only applicants whose identity and boxing role you have checked. Approved users can search relevant boxer records but cannot open the private National Boxer Vault.</p><div id="networkAdminMatchmakers" class="admin-note">Loading applications...</div><hr style="border-color:#444;margin:25px 0">\n      <hr style="border-color:#444;margin:25px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">MATCHMAKING INTRODUCTION REQUESTS</h4>
       <p class="admin-note">Review requests from approved matchmakers. ZERO43 controls every introduction; private Vault records and direct contact details are not exposed in the Matchmaker Desk.</p>
       <div id="networkAdminIntroductions" class="admin-note">Loading introduction requests...</div>
@@ -1969,7 +1969,7 @@ function renderVaultBoxerCard(f,label,targetId=""){const card=matchmakerEl("arti
  }else if(f.zero43_ranking)info.appendChild(matchmakerEl("p","","PUBLISHED RANKING: "+f.zero43_ranking));
  else info.appendChild(matchmakerEl("p","matchmaker-help","No published organisation ranking is linked to this boxer yet. An unlisted boxer is not automatically unsuitable."));const team=[["Promoter",f.promoter],["Trainer",f.trainer],["Manager",f.manager],["Coach",f.coach],["Gym",f.gym],["Federation",f.federation]].filter(x=>x[1]);if(team.length)info.appendChild(matchmakerEl("p","",team.map(x=>x[0]+": "+x[1]).join(" · ")));card.appendChild(info);
  if(targetId&&targetId!==f.id){
-  const actions=matchmakerEl("div","matchmaker-actions"),request=matchmakerEl("button","gold-btn","REQUEST MATCHMAKING INTRODUCTION");request.type="button";
+  const actions=matchmakerEl("div","matchmaker-actions"),request=matchmakerEl("button","gold-btn",activeNetworkPage==="EVENTS"?"SEND FIGHT OPPORTUNITY REQUEST":"REQUEST MATCHMAKING INTRODUCTION");request.type="button";
   request.onclick=async()=>{const message=prompt("Optional message for ZERO43 (for example, proposed event or preferred timeframe):","");if(message===null)return;request.disabled=true;try{const r=await matchmakerApi("/api/matchmaker/introductions",{method:"POST",body:JSON.stringify({target_fighter_id:targetId,candidate_fighter_id:f.id,message})});alert(r.message||"Request sent to ZERO43.");request.textContent="REQUEST SENT";}catch(e){alert(e.message);request.disabled=false;}};
   actions.appendChild(request);card.appendChild(actions);
  }
@@ -3772,7 +3772,7 @@ async function loadMatchmakerApplicationsAdmin(){
     const b=document.createElement("button");b.className="admin-btn";b.textContent=label;b.style.cssText="background:"+palette[v]+";color:white;border:2px solid "+palette[v]+";font-weight:bold;padding:10px 14px;border-radius:4px";
     b.disabled=status===v;b.style.opacity=b.disabled?"1":"0.78";buttons.push({button:b,value:v,label});
     b.onclick=async()=>{
-     if(v==="approved"&&!confirm("Approve "+x.full_name+" (for the ZERO43 Matchmaker Desk)?"))return;
+     if(v==="approved"&&!confirm("Approve "+x.full_name+" ("+(x.role_title||"Matchmaker")+" access to ZERO43 Intelligence)?"))return;
      if(v==="rejected"&&!confirm("Reject "+x.full_name+" ("+x.email+")?"))return;
      buttons.forEach(item=>item.button.disabled=true);
      b.textContent="SAVING...";
