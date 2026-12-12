@@ -1184,7 +1184,7 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Cyril Mulweli","cyril mulweli","","professional","Middleweight","Limpopo, South Africa",0,4,0,0,2025,2026,"User-supplied ranking #1671; record 0-4-0; verification pending."],
     ["Humvhulani Netshamutshedzi","humvhulani netshamutshedzi","","professional","Welterweight","Limpopo, South Africa",8,17,1,0,2011,2026,"User-supplied ranking #1441; record 8-17-1; verification pending."],
     ["Takalani Ramuedi","takalani ramuedi","","professional","Super Lightweight","Thohoyandou, Limpopo, South Africa",1,6,0,0,2019,2026,"User-supplied ranking #1832; record 1-6-0; verification pending."],
-    ["Fhulufhelo Ramaliba","fhulufhelo ramaliba","","professional","Light Heavyweight","Limpopo, South Africa",3,6,0,0,2017,2026,"BoxRec profile supplied; record 3-6-0; career years 2017-2026; verification pending."]
+    ["Fhulufhelo Ramaliba","fhulufhelo ramaliba","","professional","Light Heavyweight","Limpopo, South Africa",3,6,0,0,2017,2026,"BoxRec profile supplied; record 3-6-0; career years 2017-2026; verification pending."],
     ["Thinumzi Gqola","thinumzi gqola","","professional","Minimumweight","Eastern Cape, South Africa",7,2,0,0,2018,2026,"BoxRec profile ID 841647; user-supplied record 7-2-0; verification pending."],
     ["Abongile Jacobs","abongile jacobs","","professional","Minimumweight","Eastern Cape, South Africa",5,1,0,0,2022,2025,"BoxRec record supplied by user: 5-1-0; verification pending."],
     ["Abongile Lubambo","abongile lubambo","","professional","Lightweight","Eastern Cape, South Africa",4,4,1,0,2022,2026,"BoxRec record supplied by user: 4-4-1; verification pending."],
@@ -1216,7 +1216,10 @@ async function ensureUserSuppliedNationalBoxers() {
   ];
   let saved = 0, failed = 0;
   for (const b of boxers) {
-    const [name, normalized, ring, type, division, location, wins, losses, draws, nc, start, end, ko, notes] = b;
+    if (!Array.isArray(b)) { failed++; console.error("ZERO43 invalid boxer seed row:", b); continue; }
+    const [name, normalized, ring, type, division, location, wins, losses, draws, nc, start, end] = b;
+    const ko = b.length >= 14 ? b[12] : null;
+    const notes = b.length >= 14 ? b[13] : b[12];
     try {
       const existing = await pool.query(
         "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at LIMIT 1",
