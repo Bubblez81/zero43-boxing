@@ -1418,16 +1418,40 @@ function managerBoxerCard(f,label){
  const team=[["Promoter",f.promoter],["Trainer",f.trainer],["Manager",f.manager],["Coach",f.coach],["Gym",f.gym],["Federation",f.federation]].filter(x=>x[1]);if(team.length)info.appendChild(matchmakerEl("p","",team.map(x=>x[0]+": "+x[1]).join(" · ")));card.appendChild(info);return card;
 }
 async function loadManagerApplicationsAdmin(){
- const box=document.getElementById("networkAdminManagers");if(!box||!isAdmin)return;box.textContent="Loading manager applications...";
- try{const r=await networkAdminRequest("/api/admin/network/managers");box.innerHTML="";
- (r.data||[]).forEach(x=>{const card=document.createElement("div");card.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #383838;border-radius:4px";
- const title=document.createElement("strong");title.textContent=x.full_name+" — "+String(x.status).toUpperCase();
- const detail=document.createElement("p");detail.style.cssText="color:#bbb;font-size:12px;white-space:pre-wrap";detail.textContent=[x.email,x.organisation,x.contact_number,x.reason].filter(Boolean).join(" · ");
- const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
- ["approved","rejected","suspended","pending"].forEach(v=>{const b=document.createElement("button");b.className="admin-btn";b.textContent=v.toUpperCase();b.disabled=x.status===v;b.onclick=async()=>{b.disabled=true;try{await networkAdminRequest("/api/admin/network/managers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:v})});await loadManagerApplicationsAdmin();}catch(e){alert(e.message);b.disabled=false;}};actions.appendChild(b);});
- card.append(title,detail,actions);box.appendChild(card);});
- if(!(r.data||[]).length)box.textContent="No manager applications received yet.";
- }catch(e){box.textContent=e.message;}
+ const box=document.getElementById("networkAdminManagers");if(!box||!isAdmin)return;
+ box.textContent="Loading manager applications...";
+ try{
+  const r=await networkAdminRequest("/api/admin/network/managers");box.innerHTML="";
+  (r.data||[]).forEach(x=>{
+   const status=String(x.status||"pending").toLowerCase();
+   const card=document.createElement("div");
+   card.style.cssText="padding:14px;margin:9px 0;background:#171717;border:1px solid "+(status==="approved"?"#238b45":status==="rejected"?"#b83232":"#555")+";border-radius:5px";
+   const title=document.createElement("strong");title.textContent=x.full_name+" — "+status.toUpperCase();
+   title.style.color=status==="approved"?"#43d17a":status==="rejected"?"#ff6262":"#e0bd69";
+   const detail=document.createElement("p");detail.style.cssText="color:#bbb;font-size:12px;white-space:pre-wrap";detail.textContent=[x.email,x.organisation,x.contact_number,x.reason].filter(Boolean).join(" · ");
+   const feedback=document.createElement("p");feedback.setAttribute("aria-live","polite");feedback.style.cssText="font-weight:bold;font-size:13px;color:"+(status==="approved"?"#43d17a":status==="rejected"?"#ff6262":"#e0bd69");feedback.textContent="CURRENT STATUS: "+status.toUpperCase();
+   const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
+   [["approved","APPROVE","#238b45"],["rejected","REJECT","#b83232"],["suspended","SUSPEND","#8a5a20"],["pending","RESET TO PENDING","#555"]].forEach(([v,label,color])=>{
+    const b=document.createElement("button");b.className="admin-btn";b.textContent=label;b.style.cssText="background:"+color+";color:white;border:1px solid "+color+";font-weight:bold;padding:10px 14px;border-radius:4px";
+    b.disabled=status===v;b.style.opacity=b.disabled?".55":"1";
+    b.onclick=async()=>{
+     if(v==="approved"&&!confirm("Approve "+x.full_name+" ("+x.email+") as a ZERO43 manager?"))return;
+     if(v==="rejected"&&!confirm("Reject "+x.full_name+" ("+x.email+")?"))return;
+     b.disabled=true;b.textContent="SAVING...";
+     try{
+      const saved=await networkAdminRequest("/api/admin/network/managers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:v})});
+      if(String(saved.data?.status||"").toLowerCase()!==v)throw new Error("The server did not confirm the requested status.");
+      feedback.textContent="STATUS UPDATED: "+v.toUpperCase();
+      feedback.style.color=v==="approved"?"#43d17a":v==="rejected"?"#ff6262":"#e0bd69";
+      await loadManagerApplicationsAdmin();
+     }catch(e){feedback.textContent="NOT SAVED: "+e.message;feedback.style.color="#ff6262";b.disabled=false;b.textContent=label;}
+    };
+    actions.appendChild(b);
+   });
+   card.append(title,detail,feedback,actions);box.appendChild(card);
+  });
+  if(!(r.data||[]).length)box.textContent="No manager applications received yet.";
+ }catch(e){box.textContent="Could not load manager applications: "+e.message;}
 }
 
 let matchmakerFighters=[];
@@ -3227,31 +3251,37 @@ async function loadMatchmakerApplicationsAdmin(){
  try{
   const r=await networkAdminRequest("/api/admin/network/matchmakers");box.innerHTML="";
   (r.data||[]).forEach(x=>{
-   const card=document.createElement("div");card.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #383838;border-radius:4px";
-   const title=document.createElement("strong");title.textContent=x.full_name+" — "+String(x.status).toUpperCase();
+   const status=String(x.status||"pending").toLowerCase();
+   const card=document.createElement("div");
+   card.style.cssText="padding:14px;margin:9px 0;background:#171717;border:1px solid "+(status==="approved"?"#238b45":status==="rejected"?"#b83232":"#555")+";border-radius:5px";
+   const title=document.createElement("strong");title.textContent=x.full_name+" — "+status.toUpperCase();
+   title.style.color=status==="approved"?"#43d17a":status==="rejected"?"#ff6262":"#e0bd69";
    const detail=document.createElement("p");detail.style.cssText="color:#bbb;font-size:12px;white-space:pre-wrap";detail.textContent=[x.email,x.organisation,x.role_title,x.contact_number,x.reason].filter(Boolean).join(" · ");
-   const feedback=document.createElement("p");feedback.className="matchmaker-help";feedback.setAttribute("aria-live","polite");
+   const feedback=document.createElement("p");feedback.setAttribute("aria-live","polite");feedback.style.cssText="font-weight:bold;font-size:13px;color:"+(status==="approved"?"#43d17a":status==="rejected"?"#ff6262":"#e0bd69");feedback.textContent="CURRENT STATUS: "+status.toUpperCase();
    const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
-   ["approved","rejected","suspended","pending"].forEach(v=>{
-    const b=document.createElement("button");b.className="admin-btn";b.textContent=v.toUpperCase();b.disabled=x.status===v;
+   [["approved","APPROVE","#238b45"],["rejected","REJECT","#b83232"],["suspended","SUSPEND","#8a5a20"],["pending","RESET TO PENDING","#555"]].forEach(([v,label,color])=>{
+    const b=document.createElement("button");b.className="admin-btn";b.textContent=label;b.style.cssText="background:"+color+";color:white;border:1px solid "+color+";font-weight:bold;padding:10px 14px;border-radius:4px";
+    b.disabled=status===v;b.style.opacity=b.disabled?".55":"1";
     b.onclick=async()=>{
      if(v==="approved"&&!confirm("Approve "+x.full_name+" ("+x.email+") for the ZERO43 Matchmaker Desk?"))return;
+     if(v==="rejected"&&!confirm("Reject "+x.full_name+" ("+x.email+")?"))return;
      b.disabled=true;b.textContent="SAVING...";
      try{
       const saved=await networkAdminRequest("/api/admin/network/matchmakers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({status:v})});
-      const actual=saved.data?.status;
-      if(actual!==v)throw new Error("The server did not confirm the requested status. Please try again.");
-      feedback.textContent="SAVED — "+actual.toUpperCase()+". Account: "+(saved.data.email||x.email)+". Refreshing approval list...";
+      if(String(saved.data?.status||"").toLowerCase()!==v)throw new Error("The server did not confirm the requested status.");
+      feedback.textContent="STATUS UPDATED: "+v.toUpperCase();
+      feedback.style.color=v==="approved"?"#43d17a":v==="rejected"?"#ff6262":"#e0bd69";
       await loadMatchmakerApplicationsAdmin();
-     }catch(e){feedback.textContent="NOT SAVED — "+e.message;b.disabled=false;b.textContent=v.toUpperCase();}
+     }catch(e){feedback.textContent="NOT SAVED: "+e.message;feedback.style.color="#ff6262";b.disabled=false;b.textContent=label;}
     };
     actions.appendChild(b);
    });
-   card.append(title,detail,actions,feedback);box.appendChild(card);
+   card.append(title,detail,feedback,actions);box.appendChild(card);
   });
   if(!(r.data||[]).length)box.textContent="No matchmaker applications received yet.";
  }catch(e){box.textContent="Could not load matchmaker applications: "+e.message;}
 }
+
 async function loadNetworkAdmin() {
   if(!isAdmin||!isPrivateAdminRoute()) return;
   loadBsaLicensees();
