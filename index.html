@@ -1910,10 +1910,11 @@ function renderVaultBoxerCard(f,label,targetId=""){const card=matchmakerEl("arti
  return card;}
 
 function searchOnlineMatchmakerOpponents(fighter){
- const location=(document.getElementById("mmOnlineLocation")?.value||"").trim();
+ const country=(document.getElementById("mmOnlineLocation")?.value||"").trim();
  const division=(fighter.weight_division||"").trim();
+ const gender=(fighter.gender||"").trim();
  const record=Number(fighter.wins||0)+" wins "+Number(fighter.losses||0)+" losses "+Number(fighter.draws||0)+" draws";
- const terms=["boxing opponent","boxer",division,location,"boxing record rankings",record].filter(Boolean);
+ const terms=["international professional boxing opponent",gender,division,country||"worldwide any country","professional boxer fight record rankings","WBC WBA IBF WBO rankings",record].filter(Boolean);
  const query=terms.join(" ");
  const url="https://www.google.com/search?q="+encodeURIComponent(query);
  const opened=window.open(url,"_blank","noopener,noreferrer");
@@ -1941,11 +1942,11 @@ function renderMatchmakerCandidates(){
  const detail=matchmakerEl("p","",Number(fighter.wins||0)+" Wins · "+Number(fighter.losses||0)+" Losses · "+Number(fighter.draws||0)+" Draws · "+matchmakerRecord(fighter)+" recorded bouts");
  const rank=matchmakerEl("p","","ZERO43 ranking: "+matchmakerRank(fighter));
  const onlineTools=matchmakerEl("div","matchmaker-online-tools");
- const onlineLocation=matchmakerEl("input");onlineLocation.type="search";onlineLocation.id="mmOnlineLocation";onlineLocation.placeholder="Optional: country, province or city";
- const onlineButton=matchmakerEl("button","gold-btn","SEARCH ONLINE FOR OPPONENTS");onlineButton.type="button";
+ const onlineLocation=matchmakerEl("input");onlineLocation.type="search";onlineLocation.id="mmOnlineLocation";onlineLocation.placeholder="Optional country (leave blank for worldwide)";
+ const onlineButton=matchmakerEl("button","gold-btn","SEARCH WORLDWIDE OPPONENTS");onlineButton.type="button";
  onlineButton.onclick=()=>searchOnlineMatchmakerOpponents(fighter);
  onlineTools.append(onlineLocation,onlineButton);
- const onlineHelp=matchmakerEl("p","matchmaker-help","Searches the wider web for boxers, rankings and published fight records. Online information must be checked against reliable records before any bout is considered.");
+ const onlineHelp=matchmakerEl("p","matchmaker-help","Searches worldwide for international professional boxers, including fighters in the same division and published WBC, WBA, IBF and WBO rankings. Leave the country blank to search globally, or enter a country to narrow the search. Results open on the web and must be verified before any bout is considered.");
  summary.append(title,detail,rank,onlineTools,onlineHelp);
  if(!same.length){list.appendChild(matchmakerEl("p","matchmaker-empty","There are currently no other published fighters in this weight division."));return;}
  if(!candidates.length){list.appendChild(matchmakerEl("p","matchmaker-empty","No opponents match these filters. Try widening the experience range or clearing the search."));return;}
