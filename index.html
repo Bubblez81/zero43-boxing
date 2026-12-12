@@ -961,7 +961,14 @@ footer{
           <div class="field"><label for="peCity">CITY / LOCATION</label><input id="peCity" maxlength="120" placeholder="Town, province, country"></div>
           <div class="field"><label for="peDate">EVENT DATE *</label><input id="peDate" type="date" required></div>
           <div class="field"><label for="peDescription">EVENT DETAILS</label><textarea id="peDescription" maxlength="5000" rows="4" placeholder="Tell the community about the tournament, fight card or event"></textarea></div>
-          <div class="field"><label for="pePoster">POSTER IMAGE LINK (OPTIONAL)</label><input id="pePoster" type="url" placeholder="https://..."></div>
+          <div class="field">
+            <label for="pePosterFile">UPLOAD EVENT POSTER (OPTIONAL)</label>
+            <input id="pePosterFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="width:100%;background:#080808;color:white;border:1px solid #444;padding:12px;border-radius:4px">
+            <p class="admin-note">Choose a poster image from your phone or computer. JPG, PNG, WEBP or GIF · maximum 5 MB.</p>
+            <img id="pePosterPreview" alt="Event poster preview" style="display:none;max-width:220px;max-height:280px;object-fit:contain;margin:10px 0;border:1px solid #806331;border-radius:4px">
+            <label for="pePoster" style="margin-top:10px">OR PASTE A POSTER IMAGE LINK</label>
+            <input id="pePoster" type="url" placeholder="https://...">
+          </div>
           <div class="field"><label for="peTicket">TICKET / INFORMATION LINK (OPTIONAL)</label><input id="peTicket" type="url" placeholder="https://..."></div>
           <button class="admin-btn" id="peSubmit" type="submit">SUBMIT EVENT FOR REVIEW</button><p id="peStatus" class="admin-note" role="status"></p>
         </form>
@@ -2198,14 +2205,34 @@ function makeFighterPhotoPlaceholder(){const el=document.createElement('div');el
 function closeFighterProfile(){const overlay=document.getElementById('fighterProfileOverlay');if(overlay)overlay.classList.remove('open');document.body.style.overflow='';}
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeFighterProfile();});
 let activePublicEventEditCode="";
+async function uploadPublicEventPoster(file){
+  if(!file)return "";
+  const allowed=["image/jpeg","image/png","image/webp","image/gif"];
+  if(!allowed.includes(file.type))throw new Error("Choose a JPG, PNG, WEBP or GIF poster image.");
+  if(file.size>5*1024*1024)throw new Error("The event poster must be 5 MB or smaller.");
+  const ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"jpg";
+  const path="event-posters/"+Date.now()+"-"+Math.random().toString(36).slice(2,9)+"."+ext;
+  const {error}=await supabaseClient.storage.from(STORAGE_BUCKET).upload(path,file,{upsert:false,contentType:file.type,cacheControl:"3600"});
+  if(error)throw new Error("Poster upload failed: "+error.message+". Please try a smaller image or paste a public poster link.");
+  return supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+document.getElementById("pePosterFile")?.addEventListener("change",function(){
+  const file=this.files&&this.files[0],preview=document.getElementById("pePosterPreview");
+  if(!file){preview.style.display="none";preview.removeAttribute("src");return;}
+  if(!file.type.startsWith("image/")||file.size>5*1024*1024){preview.style.display="none";document.getElementById("peStatus").textContent="Choose an image no larger than 5 MB.";this.value="";return;}
+  preview.src=URL.createObjectURL(file);preview.style.display="block";
+  document.getElementById("peStatus").textContent="Poster selected. It will upload when you submit the event.";
+});
 async function submitPublicBoxingEvent(event) {
   event.preventDefault();
   const status=document.getElementById("peStatus"),button=document.getElementById("peSubmit");
   const value=id=>document.getElementById(id).value.trim();
+  const posterFile=document.getElementById("pePosterFile").files[0];
   const payload={title:value("peTitle"),promoter:value("pePromoter"),venue:value("peVenue"),city:value("peCity"),event_date:value("peDate"),description:value("peDescription"),poster_url:value("pePoster"),ticket_url:value("peTicket")};
   if(!payload.title||!payload.event_date){status.textContent="Please enter the event name and date.";return;}
   button.disabled=true;button.textContent=activePublicEventEditCode?"SAVING CHANGES...":"SUBMITTING...";
   try {
+    if(posterFile){status.textContent="Uploading your event poster...";payload.poster_url=await uploadPublicEventPoster(posterFile);}
     const editing=Boolean(activePublicEventEditCode),url=editing?API_BASE_URL+"/api/network/events/"+encodeURIComponent(document.getElementById("peEditId").value.trim()):API_BASE_URL+"/api/network/events";
     if(editing)payload.edit_code=activePublicEventEditCode;
     const response=await fetch(url,{method:editing?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
@@ -2215,13 +2242,15 @@ async function submitPublicBoxingEvent(event) {
       document.getElementById("peCredentials").style.display="none";
       activePublicEventEditCode="";
       document.getElementById("peEditCode").value="";
+      document.getElementById("pePosterFile").value="";
       button.textContent="SUBMIT EVENT FOR REVIEW";
     }else{
       const id=result.data.id,code=result.data.edit_code;
       document.getElementById("peCredentials").style.display="block";
       document.getElementById("peCredentials").textContent="SAVE THESE DETAILS — THEY WILL NOT BE SHOWN AGAIN. Event ID: "+id+" | Private edit code: "+code+". Keep both safe. You need them to edit your event later.";
-      status.textContent="Thank you. Your event has been sent to ZERO43 for review. It will appear in the Events section after approval.";
+      status.textContent="Thank you. Your event and poster have been sent to ZERO43 for review. It will appear in the Events section after approval.";
       document.getElementById("publicEventForm").reset();
+      document.getElementById("pePosterPreview").style.display="none";
     }
   } catch(error){status.textContent=error.message;}
   finally{button.disabled=false;button.textContent=activePublicEventEditCode?"SAVE CHANGES FOR REVIEW":"SUBMIT EVENT FOR REVIEW";}
@@ -2236,6 +2265,7 @@ async function loadMyPublicBoxingEvent(event){
     const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Unable to load this event.");
     const e=result.data;
     const values={peTitle:e.title,pePromoter:e.promoter,peVenue:e.venue,peCity:e.city,peDate:String(e.event_date||"").slice(0,10),peDescription:e.description,pePoster:e.poster_url,peTicket:e.ticket_url};
+    document.getElementById("pePosterFile").value="";const posterPreview=document.getElementById("pePosterPreview");if(e.poster_url){posterPreview.src=e.poster_url;posterPreview.style.display="block";}else{posterPreview.style.display="none";posterPreview.removeAttribute("src");}
     Object.entries(values).forEach(([field,value])=>{document.getElementById(field).value=value||"";});
     activePublicEventEditCode=code;
     document.getElementById("peSubmit").textContent="SAVE CHANGES FOR REVIEW";
