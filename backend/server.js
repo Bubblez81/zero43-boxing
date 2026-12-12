@@ -764,7 +764,7 @@ async function initializeNetworkTables() {
        verification_status,source_url,source_name,source_checked_at,profile_url,private_notes)
     SELECT gen_random_uuid(),v.full_name,v.normalized_name,v.ring_name,'professional','Male',
       v.division,v.location,v.wins,v.losses,v.draws,0,NULL,v.start_year,v.end_year,
-      'in_review',NULL,'User-supplied details; verification pending',NOW(),NULL,v.notes
+      'in_review','', 'User-supplied details; verification pending',NOW(),NULL,v.notes
     FROM (VALUES
       ('Sive Mqhayi','sive mqhayi','', 'Flyweight','South Africa',0,2,0,2023,2024,
        'User supplied professional record 0-2-0; two recent bout results shown as losses. KO total and source not supplied.'),
