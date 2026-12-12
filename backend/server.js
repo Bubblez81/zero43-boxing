@@ -1646,11 +1646,20 @@ app.get("/api/matchmaker/search",verifySupabaseUser,requireApprovedMatchmaker,as
 
     const targetRating=divisionRatings.rows.find(x=>x.full_name.toLowerCase()===target.full_name.toLowerCase())||targetBsa;
     const targetRank=targetRating?.rank_position==null?null:Number(targetRating.rank_position);
-    // Matchmaker rule: return ONLY the immediately next position below the searched boxer.
-    // Champion -> #1; #1 -> #2; #2 -> #3; and so on. Never include higher or later ranks.
-    const nextRank=targetRating?.designation==="champion"?1:(Number.isInteger(targetRank)&&targetRank>=1?targetRank+1:null);
-    const nextBoxer=nextRank===null?null:divisionRatings.rows.find(x=>x.designation==="ranked"&&Number(x.rank_position)===nextRank);
-    const suggestions=nextBoxer?[{...nextBoxer,matchmaking_reason:"The immediately next-ranked boxer in the same gender and weight division",matchmaking_priority:1,source_type:"BSA_RANKING"}]:[];
+    // Intelligent Matchmaker: show the immediate adjacent ranking positions on BOTH sides.
+    // Champion -> #1 below; #1 -> champion above and #2 below; #2 -> #1 above and #3 below.
+    const suggestions=[];
+    if(targetRating?.designation==="champion"){
+      const below=divisionRatings.rows.find(x=>x.designation==="ranked"&&Number(x.rank_position)===1);
+      if(below)suggestions.push({...below,matchmaking_side:"lower",matchmaking_reason:"Ranked #1 — immediately below the champion",matchmaking_priority:1,source_type:"BSA_RANKING"});
+    }else if(Number.isInteger(targetRank)&&targetRank>=1){
+      const above=targetRank===1
+        ? divisionRatings.rows.find(x=>x.designation==="champion")
+        : divisionRatings.rows.find(x=>x.designation==="ranked"&&Number(x.rank_position)===targetRank-1);
+      const below=divisionRatings.rows.find(x=>x.designation==="ranked"&&Number(x.rank_position)===targetRank+1);
+      if(above)suggestions.push({...above,matchmaking_side:"higher",matchmaking_reason:targetRank===1?"Champion — immediately above ranked #1":"Ranked #"+(targetRank-1)+" — immediately above",matchmaking_priority:1,source_type:"BSA_RANKING"});
+      if(below)suggestions.push({...below,matchmaking_side:"lower",matchmaking_reason:"Ranked #"+(targetRank+1)+" — immediately below",matchmaking_priority:2,source_type:"BSA_RANKING"});
+    }
 
     let candidates=[];
     if(target.id && target.verification_status!=="bsa_ranking_only"){
