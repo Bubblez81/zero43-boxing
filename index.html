@@ -2166,7 +2166,7 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape')closeFighter
 let activePublicEventEditCode="";
 
 /* ZERO43 PROMOTER INTELLIGENCE DESK — replacement for Events */
-function loadPromoterDesk(){
+async function loadPromoterDesk(){
  const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");root.innerHTML="";notice.textContent="Checking promoter access...";
  try{
   const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
@@ -4048,6 +4048,7 @@ function startEditNetworkRecord(kind,record) {
     document.getElementById("nfSave").textContent="UPDATE FIGHTER PROFILE";
     document.getElementById("networkAdminStatus").textContent="Editing "+record.full_name+". Save your changes when ready.";
     document.getElementById("nfName").scrollIntoView({behavior:"smooth",block:"center"});
+  }
 }
 
 async function saveNetworkFighter() {
