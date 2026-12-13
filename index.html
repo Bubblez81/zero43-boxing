@@ -2457,10 +2457,10 @@ function showNetworkPage(page,button) {
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
-  form.style.display=page==="RECORDS"||page==="MATCHMAKER"||page==="MANAGER"||page==="STATS"||page==="HIGHLIGHTS"||page==="EVENTS"||page==="FIGHTERS"?"none":"grid";
-  document.getElementById("networkFormTitle").textContent=page==="PARTNERS"?"Become a ZERO43 partner":page==="INDUSTRY"?"Connect with the ZERO43 network":"Work with ZERO43 Media";
-  document.getElementById("networkFormIntro").textContent=page==="PARTNERS"?"Tell us about your brand and the boxing partnership you have in mind.":page==="INDUSTRY"?"Promoters, matchmakers, gyms, coaches and organisations can introduce themselves here.":"Send ZERO43 Media your details and we will review your enquiry.";
-  type.value=page==="PARTNERS"?"sponsorship":page==="INDUSTRY"?"general":page==="FIGHTERS"?"fighter":"event";
+  if(form) form.style.display=page==="RECORDS"||page==="MATCHMAKER"||page==="MANAGER"||page==="STATS"||page==="HIGHLIGHTS"||page==="EVENTS"||page==="FIGHTERS"?"none":"grid";
+  const networkFormTitle=document.getElementById("networkFormTitle");if(networkFormTitle) networkFormTitle.textContent=page==="PARTNERS"?"Become a ZERO43 partner":page==="INDUSTRY"?"Connect with the ZERO43 network":"Work with ZERO43 Media";
+  const networkFormIntro=document.getElementById("networkFormIntro");if(networkFormIntro) networkFormIntro.textContent=page==="PARTNERS"?"Tell us about your brand and the boxing partnership you have in mind.":page==="INDUSTRY"?"Promoters, matchmakers, gyms, coaches and organisations can introduce themselves here.":"Send ZERO43 Media your details and we will review your enquiry.";
+  if(type) type.value=page==="PARTNERS"?"sponsorship":page==="INDUSTRY"?"general":page==="FIGHTERS"?"fighter":"event";
   if(page==="RECORDS") loadPublicBoxerRecords();
   else if(page==="MATCHMAKER") loadMatchmakerDesk();
   else if(page==="MANAGER") loadManagerDesk();
@@ -2499,7 +2499,6 @@ function showNetworkPage(page,button) {
       loadNetworkSponsorsPublic();
     }
   }
-  if(page==="EVENTS") loadPromoterDesk();
   document.querySelectorAll("#mainNavigation button").forEach(b=>b.classList.remove("active"));
   if(button) button.classList.add("active");
   document.querySelectorAll(".network-tabs button").forEach(b=>{if(b.textContent.trim()===page)b.classList.add("active");else b.classList.remove("active");});
