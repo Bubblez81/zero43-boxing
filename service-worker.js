@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v74-phone-fullscreen-fix";
+const CACHE_NAME = "zero43-boxing-v75-phone-fullscreen-fix";
 
 const APP_FILES = [
   "./",
