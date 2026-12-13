@@ -1723,7 +1723,7 @@ function renderApprovedManagerDesk(root){
   const card=matchmakerEl("article","matchmaker-candidate");
   const rank=row.designation==="champion"?"BSA CHAMPION":row.designation==="international"?"BSA INTERNATIONAL":row.rank_position!=null?"BSA #"+row.rank_position:"UNRANKED";
   const position=Number(row.rank_position);
-  const tier=row.designation==="champion"||position===1?1:position===2?2:position===3?3:0;
+  const tier=row.designation==="international"||row.designation==="champion"||position===1?1:position===2?2:position===3?3:0;
   if(tier){
    const bg=tier===1?"linear-gradient(135deg,rgba(125,83,42,.38),rgba(18,18,18,.98))":tier===2?"linear-gradient(135deg,rgba(83,112,52,.34),rgba(18,18,18,.98))":"linear-gradient(135deg,rgba(43,105,77,.34),rgba(18,18,18,.98))";
    const border=tier===1?"#bd8b50":tier===2?"#91b45c":"#4d9b79";
@@ -1748,6 +1748,10 @@ function renderApprovedManagerDesk(root){
    (r.ranked||[]).forEach(row=>{(grouped[row.gender||"Gender not confirmed"]??=[]).push(row);});
    (r.unranked||[]).forEach(row=>{const key=row.gender||"Gender not confirmed";(grouped[key]??=[]).push({...row,designation:"unranked",rank_position:null});});
    Object.entries(grouped).forEach(([category,rows])=>{
+    rows.sort((a,b)=>{
+     const priority=row=>row.designation==="international"?0:row.designation==="champion"?1:Number.isFinite(Number(row.rank_position))?2+Number(row.rank_position):999;
+     return priority(a)-priority(b);
+    });
     results.appendChild(matchmakerEl("h3","",category.toUpperCase()+" — "+q.toUpperCase()));
     rows.forEach(row=>results.appendChild(renderRanked(row)));
    });
