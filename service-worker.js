@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v81-promoter-bottom-back-button";
+const CACHE_NAME = "zero43-boxing-v82-promoter-gender-filter";
 
 const APP_FILES = [
   "./",
