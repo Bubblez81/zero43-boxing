@@ -1229,9 +1229,6 @@ footer{
       <hr style="border-color:#444;margin:28px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">MANAGER ACCESS APPROVALS</h4><p class="admin-note">Review manager applications. Approved managers can search boxer profiles and published ratings but cannot open the private National Boxer Vault.</p><div id="networkAdminManagers" class="admin-note">Loading manager applications...</div><hr style="border-color:#444;margin:25px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">PROMOTER / MATCHMAKER ACCESS APPROVALS</h4><p class="admin-note">Review promoter and matchmaker applications here. Promoters applying through the Promoter Intelligence Desk are labelled “Promoter”. Approve only applicants whose identity and boxing role you have checked. Approved users can search relevant boxer records but cannot open the private National Boxer Vault.</p><div id="networkAdminMatchmakers" class="admin-note">Loading applications...</div><hr style="border-color:#444;margin:25px 0">\n      <hr style="border-color:#444;margin:25px 0">
-      <h4 style="color:var(--gold);margin:22px 0 12px">FIGHT OPPORTUNITY / INTRODUCTION REQUESTS</h4>
-      <p class="admin-note">Review requests from approved matchmakers. ZERO43 controls every introduction; private Vault records and direct contact details are not exposed in the Matchmaker Desk.</p>
-      <div id="networkAdminIntroductions" class="admin-note">Loading introduction requests...</div>
       <h4 style="color:var(--gold);margin:22px 0 12px">PRIVATE MATCHMAKER SHORTLIST</h4>
       <p class="admin-note">Save possible opponents you discover online. Every entry stays private inside Admin and starts as RESEARCHING. Add a source link so you can check the boxer’s identity, division and record before considering them. Nothing here is published to the public fighter directory.</p>
       <div class="field"><label>BOXER NAME *</label><input id="msName" maxlength="160" placeholder="Name found online"></div>
@@ -1903,25 +1900,8 @@ function renderApprovedManagerDesk(root){
  }
  button.onclick=run;divisionSearch.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
  p.append(gender,divisionSearch,button,status,results);
- // Fight Opportunities and Requests: manager enquiry is sent directly to ZERO43 for review.
- const opportunities=matchmakerEl("section","matchmaker-panel");
- opportunities.style.marginTop="22px";
- opportunities.append(matchmakerEl("h3","","FIGHT OPPORTUNITIES AND REQUESTS"),matchmakerEl("p","matchmaker-help","Turn a ZERO43 Intelligence search into a real boxing opportunity. Submit a bout request, request an introduction to another manager, or enquire about an event opportunity. ZERO43 will review the details."));
- const requestForm=matchmakerEl("form","");
- requestForm.style.display="grid";requestForm.style.gap="10px";
- const requestType=matchmakerEl("select");requestType.innerHTML='<option value="Bout opportunity request">Bout opportunity request</option><option value="Introduction to opposing manager">Introduction to opposing manager</option><option value="Event / tournament opportunity">Event / tournament opportunity</option>';
- const boxerName=matchmakerEl("input");boxerName.placeholder="Your boxer’s full name";boxerName.required=true;
- const opponentName=matchmakerEl("input");opponentName.placeholder="Proposed opponent (if known)";
- const division=matchmakerEl("input");division.placeholder="Weight division";
- const eventDetails=matchmakerEl("textarea");eventDetails.placeholder="Tell ZERO43 about the proposed fight, event, date, location or introduction requested";eventDetails.rows=4;eventDetails.required=true;
- const contactName=matchmakerEl("input");contactName.placeholder="Manager name";contactName.required=true;
- const contactNumber=matchmakerEl("input");contactNumber.placeholder="Contact number";contactNumber.required=true;
- const sendRequest=matchmakerEl("button","gold-btn","SEND FIGHT OPPORTUNITY REQUEST");sendRequest.type="submit";
- const requestStatus=matchmakerEl("p","matchmaker-help","");
- requestForm.append(matchmakerEl("label","","REQUEST TYPE"),requestType,matchmakerEl("label","","BOXER"),boxerName,matchmakerEl("label","","PROPOSED OPPONENT (OPTIONAL)"),opponentName,matchmakerEl("label","","WEIGHT DIVISION"),division,matchmakerEl("label","","REQUEST DETAILS"),eventDetails,matchmakerEl("label","","MANAGER NAME"),contactName,matchmakerEl("label","","CONTACT NUMBER"),contactNumber,sendRequest,requestStatus);
- requestForm.addEventListener("submit",event=>{event.preventDefault();const subject=encodeURIComponent("ZERO43 Manager Desk — "+requestType.value);const body=encodeURIComponent("Request type: "+requestType.value+"\nBoxer: "+boxerName.value.trim()+"\nProposed opponent: "+opponentName.value.trim()+"\nWeight division: "+division.value.trim()+"\nManager: "+contactName.value.trim()+"\nContact: "+contactNumber.value.trim()+"\n\nDetails:\n"+eventDetails.value.trim());window.location.href="mailto:zero43media01@gmail.com?subject="+subject+"&body="+body;requestStatus.textContent="Your email app should open with the request ready to send to ZERO43. The request is submitted only after you send that email.";});
- opportunities.appendChild(requestForm);
- shell.append(p,opportunities);root.appendChild(shell);
+ // Fight opportunity and request form removed from Manager Desk.
+ shell.append(p);root.appendChild(shell);
 }
 
 function renderBsaRankingLead(b){
@@ -2100,11 +2080,6 @@ function renderVaultBoxerCard(f,label,targetId=""){const card=matchmakerEl("arti
   info.appendChild(rankList);
  }else if(f.zero43_ranking)info.appendChild(matchmakerEl("p","","PUBLISHED RANKING: "+f.zero43_ranking));
  else info.appendChild(matchmakerEl("p","matchmaker-help","No published organisation ranking is linked to this boxer yet. An unlisted boxer is not automatically unsuitable."));const team=[["Promoter",f.promoter],["Trainer",f.trainer],["Manager",f.manager],["Coach",f.coach],["Gym",f.gym],["Federation",f.federation]].filter(x=>x[1]);if(team.length)info.appendChild(matchmakerEl("p","",team.map(x=>x[0]+": "+x[1]).join(" · ")));card.appendChild(info);
- if(targetId&&targetId!==f.id){
-  const actions=matchmakerEl("div","matchmaker-actions"),request=matchmakerEl("button","gold-btn",activeNetworkPage==="EVENTS"?"SEND FIGHT OPPORTUNITY REQUEST":"REQUEST MATCHMAKING INTRODUCTION");request.type="button";
-  request.onclick=async()=>{const contactName=prompt("Your full name:","");if(!contactName||contactName.trim().length<2)return;const email=prompt("Your email address:","");if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())){alert("Please enter a valid email address.");return;}const organisation=prompt("Your promotion / organisation (optional):","")||"";const message=prompt("Add a message for ZERO43 about this proposed matchup (optional):","")||"";request.disabled=true;try{const response=await fetch(API_BASE_URL+"/api/network/enquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enquiry_type:"promoter",contact_name:contactName.trim(),organisation:organisation.trim(),email:email.trim(),message:"FIGHT OPPORTUNITY / INTRODUCTION REQUEST\nSelected boxer: "+(document.querySelector("#networkResults .matchmaker-panel strong")?.textContent||"See search results")+"\nPotential opponent: "+f.full_name+"\nDivision: "+(f.weight_division||"Not Available")+"\nLocation: "+(f.location||"Not Available")+"\nPromoter message: "+message})});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Unable to send request.");alert("Your fight opportunity request has been sent to ZERO43 for review.");request.textContent="REQUEST SENT";}catch(e){alert(e.message);request.disabled=false;}};
-  actions.appendChild(request);card.appendChild(actions);
- }
  return card;}
 
 function searchOnlineMatchmakerOpponents(fighter){
