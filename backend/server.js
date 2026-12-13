@@ -2559,7 +2559,9 @@ app.get("/api/manager/division",verifySupabaseUser,requireApprovedManager,async(
     const normalizedDivision=divisionKey==="minimumweight"||divisionKey==="miniflyweight"
       ?"Mini Flyweight"
       :divisionKey==="superbantamweight"||divisionKey==="juniorfeatherweight"
-        ?"Junior Featherweight":division;
+        ?"Junior Featherweight"
+        :divisionKey==="lightflyweight"||divisionKey==="juniorflyweight"
+          ?"Junior Flyweight":division;
     const gender=String(req.query.gender||"").trim().slice(0,20);
     if(normalizedDivision.length<3)return sendError(res,400,"Choose a weight division first.");
     if(gender && !["Male","Female"].includes(gender))return sendError(res,400,"Choose a valid boxer category.");
