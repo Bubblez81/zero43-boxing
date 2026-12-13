@@ -2280,18 +2280,20 @@ app.post("/api/matchmaker/apply",verifySupabaseUser,async(req,res)=>{
 app.get("/api/matchmaker/search",async(req,res)=>{
   try{
     const q=String(req.query.q||"").trim().slice(0,160);
+    const gender=String(req.query.gender||"").trim().toLowerCase();
+    if(!["male","female"].includes(gender))return sendError(res,400,"Choose Male or Female before searching.");
     if(q.length<2)return sendError(res,400,"Type at least two letters of the boxer's name or ring name.");
 
     const targetResult=await pool.query(`SELECT id,full_name,ring_name,career_type,gender,weight_division,location,stance,wins,losses,draws,no_contests,(wins+losses+draws+no_contests)::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,
       (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
-      FROM zero43_national_fighters WHERE (full_name ILIKE $1 OR COALESCE(ring_name,'') ILIKE $1)
+      FROM zero43_national_fighters WHERE (full_name ILIKE $1 OR COALESCE(ring_name,'') ILIKE $1) AND LOWER(COALESCE(gender,''))=LOWER($3)
       ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) OR LOWER(COALESCE(ring_name,''))=LOWER($2) THEN 0 ELSE 1 END,CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,full_name LIMIT 10`,
-      ["%"+q+"%",q]);
+      ["%"+q+"%",q,gender]);
 
     const bsa=await pool.query(`SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes
-      FROM zero43_bsa_rankings WHERE full_name ILIKE $1
+      FROM zero43_bsa_rankings WHERE full_name ILIKE $1 AND LOWER(gender)=LOWER($3)
       ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) THEN 0 ELSE 1 END,gender,weight_division,CASE designation WHEN 'champion' THEN 0 WHEN 'ranked' THEN 1 ELSE 2 END,rank_position NULLS FIRST LIMIT 20`,
-      ["%"+q+"%",q]);
+      ["%"+q+"%",q,gender]);
 
     let target=targetResult.rows[0]||null;
     if(!target && bsa.rows.length){
