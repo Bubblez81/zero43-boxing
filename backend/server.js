@@ -847,6 +847,25 @@ async function initializeNetworkTables() {
          boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
   }
 
+  // Load the complete official BSA November 2026 ratings into ZERO43 Intelligence.
+  // Replace only this source month's imported rows so repeated restarts stay clean.
+  const bsaRows = JSON.stringify(BSA_NOVEMBER_2026_RANKINGS);
+  await pool.query(`
+    DELETE FROM zero43_bsa_rankings
+    WHERE source_date='2026-11-30'
+      AND source_notes LIKE 'Official BSA November 2026 ratings%';
+    INSERT INTO zero43_bsa_rankings
+      (gender,weight_division,rank_position,designation,full_name,normalized_name,
+       province,source_date,source_url,source_notes)
+    SELECT gender,weight_division,rank_position,designation,full_name,normalized_name,
+           province,source_date::date,source_url,source_notes
+    FROM jsonb_to_recordset($1::jsonb) AS x(
+      gender varchar(20),weight_division varchar(100),rank_position integer,
+      designation varchar(20),full_name varchar(180),normalized_name varchar(200),
+      province varchar(80),source_date varchar(20),source_url text,source_notes text
+    );
+  `,[bsaRows]);
+
 }
 
 
