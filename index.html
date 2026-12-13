@@ -975,6 +975,21 @@ footer{
  body>#networkSection.network-mobile-fullscreen #networkResults .matchmaker-panel{width:100%!important;max-width:100%!important;margin:0!important}
 }
 \n/* Promoter Desk keeps the three workspace tabs visible above its search panel. */
+
+/* ZERO43 LIVE BOXING HUB */
+#liveHub{padding:4px 0 28px}
+.live-hub-intro{padding:24px 18px;margin:12px 0 22px;background:linear-gradient(135deg,#171717,#080808);border:1px solid #6e5527;border-radius:8px}
+.live-hub-kicker{color:var(--red);font-size:11px;font-weight:900;letter-spacing:2px;margin-bottom:9px}
+.live-hub-intro h2{color:var(--gold);font-size:clamp(25px,5vw,38px);margin-bottom:9px}
+.live-hub-intro p{color:#bbb;font-size:14px;line-height:1.65;max-width:760px}
+.live-hub-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 1px 14px;margin-bottom:12px;scrollbar-width:thin}
+.live-hub-tabs button{flex:0 0 auto;background:#171717;color:#ddd;border:1px solid #4a3b20;border-radius:20px;padding:10px 15px;font-size:11px;font-weight:800;letter-spacing:.4px}
+.live-hub-tabs button.active{background:var(--gold);color:#080808;border-color:var(--gold)}
+.live-hub-section-title{color:var(--gold);font-size:17px;font-weight:900;margin:18px 0 12px;letter-spacing:.5px}
+.live-hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.live-hub-grid .video-card{min-width:0}
+.live-hub-note{font-size:12px;color:#888;line-height:1.5;margin:18px 0}
+@media(max-width:600px){.live-hub-intro{padding:19px 15px}.live-hub-grid{grid-template-columns:1fr 1fr;gap:10px}.live-hub-grid .video-info{padding:10px}.live-hub-grid .video-info h3{font-size:13px}.live-hub-grid .video-info p{font-size:11px}}
 </style>
 
 </head>
@@ -1108,6 +1123,7 @@ footer{
     <div id="categorySection" style="display:none">
       <h2 class="section-title" id="categoryTitle"></h2>
       <div class="video-grid" id="categoryGrid"></div>
+      <div id="liveHub" style="display:none"></div>
     </div>
   </div>
 
@@ -1300,6 +1316,13 @@ footer{
         <option>FEATURED</option><option>LIVE</option><option>VIDEOS</option>
         <option>TRAINING</option><option>LIFESTYLE</option><option>NEWS</option>
       </select>
+    </div>
+    <div id="liveAdminFields" style="padding:15px;margin:12px 0;background:#101010;border:1px solid #6e5527;border-radius:6px">
+      <h4 style="color:var(--gold);margin-bottom:12px">LIVE BOXING DETAILS</h4>
+      <div class="field"><label>BROADCAST STATUS</label><select id="liveStatus"><option value="live">LIVE NOW</option><option value="upcoming">UPCOMING</option><option value="replay">REPLAY / HIGHLIGHT</option></select></div>
+      <div class="field"><label>BOXING REGION</label><select id="liveRegion"><option value="international">INTERNATIONAL BOXING</option><option value="african">AFRICAN BOXING</option><option value="south-african">SOUTH AFRICAN BOXING</option></select></div>
+      <div class="field"><label>FIGHT DATE & START TIME (OPTIONAL)</label><input id="liveSchedule" type="datetime-local"></div>
+      <p class="admin-note">Use only an official stream link that you are authorised to share. DAZN and other subscription broadcasts open on their own authorised platform.</p>
     </div>
     <div class="field">
       <label>HIGHLIGHT TYPE</label>
@@ -1624,6 +1647,9 @@ function mapDatabaseVideo(row) {
     description:row.body || row.excerpt || "",
     uploaded:metadata.uploaded === true,
     highlightType:metadata.highlight_type || "GENERAL",
+    liveStatus:metadata.live_status || "live",
+    liveRegion:metadata.live_region || "international",
+    liveSchedule:metadata.live_schedule || "",
     createdAt:row.published_at || row.created_at || ""
   };
 }
@@ -2958,7 +2984,10 @@ async function publishVideo() {
         platform: platform,
         uploaded: uploaded,
         highlight_type: document.getElementById("videoHighlightType").value || "GENERAL",
-        original_link: uploaded ? "" : link
+        original_link: uploaded ? "" : link,
+        live_status: category === "LIVE" ? (document.getElementById("liveStatus")?.value || "live") : "",
+        live_region: category === "LIVE" ? (document.getElementById("liveRegion")?.value || "international") : "",
+        live_schedule: category === "LIVE" ? (document.getElementById("liveSchedule")?.value || "") : ""
       }
     };
 
@@ -2986,6 +3015,9 @@ async function publishVideo() {
     document.getElementById("videoImage").value = "";
     document.getElementById("videoDescription").value = "";
     document.getElementById("videoHighlightType").value = "GENERAL";
+    document.getElementById("liveStatus").value = "live";
+    document.getElementById("liveRegion").value = "international";
+    document.getElementById("liveSchedule").value = "";
     document.getElementById("videoFile").value = "";
 
     renderVideos();
@@ -3031,7 +3063,8 @@ function makeCard(video) {
   if(video.category === "LIVE") {
     const badge = document.createElement("div");
     badge.className = "live-label";
-    badge.textContent = "● LIVE";
+    const liveState = video.liveStatus || "live";
+    badge.textContent = liveState === "upcoming" ? "UPCOMING" : liveState === "replay" ? "REPLAY" : "● LIVE NOW";
     thumb.appendChild(badge);
   }
 
@@ -3092,6 +3125,7 @@ function showPage(page,button) {
   const categorySection = document.getElementById("categorySection");
   const categoryTitle = document.getElementById("categoryTitle");
   const categoryGrid = document.getElementById("categoryGrid");
+  const liveHub = document.getElementById("liveHub");
   const networkSection = document.getElementById("networkSection");
   setZero43NetworkPhoneMode(false);
   if(networkSection) networkSection.style.display = "none";
@@ -3113,6 +3147,9 @@ function showPage(page,button) {
 
     categoryTitle.textContent = titles[page] || page;
     categoryGrid.innerHTML = "";
+    if(liveHub) liveHub.style.display = page === "LIVE" ? "block" : "none";
+    categoryGrid.style.display = page === "LIVE" ? "none" : "grid";
+    if(page === "LIVE") renderLiveHub();
 
     const matchingVideos = videos.filter(video => {
       if(page === "VIDEOS") {
@@ -3121,12 +3158,12 @@ function showPage(page,button) {
       return video.category === page;
     });
 
-    if(matchingVideos.length === 0) {
+    if(page !== "LIVE" && matchingVideos.length === 0) {
       const empty = document.createElement("p");
       empty.className = "empty-message";
       empty.textContent = "No " + page.toLowerCase() + " content available yet.";
       categoryGrid.appendChild(empty);
-    } else {
+    } else if(page !== "LIVE") {
       matchingVideos.forEach(video => categoryGrid.appendChild(makeCard(video)));
     }
   }
@@ -3145,6 +3182,30 @@ function showPage(page,button) {
   recordZero43Visit(page);
 }
 
+/* ZERO43 LIVE BOXING HUB */
+let activeLiveFilter = "ALL";
+function renderLiveHub() {
+  const root = document.getElementById("liveHub");
+  if(!root) return;
+  const liveItems = videos.filter(v => v.category === "LIVE");
+  const filters = [["ALL","ALL FIGHTS"],["LIVE","LIVE NOW"],["UPCOMING","UPCOMING"],["INTERNATIONAL","INTERNATIONAL"],["AFRICAN","AFRICAN"],["SOUTH AFRICAN","SOUTH AFRICAN"],["REPLAY","REPLAYS"]];
+  root.innerHTML = "";
+  const intro = document.createElement("section");
+  intro.className = "live-hub-intro";
+  intro.innerHTML = '<div class="live-hub-kicker">ZERO43 LIVE • BOXING AROUND THE WORLD</div><h2>LIVE BOXING</h2><p>Your destination for live fight announcements, upcoming bouts and authorised boxing broadcasts. Find the fight, choose the official viewing link and stay connected to the ring.</p>';
+  root.appendChild(intro);
+  const tabs = document.createElement("div"); tabs.className = "live-hub-tabs";
+  filters.forEach(([key,label]) => {const b=document.createElement("button");b.type="button";b.textContent=label;if(activeLiveFilter===key)b.classList.add("active");b.onclick=()=>{activeLiveFilter=key;renderLiveHub();};tabs.appendChild(b);});
+  root.appendChild(tabs);
+  const shown=liveItems.filter(v=>{const state=String(v.liveStatus||"live").toLowerCase(),region=String(v.liveRegion||"international").toLowerCase();if(activeLiveFilter==="LIVE")return state==="live";if(activeLiveFilter==="UPCOMING")return state==="upcoming";if(activeLiveFilter==="REPLAY")return state==="replay";if(activeLiveFilter==="INTERNATIONAL")return region==="international";if(activeLiveFilter==="AFRICAN")return region==="african";if(activeLiveFilter==="SOUTH AFRICAN")return region==="south-african";return true;});
+  const heading=document.createElement("h3");heading.className="live-hub-section-title";heading.textContent=filters.find(x=>x[0]===activeLiveFilter)?.[1]||"ALL BOXING BROADCASTS";root.appendChild(heading);
+  const grid=document.createElement("div");grid.className="live-hub-grid";
+  shown.forEach(v=>grid.appendChild(makeCard(v)));
+  if(!shown.length){const empty=document.createElement("p");empty.className="empty-message";empty.textContent=liveItems.length?"No broadcasts in this section yet. Check back for updates.":"No broadcasts have been published yet. ZERO43 will announce upcoming fights here.";grid.appendChild(empty);}
+  root.appendChild(grid);
+  const note=document.createElement("p");note.className="live-hub-note";note.textContent="ZERO43 links viewers to authorised broadcasters. Subscription services such as DAZN and SuperSport may require their own account or subscription. ZERO43 does not retransmit their broadcasts.";root.appendChild(note);
+}
+
 /* VIDEO PLAYER */
 function openPlayer(video) {
   currentVideoId = video.id;
@@ -3154,8 +3215,16 @@ function openPlayer(video) {
 
   const isDirect = video.platform === "direct" ||
     /\.(mp4|webm|ogg)(\?|$)/i.test(video.link || "");
+  const linkHost = (() => { try { return new URL(video.link).hostname.toLowerCase(); } catch(e) { return ""; } })();
+  const requiresOfficialPlatform = /(^|\.)dazn\./i.test(linkHost) || /(^|\.)supersport\./i.test(linkHost) || /(^|\.)dstv\./i.test(linkHost);
 
-  if(isDirect) {
+  if(requiresOfficialPlatform) {
+    const message=document.createElement("p");
+    message.style.cssText="color:#ddd;line-height:1.6;padding:18px;background:#151515;border:1px solid #6e5527";
+    message.textContent="This broadcast is hosted by the official rights holder. Open its authorised platform to watch. A subscription or account may be required.";
+    const original=document.createElement("a");original.className="open-original";original.href=video.link;original.target="_blank";original.rel="noopener noreferrer";original.textContent="OPEN OFFICIAL BROADCAST ↗";
+    frame.append(message,original);
+  } else if(isDirect) {
     const playerVideo = document.createElement("video");
     playerVideo.src = video.link;
     playerVideo.controls = true;
