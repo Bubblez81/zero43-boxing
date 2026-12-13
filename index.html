@@ -974,7 +974,7 @@ footer{
  body>#networkSection.network-mobile-fullscreen #networkResults .matchmaker-shell,
  body>#networkSection.network-mobile-fullscreen #networkResults .matchmaker-panel{width:100%!important;max-width:100%!important;margin:0!important}
 }
-</style>
+\n/* Promoter Intelligence opens as its own focused phone workspace. */\n@media(max-width:700px){\n body>#networkSection.network-mobile-fullscreen.network-promoter-only>.network-tabs{display:none!important}\n body>#networkSection.network-mobile-fullscreen.network-promoter-only #networkResults{display:block!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;padding-bottom:30px!important}\n}\n</style>
 
 </head>
 
@@ -2302,7 +2302,7 @@ async function loadPromoterDesk(){
 }
 function renderApprovedPromoterDesk(root,notice,application){
  const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
- p.append(matchmakerEl("h3","","PROMOTER INTELLIGENCE — FIND BOXERS & BUILD FIGHTS"),matchmakerEl("p","matchmaker-help","Search a boxer by name. ZERO43 Intelligence checks available Boxer Vault profiles, BSA rankings and sourced international profiles. It identifies relevant same-gender, same-division opponents. Suggestions are research leads, not confirmed fight agreements."));
+ p.append(matchmakerEl("h3","","PROMOTER INTELLIGENCE — FIND BOXERS & FIGHTS"),matchmakerEl("p","matchmaker-help","Search a boxer by name. ZERO43 Intelligence checks available Boxer Vault profiles, BSA rankings and sourced international profiles. It identifies relevant same-gender, same-division opponents. Suggestions are research leads, not confirmed fight agreements."));
  const search=matchmakerEl("input");search.type="search";search.placeholder="Enter a boxer's full name or ring name";
  const button=matchmakerEl("button","gold-btn","SEARCH BOXER & BUILD MATCHUP OPTIONS");button.type="button";
  const status=matchmakerEl("p","matchmaker-help",""),results=matchmakerEl("div","matchmaker-candidates");
@@ -2387,8 +2387,10 @@ function showNetworkPage(page,button) {
   page=String(page||"FIGHTERS").toUpperCase();
   if(!["RECORDS","MATCHMAKER","MANAGER","HIGHLIGHTS","FIGHTERS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
   activeNetworkPage=page;
-  const isPhoneFullScreenPage=["RECORDS","MANAGER","HIGHLIGHTS"].includes(page);
+  const isPhoneFullScreenPage=["RECORDS","MANAGER","HIGHLIGHTS","EVENTS"].includes(page);
   setZero43NetworkPhoneMode(isPhoneFullScreenPage);
+  const networkSection=document.getElementById("networkSection");
+  networkSection.classList.toggle("network-promoter-only",page==="EVENTS");
   hideAllAuthPanels(); closePlayer();
   document.getElementById("hero").style.display="none";
   document.getElementById("content").style.display="block";
