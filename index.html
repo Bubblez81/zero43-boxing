@@ -921,6 +921,21 @@ footer{
   #networkSection.network-mobile-fullscreen .network-tabs{position:sticky;top:0;z-index:5;padding:8px 0;margin:10px 0;background:#080808}
   #networkSection.network-mobile-fullscreen #networkResults{padding-bottom:30px}
 }
+
+/* FIX: move the three phone workspaces outside the page content so fixed positioning is truly viewport-wide on iOS and Android. */
+@media(max-width:700px){
+ body.network-screen-open{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;overflow:hidden!important}
+ body>#networkSection.network-mobile-fullscreen{
+  display:block!important;position:fixed!important;
+  top:0!important;right:0!important;bottom:0!important;left:0!important;
+  width:100%!important;max-width:none!important;height:100%!important;height:100dvh!important;
+  min-height:0!important;margin:0!important;
+  padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important;
+  background:#080808!important;z-index:2147483000!important;
+ }
+}
 </style>
 
 </head>
@@ -2361,13 +2376,35 @@ function renderApprovedPromoterDesk(root,notice,application){
 
 }
 
+let zero43NetworkPlaceholder=null;
+function setZero43NetworkPhoneMode(enabled){
+  const section=document.getElementById("networkSection");
+  if(!section)return;
+  if(enabled && window.matchMedia("(max-width: 700px)").matches){
+    if(!zero43NetworkPlaceholder){
+      zero43NetworkPlaceholder=document.createComment("ZERO43 network section position");
+      section.parentNode.insertBefore(zero43NetworkPlaceholder,section);
+    }
+    if(section.parentNode!==document.body) document.body.appendChild(section);
+    section.classList.add("network-mobile-fullscreen");
+    document.body.classList.add("network-screen-open");
+  }else{
+    section.classList.remove("network-mobile-fullscreen");
+    document.body.classList.remove("network-screen-open");
+    if(zero43NetworkPlaceholder && zero43NetworkPlaceholder.parentNode){
+      zero43NetworkPlaceholder.parentNode.insertBefore(section,zero43NetworkPlaceholder);
+      zero43NetworkPlaceholder.remove();
+      zero43NetworkPlaceholder=null;
+    }
+  }
+}
+
 function showNetworkPage(page,button) {
   page=String(page||"FIGHTERS").toUpperCase();
   if(!["RECORDS","MATCHMAKER","MANAGER","HIGHLIGHTS","FIGHTERS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
   activeNetworkPage=page;
   const isPhoneFullScreenPage=["RECORDS","MANAGER","HIGHLIGHTS"].includes(page);
-  document.getElementById("networkSection").classList.toggle("network-mobile-fullscreen",isPhoneFullScreenPage);
-  document.body.classList.toggle("network-screen-open",isPhoneFullScreenPage && window.matchMedia("(max-width: 700px)").matches);
+  setZero43NetworkPhoneMode(isPhoneFullScreenPage);
   hideAllAuthPanels(); closePlayer();
   document.getElementById("hero").style.display="none";
   document.getElementById("content").style.display="block";
@@ -3020,11 +3057,8 @@ function showPage(page,button) {
   const categoryTitle = document.getElementById("categoryTitle");
   const categoryGrid = document.getElementById("categoryGrid");
   const networkSection = document.getElementById("networkSection");
-  if(networkSection) {
-    networkSection.style.display = "none";
-    networkSection.classList.remove("network-mobile-fullscreen");
-  }
-  document.body.classList.remove("network-screen-open");
+  setZero43NetworkPhoneMode(false);
+  if(networkSection) networkSection.style.display = "none";
 
   if(page === "HOME") {
     homeSections.style.display = "block";
