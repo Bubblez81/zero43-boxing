@@ -2323,10 +2323,12 @@ function loadPromoterDesk(){
  const output=document.getElementById("zero43PromoterSearchResults");
  async function run(){
   const q=search.value.trim();
+  const gender=genderSelect.value;
+  if(!gender){status.textContent="Please choose Male or Female before searching.";genderSelect.focus();return;}
   if(q.length<2){status.textContent="Type at least two letters of the boxer's name.";search.focus();return;}
   button.disabled=true;status.textContent="ZERO43 Intelligence is checking boxer records and opponent options...";output.innerHTML="";
   try{
-   const r=await matchmakerApi("/api/matchmaker/search?q="+encodeURIComponent(q));
+   const r=await matchmakerApi("/api/matchmaker/search?q="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender));
    if(r.target){
     output.appendChild(matchmakerEl("h3","","SELECTED BOXER"));
     if(r.target.source_type==="BSA_RANKING"){
