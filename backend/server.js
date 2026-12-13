@@ -853,7 +853,9 @@ async function initializeNetworkTables() {
   await pool.query(`
     DELETE FROM zero43_bsa_rankings
     WHERE source_date='2026-11-30'
-      AND source_notes LIKE 'Official BSA November 2026 ratings%';
+      AND source_notes LIKE 'Official BSA November 2026 ratings%'
+  `);
+  await pool.query(`
     INSERT INTO zero43_bsa_rankings
       (gender,weight_division,rank_position,designation,full_name,normalized_name,
        province,source_date,source_url,source_notes)
@@ -863,7 +865,7 @@ async function initializeNetworkTables() {
       gender varchar(20),weight_division varchar(100),rank_position integer,
       designation varchar(20),full_name varchar(180),normalized_name varchar(200),
       province varchar(80),source_date varchar(20),source_url text,source_notes text
-    );
+    )
   `,[bsaRows]);
 
 }
