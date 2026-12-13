@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v77-promoter-screen-render-fix";
+const CACHE_NAME = "zero43-boxing-v78-promoter-search-visible";
 
 const APP_FILES = [
   "./",
