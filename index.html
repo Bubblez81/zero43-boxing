@@ -1199,6 +1199,80 @@ footer{
     <button class="admin-btn" onclick="renderAnalytics()">REFRESH ANALYTICS</button>
 
     <hr style="border-color:#444;margin:30px 0">
+
+    <h3 style="color:var(--gold);margin-bottom:16px">PUBLISH NEW CONTENT</h3>
+    <div class="field">
+      <label>CONTENT TITLE</label>
+      <input id="videoTitle" placeholder="Enter video or content title">
+    </div>
+    <div class="field">
+      <label>CATEGORY</label>
+      <select id="videoCategory" onchange="document.getElementById('liveAdminFields').style.display=this.value==='LIVE'?'block':'none'">
+        <option>FEATURED</option><option>LIVE</option><option>VIDEOS</option>
+        <option>TRAINING</option><option>LIFESTYLE</option><option>NEWS</option>
+      </select>
+    </div>
+    <div id="liveAdminFields" style="display:none;padding:15px;margin:12px 0;background:#101010;border:1px solid #6e5527;border-radius:6px">
+      <h4 style="color:var(--gold);margin-bottom:12px">LIVE BOXING DETAILS</h4>
+      <div class="field"><label>BROADCAST STATUS</label><select id="liveStatus"><option value="live">LIVE NOW</option><option value="upcoming">UPCOMING</option><option value="replay">REPLAY / HIGHLIGHT</option></select></div>
+      <div class="field"><label>BOXING REGION</label><select id="liveRegion"><option value="international">INTERNATIONAL BOXING</option><option value="african">AFRICAN BOXING</option><option value="south-african">SOUTH AFRICAN BOXING</option></select></div>
+      <div class="field"><label>FIGHT DATE & START TIME (OPTIONAL)</label><input id="liveSchedule" type="datetime-local"></div>
+      <p class="admin-note">Use only an official stream link that you are authorised to share. DAZN and other subscription broadcasts open on their own authorised platform.</p>
+    </div>
+    <div class="field">
+      <label>HIGHLIGHT TYPE</label>
+      <select id="videoHighlightType">
+        <option value="GENERAL">General Boxing Video</option>
+        <option value="FIGHT HIGHLIGHTS">Fight Highlights</option>
+        <option value="INTERVIEWS">Fighter Interviews</option>
+        <option value="PRESS CONFERENCES">Press Conferences</option>
+        <option value="WEIGH-INS">Weigh-ins & Face-offs</option>
+        <option value="BEHIND THE SCENES">Behind the Scenes</option>
+      </select>
+      <p class="admin-note">Choose how this video should appear in the public ZERO43 Highlights Centre.</p>
+    </div>
+    <div class="field">
+      <label>VIDEO PLATFORM</label>
+      <select id="videoPlatform">
+        <option value="auto">Automatically detect platform</option>
+        <option value="youtube">YouTube</option><option value="facebook">Facebook</option>
+        <option value="tiktok">TikTok</option><option value="direct">Direct video link (MP4 / WebM)</option>
+        <option value="embed">Other supported embed link</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>PASTE VIDEO / LIVE STREAM LINK</label>
+      <input id="videoLink" type="url" placeholder="Paste YouTube, Facebook, TikTok or video URL">
+      <p class="admin-note">Use this field for online video links. You can also upload a video file below.</p>
+    </div>
+    <div class="field">
+      <label>OR UPLOAD A VIDEO FILE</label>
+      <input type="file" id="videoFile" accept="video/*">
+      <p class="admin-note">Uploaded video files will be stored in the ZERO43 online media bucket. Large files may be limited by your Supabase storage plan.</p>
+    </div>
+    <div class="field">
+      <label>THUMBNAIL IMAGE URL (OPTIONAL)</label>
+      <input id="videoImage" type="url" placeholder="Paste thumbnail image link">
+    </div>
+    <div class="field">
+      <label>DESCRIPTION</label>
+      <textarea id="videoDescription" placeholder="Write a description"></textarea>
+    </div>
+
+    <div class="field">
+      <label>PUBLICATION STATUS</label>
+      <select id="videoPublicationStatus">
+        <option value="published">PUBLISH NOW — visible to app users</option>
+        <option value="draft">SAVE AS DRAFT — admin only</option>
+      </select>
+      <p class="admin-note">Drafts stay private. Choose PUBLISH NOW when you are ready for the content to appear in ZERO43.</p>
+    </div>
+
+    <p id="publishStatus" role="status"></p>
+    <button class="admin-btn" id="publishButton" onclick="publishVideo()">PUBLISH CONTENT</button>
+
+
+    <hr style="border-color:#444;margin:30px 0">
     <section id="zero43NetworkAdmin">
       <h3 style="color:var(--gold);margin-bottom:12px">ZERO43 NETWORK ADMINISTRATION</h3>
       <p class="admin-note">Add and publish verified fighter profiles and boxing events. Draft records remain private. Only publish information that has been checked and approved.</p>
@@ -1345,76 +1419,6 @@ footer{
 
     <hr style="border-color:#444;margin:25px 0">
 
-    <h3 style="color:var(--gold);margin-bottom:16px">PUBLISH NEW CONTENT</h3>
-    <div class="field">
-      <label>CONTENT TITLE</label>
-      <input id="videoTitle" placeholder="Enter video or content title">
-    </div>
-    <div class="field">
-      <label>CATEGORY</label>
-      <select id="videoCategory" onchange="document.getElementById('liveAdminFields').style.display=this.value==='LIVE'?'block':'none'">
-        <option>FEATURED</option><option>LIVE</option><option>VIDEOS</option>
-        <option>TRAINING</option><option>LIFESTYLE</option><option>NEWS</option>
-      </select>
-    </div>
-    <div id="liveAdminFields" style="display:none;padding:15px;margin:12px 0;background:#101010;border:1px solid #6e5527;border-radius:6px">
-      <h4 style="color:var(--gold);margin-bottom:12px">LIVE BOXING DETAILS</h4>
-      <div class="field"><label>BROADCAST STATUS</label><select id="liveStatus"><option value="live">LIVE NOW</option><option value="upcoming">UPCOMING</option><option value="replay">REPLAY / HIGHLIGHT</option></select></div>
-      <div class="field"><label>BOXING REGION</label><select id="liveRegion"><option value="international">INTERNATIONAL BOXING</option><option value="african">AFRICAN BOXING</option><option value="south-african">SOUTH AFRICAN BOXING</option></select></div>
-      <div class="field"><label>FIGHT DATE & START TIME (OPTIONAL)</label><input id="liveSchedule" type="datetime-local"></div>
-      <p class="admin-note">Use only an official stream link that you are authorised to share. DAZN and other subscription broadcasts open on their own authorised platform.</p>
-    </div>
-    <div class="field">
-      <label>HIGHLIGHT TYPE</label>
-      <select id="videoHighlightType">
-        <option value="GENERAL">General Boxing Video</option>
-        <option value="FIGHT HIGHLIGHTS">Fight Highlights</option>
-        <option value="INTERVIEWS">Fighter Interviews</option>
-        <option value="PRESS CONFERENCES">Press Conferences</option>
-        <option value="WEIGH-INS">Weigh-ins & Face-offs</option>
-        <option value="BEHIND THE SCENES">Behind the Scenes</option>
-      </select>
-      <p class="admin-note">Choose how this video should appear in the public ZERO43 Highlights Centre.</p>
-    </div>
-    <div class="field">
-      <label>VIDEO PLATFORM</label>
-      <select id="videoPlatform">
-        <option value="auto">Automatically detect platform</option>
-        <option value="youtube">YouTube</option><option value="facebook">Facebook</option>
-        <option value="tiktok">TikTok</option><option value="direct">Direct video link (MP4 / WebM)</option>
-        <option value="embed">Other supported embed link</option>
-      </select>
-    </div>
-    <div class="field">
-      <label>PASTE VIDEO / LIVE STREAM LINK</label>
-      <input id="videoLink" type="url" placeholder="Paste YouTube, Facebook, TikTok or video URL">
-      <p class="admin-note">Use this field for online video links. You can also upload a video file below.</p>
-    </div>
-    <div class="field">
-      <label>OR UPLOAD A VIDEO FILE</label>
-      <input type="file" id="videoFile" accept="video/*">
-      <p class="admin-note">Uploaded video files will be stored in the ZERO43 online media bucket. Large files may be limited by your Supabase storage plan.</p>
-    </div>
-    <div class="field">
-      <label>THUMBNAIL IMAGE URL (OPTIONAL)</label>
-      <input id="videoImage" type="url" placeholder="Paste thumbnail image link">
-    </div>
-    <div class="field">
-      <label>DESCRIPTION</label>
-      <textarea id="videoDescription" placeholder="Write a description"></textarea>
-    </div>
-
-    <div class="field">
-      <label>PUBLICATION STATUS</label>
-      <select id="videoPublicationStatus">
-        <option value="published">PUBLISH NOW — visible to app users</option>
-        <option value="draft">SAVE AS DRAFT — admin only</option>
-      </select>
-      <p class="admin-note">Drafts stay private. Choose PUBLISH NOW when you are ready for the content to appear in ZERO43.</p>
-    </div>
-
-    <p id="publishStatus" role="status"></p>
-    <button class="admin-btn" id="publishButton" onclick="publishVideo()">PUBLISH CONTENT</button>
     <button class="admin-btn" onclick="logout()">LOG OUT</button>
 
     <hr style="border-color:#444;margin:25px 0">
