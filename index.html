@@ -992,6 +992,46 @@ footer{
 @media(max-width:600px){.live-hub-intro{padding:19px 15px}.live-hub-grid{grid-template-columns:1fr 1fr;gap:10px}.live-hub-grid .video-info{padding:10px}.live-hub-grid .video-info h3{font-size:13px}.live-hub-grid .video-info p{font-size:11px}}
 </style>
 
+<style id="zero43-live-cross-device-fit">
+/* LIVE BOXING: complete layout on narrow iPhone and Android screens */
+#categorySection,#categorySection *{box-sizing:border-box}
+#categorySection{width:100%;max-width:100%;min-width:0}
+#categoryTitle{max-width:100%;overflow-wrap:anywhere;line-height:1.2}
+#liveHub{display:block;width:100%;max-width:100%;min-width:0;padding:clamp(8px,2.5vw,20px) 0 calc(28px + env(safe-area-inset-bottom,0px));overflow:visible}
+.live-hub-intro{width:100%;max-width:100%;min-width:0;padding:clamp(14px,4vw,26px);margin:8px 0 18px;overflow-wrap:anywhere}
+.live-hub-intro h2{font-size:clamp(24px,7vw,38px);line-height:1.12;overflow-wrap:anywhere}
+.live-hub-intro p{width:100%;max-width:100%;overflow-wrap:anywhere;word-break:normal}
+.live-hub-tabs{display:flex;flex-wrap:wrap;gap:7px;width:100%;max-width:100%;min-width:0;overflow:visible;padding:4px 0 12px}
+.live-hub-tabs button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:10px 12px}
+.live-hub-section-title{max-width:100%;overflow-wrap:anywhere;line-height:1.3}
+.live-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2.5vw,16px);width:100%;max-width:100%;min-width:0}
+.live-hub-grid .video-card{width:100%;max-width:100%;min-width:0;overflow:hidden}
+.live-hub-grid .video-thumb{width:100%;max-width:100%;height:auto;aspect-ratio:16/9;overflow:hidden}
+.live-hub-grid .video-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.live-hub-grid .video-info{width:100%;max-width:100%;min-width:0;padding:clamp(9px,2.5vw,14px);overflow-wrap:anywhere}
+.live-hub-grid .video-info h3,.live-hub-grid .video-info p{max-width:100%;overflow-wrap:anywhere;word-break:normal}
+.live-hub-note{width:100%;max-width:100%;overflow-wrap:anywhere;line-height:1.55}
+#player,#playerFrame,#playerTitle,#playerDescription{width:100%;max-width:100%;min-width:0;overflow-wrap:anywhere}
+#playerFrame iframe,#playerFrame video{width:100%;max-width:100%;aspect-ratio:16/9}
+@media(max-width:600px){
+  #categorySection{padding-left:0;padding-right:0}
+  #liveHub{padding-left:0;padding-right:0}
+  .live-hub-grid{grid-template-columns:minmax(0,1fr)}
+  .live-hub-grid .video-info h3{font-size:clamp(14px,4vw,17px)}
+  .live-hub-grid .video-info p{font-size:13px;line-height:1.5}
+  .live-hub-tabs button{font-size:10px}
+  .live-hub-section-title{font-size:16px}
+}
+@media(max-width:360px){
+  .live-hub-intro{padding:13px}
+  .live-hub-tabs{gap:6px}
+  .live-hub-tabs button{padding:9px 10px;font-size:10px}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .live-hub-intro{padding:14px;margin-top:5px}
+  .live-hub-intro p{font-size:13px}
+}
+</style>
 </head>
 
 <body>
