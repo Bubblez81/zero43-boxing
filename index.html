@@ -974,7 +974,8 @@ footer{
  body>#networkSection.network-mobile-fullscreen #networkResults .matchmaker-shell,
  body>#networkSection.network-mobile-fullscreen #networkResults .matchmaker-panel{width:100%!important;max-width:100%!important;margin:0!important}
 }
-\n/* Promoter Intelligence opens as its own focused phone workspace. */\n@media(max-width:700px){\n body>#networkSection.network-mobile-fullscreen.network-promoter-only>.network-tabs{display:none!important}\n body>#networkSection.network-mobile-fullscreen.network-promoter-only #networkResults{display:block!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;padding-bottom:30px!important}\n}\n</style>
+\n/* Promoter Desk keeps the three workspace tabs visible above its search panel. */
+</style>
 
 </head>
 
@@ -2294,9 +2295,10 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape')closeFighter
 let activePublicEventEditCode="";
 
 /* ZERO43 PROMOTER INTELLIGENCE DESK — replacement for Events */
-async function loadPromoterDesk(){
+function loadPromoterDesk(){
  const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
- root.style.display="block";
+ root.style.setProperty("display","block","important");
+ root.style.setProperty("visibility","visible","important");
  root.style.width="100%";
  root.style.minHeight="0";
  root.innerHTML=`
@@ -2430,7 +2432,7 @@ function showNetworkPage(page,button) {
   const isPhoneFullScreenPage=["RECORDS","MANAGER","HIGHLIGHTS","EVENTS"].includes(page);
   setZero43NetworkPhoneMode(isPhoneFullScreenPage);
   const networkSection=document.getElementById("networkSection");
-  networkSection.classList.toggle("network-promoter-only",page==="EVENTS");
+  networkSection.classList.remove("network-promoter-only");
   hideAllAuthPanels(); closePlayer();
   document.getElementById("hero").style.display="none";
   document.getElementById("content").style.display="block";
@@ -2465,7 +2467,7 @@ function showNetworkPage(page,button) {
   else if(page==="HIGHLIGHTS") loadNetworkHighlights();
   else if(page==="FIGHTERS") loadNetworkFighters();
   else if(page==="STATS") loadNetworkStatistics();
-  else if(page==="EVENTS") loadPromoterDesk();
+  else if(page==="EVENTS") { results.innerHTML=""; }
   else {
     results.innerHTML="";
     document.getElementById("networkNotice").textContent=page==="PARTNERS"?"ZERO43 welcomes responsible brand partnerships. Enquiries are reviewed by our team.":"Connect with ZERO43 Media about boxing coverage, opportunities and collaboration.";
@@ -2497,6 +2499,7 @@ function showNetworkPage(page,button) {
       loadNetworkSponsorsPublic();
     }
   }
+  if(page==="EVENTS") loadPromoterDesk();
   document.querySelectorAll("#mainNavigation button").forEach(b=>b.classList.remove("active"));
   if(button) button.classList.add("active");
   document.querySelectorAll(".network-tabs button").forEach(b=>{if(b.textContent.trim()===page)b.classList.add("active");else b.classList.remove("active");});
