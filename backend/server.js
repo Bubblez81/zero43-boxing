@@ -2303,7 +2303,7 @@ app.get("/api/matchmaker/search",async(req,res)=>{
 
     if(!target){
       const licensees=await pool.query(`SELECT full_name,licence_type,gender,province,register_year,verification_status,source_url
-        FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' ORDER BY full_name LIMIT 10`,["%"+q+"%"]);
+        FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' AND LOWER(COALESCE(gender,''))=LOWER($2) ORDER BY full_name LIMIT 10`,["%"+q+"%",gender]);
       return res.json({success:true,target:null,candidates:[],bsa_matches:[],licensee_matches:licensees.rows,bsa_matchmaking_suggestions:[],message:licensees.rows.length?"A BSA register listing was found, but no matching BSA division/rating or ZERO43 boxer profile was found.":"No match found in the ZERO43 Vault or imported BSA ranking/register sources. Check the spelling or ask Admin to add a sourced record."});
     }
 
@@ -2316,7 +2316,7 @@ app.get("/api/matchmaker/search",async(req,res)=>{
 
     if(!target.weight_division || !target.gender){
       const licensees=await pool.query(`SELECT full_name,licence_type,gender,province,register_year,verification_status,source_url
-        FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' ORDER BY full_name LIMIT 10`,["%"+q+"%"]);
+        FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' AND LOWER(COALESCE(gender,''))=LOWER($2) ORDER BY full_name LIMIT 10`,["%"+q+"%",gender]);
       return res.json({success:true,target,candidates:[],bsa_matches:bsa.rows,licensee_matches:licensees.rows,bsa_matchmaking_suggestions:[],message:"The boxer was found, but gender and/or weight division could not be confirmed. ZERO43 will not suggest cross-division or mismatched-gender bouts."});
     }
 
@@ -2393,7 +2393,7 @@ app.get("/api/matchmaker/search",async(req,res)=>{
     }
 
     const licensees=await pool.query(`SELECT full_name,licence_type,gender,province,register_year,verification_status,source_url
-      FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' ORDER BY full_name LIMIT 10`,["%"+q+"%"]);
+      FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' AND LOWER(COALESCE(gender,''))=LOWER($2) ORDER BY full_name LIMIT 10`,["%"+q+"%",gender]);
 
     res.json({
       success:true,target,candidates,bsa_matches:bsa.rows,licensee_matches:licensees.rows,
@@ -2610,7 +2610,7 @@ app.get("/api/manager/search",verifySupabaseUser,requireApprovedManager,async(re
       ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) OR LOWER(COALESCE(ring_name,''))=LOWER($2) THEN 0 ELSE 1 END,CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,full_name LIMIT 10`,["%"+q+"%",q]);
     const bsa=await pool.query(`SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes FROM zero43_bsa_rankings WHERE full_name ILIKE $1 ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) THEN 0 ELSE 1 END,gender,weight_division LIMIT 20`,["%"+q+"%",q]);
     if(!targetResult.rows.length){
-      const licensees=await pool.query(`SELECT full_name,licence_type,gender,province,register_year,verification_status,source_url FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' ORDER BY full_name LIMIT 10`,["%"+q+"%"]);
+      const licensees=await pool.query(`SELECT full_name,licence_type,gender,province,register_year,verification_status,source_url FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' AND LOWER(COALESCE(gender,''))=LOWER($2) ORDER BY full_name LIMIT 10`,["%"+q+"%",gender]);
       if(!bsa.rows.length&&!licensees.rows.length)return res.json({success:true,target:null,candidates:[],bsa_matches:[],message:"No match found in the ZERO43 Vault or the imported BSA ranking/register sources. Check the spelling or ask Admin to add a sourced record."});
       const nextOpponents=bsa.rows.length?await findBsaNextOpponent(bsa.rows[0]):[];
       const rankingOpponents=bsa.rows.length?await findBsaAdjacentOpponents(bsa.rows[0]):{higher:[],lower:[]};
