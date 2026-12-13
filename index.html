@@ -835,6 +835,49 @@ footer{
   #mainNavigation .nav-label { font-size:9px !important; }
   .hero h1 { font-size:clamp(35px,9.5vw,46px) !important; }
 }
+
+/* ZERO43 PHONE FIT: RECORDS, MANAGER DESK AND HIGHLIGHTS */
+#networkSection,#networkSection *{box-sizing:border-box}
+#networkSection{width:100%;max-width:100%;min-width:0}
+#networkSection .network-page-heading,
+#networkSection #networkNotice,
+#networkSection #networkResults{width:100%;max-width:100%;min-width:0}
+#networkSection .network-page-heading h2{overflow-wrap:anywhere;word-break:normal}
+#networkSection .network-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:100%;gap:8px;overflow:visible}
+#networkSection>.network-tabs button{width:100%;min-width:0;max-width:100%;min-height:50px;padding:10px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;text-align:center;font-size:clamp(9px,1.1vw,11px)}
+#networkSection #networkResults{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+#networkSection #networkResults>*{min-width:0;max-width:100%}
+#networkSection .matchmaker-panel,
+#networkSection .matchmaker-candidate,
+#networkSection .network-record,
+#networkSection .video-card{width:100%;max-width:100%;min-width:0;overflow-wrap:anywhere}
+#networkSection input,#networkSection select,#networkSection textarea{max-width:100%;min-width:0}
+#networkSection .network-results{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+#networkSection .video-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+#networkSection #networkResults>.network-tabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#networkSection #networkResults>.network-tabs button{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:10px 6px}
+@media(max-width:700px){
+ #networkSection{padding-left:0;padding-right:0}
+ #networkSection .network-page-heading{padding:22px 0 14px}
+ #networkSection .network-page-heading h2{font-size:clamp(25px,7vw,38px);line-height:1.12}
+ #networkSection>.network-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0}
+ #networkSection>.network-tabs button{font-size:clamp(8px,2.5vw,10px);letter-spacing:.2px;padding:9px 4px;min-height:52px}
+ #networkSection #networkResults>.network-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #networkSection #networkResults .video-grid,
+ #networkSection #networkResults .network-results{grid-template-columns:minmax(0,1fr)}
+ #networkSection .matchmaker-panel{padding:clamp(12px,4vw,18px)}
+ #networkSection .gold-btn,#networkSection .admin-btn{width:100%;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ #networkSection .matchmaker-controls,
+ #networkSection .matchmaker-compare-grid{grid-template-columns:minmax(0,1fr)!important}
+ #networkSection .ranking-row{grid-template-columns:38px minmax(0,1fr);gap:8px;padding:11px 9px}
+ #networkSection .ranking-designation{grid-column:2;justify-self:start;max-width:100%;white-space:normal}
+}
+@media(max-width:360px){
+ #networkSection>.network-tabs{gap:4px}
+ #networkSection>.network-tabs button{font-size:8px;padding:8px 2px;letter-spacing:0}
+ #networkSection .network-page-heading h2{font-size:25px}
+}
+
 </style>
 
 </head>
