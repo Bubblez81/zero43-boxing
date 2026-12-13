@@ -2296,9 +2296,49 @@ let activePublicEventEditCode="";
 /* ZERO43 PROMOTER INTELLIGENCE DESK — replacement for Events */
 async function loadPromoterDesk(){
  const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
- root.innerHTML="";
- notice.textContent="ZERO43 Promoter Intelligence is ready. Search available boxer records and matchup options.";
- renderApprovedPromoterDesk(root,notice,{full_name:"Public promoter",organisation:""});
+ root.style.display="block";
+ root.style.width="100%";
+ root.style.minHeight="0";
+ root.innerHTML=`
+  <section class="matchmaker-panel" style="width:100%;box-sizing:border-box;margin:0 0 16px">
+   <h3 style="color:#d6ad55;font-size:18px;letter-spacing:1px;margin:0 0 12px">PROMOTER INTELLIGENCE — FIND BOXERS &amp; FIGHTS</h3>
+   <p class="matchmaker-help" style="margin:0 0 16px">Search a boxer by name. ZERO43 Intelligence checks available Boxer Vault profiles, BSA rankings and sourced international profiles to identify relevant opponents in the same gender and weight division.</p>
+   <input id="zero43PromoterSearch" type="search" autocomplete="off" placeholder="Enter a boxer's full name or ring name" style="display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:14px;background:#090909;color:#fff;border:1px solid #b58b36;border-radius:5px;font-size:16px">
+   <button id="zero43PromoterSearchButton" type="button" class="gold-btn" style="display:block;width:100%;white-space:normal">SEARCH BOXER &amp; BUILD MATCHUP OPTIONS</button>
+   <p id="zero43PromoterSearchStatus" class="matchmaker-help" role="status" style="margin:12px 0 0">Enter a boxer's name to begin your search.</p>
+   <div id="zero43PromoterSearchResults" class="matchmaker-candidates"></div>
+  </section>`;
+ notice.textContent="";
+ const search=document.getElementById("zero43PromoterSearch");
+ const button=document.getElementById("zero43PromoterSearchButton");
+ const status=document.getElementById("zero43PromoterSearchStatus");
+ const output=document.getElementById("zero43PromoterSearchResults");
+ async function run(){
+  const q=search.value.trim();
+  if(q.length<2){status.textContent="Type at least two letters of the boxer's name.";search.focus();return;}
+  button.disabled=true;status.textContent="ZERO43 Intelligence is checking boxer records and opponent options...";output.innerHTML="";
+  try{
+   const r=await matchmakerApi("/api/matchmaker/search?q="+encodeURIComponent(q));
+   if(r.target){
+    output.appendChild(matchmakerEl("h3","","SELECTED BOXER"));
+    if(r.target.source_type==="BSA_RANKING"){
+     output.appendChild(renderBsaRankingLead(r.target.bsa_rankings?.[0]||r.target));
+     output.appendChild(matchmakerEl("p","matchmaker-help","A BSA ranking was found, but a matching verified Vault profile and full record were not found."));
+    }else output.appendChild(renderVaultBoxerCard(r.target,"SELECTED BOXER"));
+    const higher=(r.bsa_matchmaking_suggestions||[]).filter(x=>x.matchmaking_side==="higher");
+    const lower=(r.bsa_matchmaking_suggestions||[]).filter(x=>x.matchmaking_side==="lower");
+    if(higher.length||lower.length){
+     output.appendChild(matchmakerEl("h3","","POTENTIAL OPPONENTS"));
+     higher.forEach(boxer=>output.appendChild(renderBsaRankingLead(boxer)));
+     lower.forEach(boxer=>output.appendChild(renderBsaRankingLead(boxer)));
+    }else output.appendChild(matchmakerEl("p","matchmaker-help","No suitable ranked opponent options were found in the available records. ZERO43 will not invent a matchup."));
+   }else output.appendChild(matchmakerEl("p","matchmaker-help","No matching boxer was found. Check the spelling or try the boxer's ring name."));
+   status.textContent=r.message||"Search complete. Verify records, availability and bout terms before making an offer.";
+  }catch(e){status.textContent=e.message||"The search could not be completed. Please try again.";}
+  finally{button.disabled=false;}
+ }
+ button.addEventListener("click",run);
+ search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
 }
 function renderApprovedPromoterDesk(root,notice,application){
  const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
