@@ -2551,9 +2551,15 @@ async function findBsaNextOpponent(targetRank){
 }
 app.get("/api/manager/division",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
   try{
-    const division=String(req.query.division||"").trim().slice(0,100);
+    // Accept common search spellings such as "mini-flyweight" and "Mini Flyweight".
+    // The official BSA division name is stored with a space.
+    const division=String(req.query.division||"").trim().slice(0,100)
+      .replace(/[-_]+/g," ").replace(/\s+/g," ").trim();
+    const divisionKey=division.toLowerCase().replace(/[^a-z]/g,"");
+    const normalizedDivision=divisionKey==="minimumweight"||divisionKey==="miniflyweight"
+      ?"Mini Flyweight":division;
     const gender=String(req.query.gender||"").trim().slice(0,20);
-    if(division.length<3)return sendError(res,400,"Choose a weight division first.");
+    if(normalizedDivision.length<3)return sendError(res,400,"Choose a weight division first.");
     if(gender && !["Male","Female"].includes(gender))return sendError(res,400,"Choose a valid boxer category.");
     const ranked=await pool.query(`
       WITH latest AS (
@@ -2569,7 +2575,7 @@ app.get("/api/manager/division",verifySupabaseUser,requireApprovedManager,async(
       FROM latest l LEFT JOIN zero43_national_fighters nf ON nf.normalized_name=l.normalized_name
       ORDER BY l.gender,CASE WHEN l.designation='champion' THEN 0 WHEN l.designation='ranked' THEN 1 ELSE 2 END,
         l.rank_position NULLS LAST,l.full_name
-    `,[division,gender]);
+    `,[normalizedDivision,gender]);
     const unranked=await pool.query(`
       SELECT nf.id AS boxer_id,nf.full_name,nf.ring_name,nf.gender,nf.weight_division,nf.location,nf.wins,nf.losses,nf.draws,
         nf.no_contests,nf.verification_status,nf.photo_url
@@ -2578,7 +2584,7 @@ app.get("/api/manager/division",verifySupabaseUser,requireApprovedManager,async(
         AND NOT EXISTS (SELECT 1 FROM zero43_bsa_rankings br WHERE br.normalized_name=nf.normalized_name
           AND br.gender=nf.gender AND LOWER(br.weight_division)=LOWER(nf.weight_division))
       ORDER BY CASE nf.verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 ELSE 2 END,nf.full_name LIMIT 500
-    `,[division,gender]);
+    `,[normalizedDivision,gender]);
     res.json({success:true,division,gender,ranked:ranked.rows,unranked:unranked.rows,
       message:ranked.rows.length||unranked.rows.length
         ? "Division search complete. Published BSA rankings appear first; Vault boxers without a matching BSA rating are listed as unranked."
