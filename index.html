@@ -1721,7 +1721,7 @@ function renderApprovedManagerDesk(root){
  const results=matchmakerEl("div","matchmaker-candidates");
  function renderRanked(row){
   const card=matchmakerEl("article","matchmaker-candidate");
-  const rank=row.designation==="champion"?"CHAMPION":row.rank_position!=null?"#"+row.rank_position:"UNRANKED";
+  const rank=row.designation==="champion"?"BSA CHAMPION":row.designation==="international"?"BSA INTERNATIONAL":row.rank_position!=null?"BSA #"+row.rank_position:"UNRANKED";
   const position=Number(row.rank_position);
   const tier=row.designation==="champion"||position===1?1:position===2?2:position===3?3:0;
   if(tier){
