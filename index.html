@@ -3086,7 +3086,7 @@ function makeCard(video) {
   } else {
     info.append(tag,heading,desc);
   }
-  if(!video.liveSchedule || video.category !== "LIVE") info.append(tag,heading,desc);
+
   card.append(thumb,info);
   card.onclick = function(){openPlayer(video);};
   return card;
