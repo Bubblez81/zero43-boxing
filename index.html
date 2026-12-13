@@ -1404,6 +1404,15 @@ footer{
       <textarea id="videoDescription" placeholder="Write a description"></textarea>
     </div>
 
+    <div class="field">
+      <label>PUBLICATION STATUS</label>
+      <select id="videoPublicationStatus">
+        <option value="published">PUBLISH NOW — visible to app users</option>
+        <option value="draft">SAVE AS DRAFT — admin only</option>
+      </select>
+      <p class="admin-note">Drafts stay private. Choose PUBLISH NOW when you are ready for the content to appear in ZERO43.</p>
+    </div>
+
     <p id="publishStatus" role="status"></p>
     <button class="admin-btn" id="publishButton" onclick="publishVideo()">PUBLISH CONTENT</button>
     <button class="admin-btn" onclick="logout()">LOG OUT</button>
@@ -3018,7 +3027,7 @@ async function publishVideo() {
       body: description,
       media_url: mediaUrl,
       thumbnail_url: image || null,
-      status: "published",
+      status: document.getElementById("videoPublicationStatus")?.value || "published",
       metadata: {
         category: category,
         platform: platform,
@@ -3048,7 +3057,9 @@ async function publishVideo() {
       throw new Error(result.error || "Database publishing failed.");
     }
 
-    videos.unshift(mapDatabaseVideo(result.data));
+    if(result.data.status === "published") {
+      videos.unshift(mapDatabaseVideo(result.data));
+    }
 
     document.getElementById("videoTitle").value = "";
     document.getElementById("videoLink").value = "";
@@ -3064,7 +3075,9 @@ async function publishVideo() {
     await renderAdmin();
 
     status.style.color = "#75d68b";
-    status.textContent = "SUCCESS! Your content is published online and available to everyone using ZERO43 BOXING.";
+    status.textContent = result.data.status === "published"
+      ? "SUCCESS! Your content is published online and available to everyone using ZERO43 BOXING."
+      : "SAVED AS DRAFT. This content is private and will not appear to app users until you publish it.";
 
     if(activePage !== "HOME") showPage(activePage);
 
