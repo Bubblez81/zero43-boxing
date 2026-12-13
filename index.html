@@ -1312,12 +1312,12 @@ footer{
     </div>
     <div class="field">
       <label>CATEGORY</label>
-      <select id="videoCategory">
+      <select id="videoCategory" onchange="document.getElementById('liveAdminFields').style.display=this.value==='LIVE'?'block':'none'">
         <option>FEATURED</option><option>LIVE</option><option>VIDEOS</option>
         <option>TRAINING</option><option>LIFESTYLE</option><option>NEWS</option>
       </select>
     </div>
-    <div id="liveAdminFields" style="padding:15px;margin:12px 0;background:#101010;border:1px solid #6e5527;border-radius:6px">
+    <div id="liveAdminFields" style="display:none;padding:15px;margin:12px 0;background:#101010;border:1px solid #6e5527;border-radius:6px">
       <h4 style="color:var(--gold);margin-bottom:12px">LIVE BOXING DETAILS</h4>
       <div class="field"><label>BROADCAST STATUS</label><select id="liveStatus"><option value="live">LIVE NOW</option><option value="upcoming">UPCOMING</option><option value="replay">REPLAY / HIGHLIGHT</option></select></div>
       <div class="field"><label>BOXING REGION</label><select id="liveRegion"><option value="international">INTERNATIONAL BOXING</option><option value="african">AFRICAN BOXING</option><option value="south-african">SOUTH AFRICAN BOXING</option></select></div>
@@ -3077,8 +3077,16 @@ function makeCard(video) {
   heading.textContent = video.title;
   const desc = document.createElement("p");
   desc.textContent = video.description || "Watch on Zero43 Boxing";
-
-  info.append(tag,heading,desc);
+  if(video.category === "LIVE" && video.liveSchedule) {
+    const when = document.createElement("p");
+    when.style.cssText = "color:var(--gold);font-size:11px;margin-top:7px";
+    const parsed = new Date(video.liveSchedule);
+    when.textContent = "FIGHT TIME: " + (Number.isNaN(parsed.getTime()) ? video.liveSchedule : parsed.toLocaleString());
+    info.append(tag,heading,desc,when);
+  } else {
+    info.append(tag,heading,desc);
+  }
+  if(!video.liveSchedule || video.category !== "LIVE") info.append(tag,heading,desc);
   card.append(thumb,info);
   card.onclick = function(){openPlayer(video);};
   return card;
@@ -3222,8 +3230,7 @@ function openPlayer(video) {
     const message=document.createElement("p");
     message.style.cssText="color:#ddd;line-height:1.6;padding:18px;background:#151515;border:1px solid #6e5527";
     message.textContent="This broadcast is hosted by the official rights holder. Open its authorised platform to watch. A subscription or account may be required.";
-    const original=document.createElement("a");original.className="open-original";original.href=video.link;original.target="_blank";original.rel="noopener noreferrer";original.textContent="OPEN OFFICIAL BROADCAST ↗";
-    frame.append(message,original);
+    frame.appendChild(message);
   } else if(isDirect) {
     const playerVideo = document.createElement("video");
     playerVideo.src = video.link;
@@ -3248,7 +3255,7 @@ function openPlayer(video) {
     original.href = video.link;
     original.target = "_blank";
     original.rel = "noopener noreferrer";
-    original.textContent = "OPEN ORIGINAL VIDEO";
+    original.textContent = requiresOfficialPlatform ? "OPEN OFFICIAL BROADCAST ↗" : "OPEN ORIGINAL VIDEO";
     frame.appendChild(original);
   }
 
