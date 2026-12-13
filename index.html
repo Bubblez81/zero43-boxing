@@ -1723,14 +1723,15 @@ function renderApprovedManagerDesk(root){
   const card=matchmakerEl("article","matchmaker-candidate");
   const rank=row.designation==="champion"?"BSA CHAMPION":row.designation==="international"?"BSA INTERNATIONAL":row.rank_position!=null?"BSA #"+row.rank_position:"UNRANKED";
   const position=Number(row.rank_position);
-  const tier=row.designation==="international"||row.designation==="champion"||position===1?1:position===2?2:position===3?3:0;
+  const tier=row.designation==="international"?4:row.designation==="champion"||position===1?1:position===2?2:position===3?3:0;
   if(tier){
-   const bg=tier===1?"linear-gradient(135deg,rgba(125,83,42,.38),rgba(18,18,18,.98))":tier===2?"linear-gradient(135deg,rgba(83,112,52,.34),rgba(18,18,18,.98))":"linear-gradient(135deg,rgba(43,105,77,.34),rgba(18,18,18,.98))";
-   const border=tier===1?"#bd8b50":tier===2?"#91b45c":"#4d9b79";
+   const bg=tier===4?"linear-gradient(115deg,rgba(255,248,190,.22) 0%,rgba(212,175,55,.30) 18%,rgba(255,236,145,.18) 34%,rgba(161,117,18,.24) 52%,rgba(255,224,92,.26) 70%,rgba(18,18,18,.98) 100%)":tier===1?"linear-gradient(135deg,rgba(125,83,42,.38),rgba(18,18,18,.98))":tier===2?"linear-gradient(135deg,rgba(83,112,52,.34),rgba(18,18,18,.98))":"linear-gradient(135deg,rgba(43,105,77,.34),rgba(18,18,18,.98))";
+   const border=tier===4?"#f2d36b":tier===1?"#bd8b50":tier===2?"#91b45c":"#4d9b79";
    card.style.background=bg;card.style.border="1px solid "+border;card.style.borderLeft="5px solid "+border;
+   if(tier===4)card.style.boxShadow="inset 0 1px 0 rgba(255,250,210,.55),0 0 14px rgba(212,175,55,.16)";
   }
   const badge=matchmakerEl("span","",rank);
-  badge.style.cssText="display:inline-block;margin:0 0 8px;padding:5px 9px;border-radius:3px;background:"+(tier===1?"#79552f":tier===2?"#526b35":tier===3?"#315c45":"#333")+";color:#fff;font-weight:900;font-size:12px;letter-spacing:.5px";
+  badge.style.cssText="display:inline-block;margin:0 0 8px;padding:5px 9px;border-radius:3px;background:"+(tier===4?"linear-gradient(110deg,#8f6b12 0%,#f9e79f 22%,#c9a227 43%,#fff1a8 60%,#a77c13 82%,#e8c95b 100%)":tier===1?"#79552f":tier===2?"#526b35":tier===3?"#315c45":"#333")+";color:"+(tier===4?"#211800":"#fff")+";text-shadow:"+(tier===4?"0 1px 0 rgba(255,255,255,.35)":"none")+";font-weight:900;font-size:12px;letter-spacing:.5px";
   const name=matchmakerEl("strong","",row.full_name+(row.ring_name?" (“"+row.ring_name+"”)":""));
   const details=[row.gender,row.weight_division,row.province||row.location,row.source_date?"BSA RATINGS "+String(row.source_date).slice(0,10):"",row.verification_status?"VAULT "+String(row.verification_status).replace(/_/g," ").toUpperCase():""].filter(Boolean).join(" · ");
   card.append(badge,name,matchmakerEl("small","",details));
