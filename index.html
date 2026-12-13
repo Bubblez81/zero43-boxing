@@ -2467,7 +2467,7 @@ function showNetworkPage(page,button) {
   else if(page==="HIGHLIGHTS") loadNetworkHighlights();
   else if(page==="FIGHTERS") loadNetworkFighters();
   else if(page==="STATS") loadNetworkStatistics();
-  else if(page==="EVENTS") { results.innerHTML=""; }
+  else if(page==="EVENTS") { loadPromoterDesk(); }
   else {
     results.innerHTML="";
     document.getElementById("networkNotice").textContent=page==="PARTNERS"?"ZERO43 welcomes responsible brand partnerships. Enquiries are reviewed by our team.":"Connect with ZERO43 Media about boxing coverage, opportunities and collaboration.";
