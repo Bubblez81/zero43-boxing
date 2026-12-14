@@ -3359,13 +3359,16 @@ function openPlayer(video,fromPopState=false) {
     window.history.pushState({...screen,player:true,videoId:video.id},"",window.location.href);
   }
   currentVideoId = video.id;
-  // On phones, Manager Desk is a fixed full-screen layer. Release it while its lesson player is visible.
-  if(video.category === "MANAGER ACADEMY" && activeNetworkPage === "MANAGER" && window.matchMedia("(max-width: 700px)").matches) {
+  // Hide the Manager Desk behind its lesson player on every screen size.
+  // On phones, also release the fixed full-screen layer while the player is open.
+  if(video.category === "MANAGER ACADEMY" && activeNetworkPage === "MANAGER") {
     managerAcademyPhonePlayerOpen = true;
     const pageContent = document.getElementById("content");
     managerAcademyPhoneContentDisplay = pageContent ? pageContent.style.display : null;
     if(pageContent) pageContent.style.display = "none";
-    setZero43NetworkPhoneMode(false);
+    if(window.matchMedia("(max-width: 700px)").matches) {
+      setZero43NetworkPhoneMode(false);
+    }
   }
   const frame = document.getElementById("playerFrame");
   const player = document.getElementById("player");
