@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v88-admin-publish-top";
+const CACHE_NAME = "zero43-boxing-v89-manager-academy";
 
 const APP_FILES = [
   "./",
