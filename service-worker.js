@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v100-phone-back-navigation";
+const CACHE_NAME = "zero43-boxing-v101-phone-back-buttons-removed";
 
 const APP_FILES = [
   "./",
