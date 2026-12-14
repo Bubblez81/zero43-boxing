@@ -1641,7 +1641,7 @@ function detectPlatform(link,selectedPlatform) {
 }
 
 /* VIDEO EMBEDDING */
-function getEmbed(link,platform) {
+function getEmbed(link,platform,academyMode) {
   try {
     const url = new URL(link);
     if(url.protocol !== "https:" && url.protocol !== "http:") return "";
@@ -1658,7 +1658,10 @@ function getEmbed(link,platform) {
         id = url.searchParams.get("v") || "";
       }
       if(!id) return "";
-      return "https://www.youtube.com/embed/" + encodeURIComponent(id) + "?autoplay=1&rel=0";
+      // Manager Academy must play one selected video only: no playlist ID and no autoplay.
+      const academyOnly = academyMode === true;
+      return "https://www.youtube.com/embed/" + encodeURIComponent(id) +
+        (academyOnly ? "?autoplay=0&rel=0&playsinline=1" : "?autoplay=1&rel=0");
     }
 
     if(platform === "facebook") {
@@ -3303,13 +3306,16 @@ function openPlayer(video) {
     const playerVideo = document.createElement("video");
     playerVideo.src = video.link;
     playerVideo.controls = true;
-    playerVideo.autoplay = true;
+    playerVideo.autoplay = video.category !== "MANAGER ACADEMY";
     playerVideo.playsInline = true;
     playerVideo.preload = "metadata";
     frame.appendChild(playerVideo);
   } else {
     const iframe = document.createElement("iframe");
-    iframe.src = video.embed || getEmbed(video.link,video.platform);
+    const isManagerAcademy = video.category === "MANAGER ACADEMY";
+    iframe.src = isManagerAcademy
+      ? getEmbed(video.link,video.platform,true)
+      : (video.embed || getEmbed(video.link,video.platform));
     iframe.title = video.title;
     iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
     iframe.allowFullscreen = true;
