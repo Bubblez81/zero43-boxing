@@ -1614,6 +1614,47 @@ let managerAcademyPhonePlayerOpen = false;
 let managerAcademyPhoneContentDisplay = null;
 let anonymousInitPromise = null;
 
+// PHONE / BROWSER BACK BUTTON: keep navigation inside ZERO43.
+let zero43HandlingPopState = false;
+function zero43CurrentScreenState(){
+  const network=document.getElementById("networkSection");
+  const networkVisible=network && network.style.display!=="none" && activeNetworkPage;
+  return {zero43:true,kind:networkVisible?"network":"page",page:networkVisible?activeNetworkPage:activePage};
+}
+function zero43SaveScreenHistory(){
+  if(zero43HandlingPopState || !window.history || !window.history.pushState) return;
+  const state=zero43CurrentScreenState();
+  window.history.pushState(state,"",window.location.href);
+}
+if(window.history && window.history.replaceState){
+  window.history.replaceState(zero43CurrentScreenState(),"",window.location.href);
+}
+window.addEventListener("popstate",function(event){
+  zero43HandlingPopState=true;
+  try{
+    const state=event.state;
+    if(state && state.zero43 && state.player){
+      // A forward navigation may return to the video that is already open.
+      if(currentVideoId===state.videoId) return;
+      const video=videos.find(item=>String(item.id)===String(state.videoId));
+      if(video){openPlayer(video,true);return;}
+    }
+    if(currentVideoId) closePlayer(true);
+    if(state && state.zero43){
+      if(state.kind==="network") showNetworkPage(state.page,null,true);
+      else showPage(state.page,null,true);
+    }else{
+      // Do not let the phone's Back button leave the app from its first screen.
+      const current=zero43CurrentScreenState();
+      window.history.pushState(current,"",window.location.href);
+      if(current.kind==="network") showNetworkPage(current.page,null,true);
+      else showPage(current.page,null,true);
+    }
+  }finally{
+    zero43HandlingPopState=false;
+  }
+});
+
 let recoveryMode =
   window.location.hash.includes("type=recovery") ||
   window.location.search.includes("type=recovery");
@@ -2551,7 +2592,8 @@ function setZero43NetworkPhoneMode(enabled){
   }
 }
 
-function showNetworkPage(page,button) {
+function showNetworkPage(page,button,fromPopState=false) {
+  if(!fromPopState) zero43SaveScreenHistory();
   page=String(page||"FIGHTERS").toUpperCase();
   if(!["RECORDS","MATCHMAKER","MANAGER","HIGHLIGHTS","FIGHTERS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
   activeNetworkPage=page;
@@ -3211,7 +3253,8 @@ function renderVideos() {
 }
 
 /* CATEGORY PAGES */
-function showPage(page,button) {
+function showPage(page,button,fromPopState=false) {
+  if(!fromPopState) zero43SaveScreenHistory();
   const allowedPages = ["HOME","LIVE","VIDEOS","TRAINING","LIFESTYLE","NEWS"];
   page = String(page || "HOME").toUpperCase();
   if(!allowedPages.includes(page)) page = "HOME";
@@ -3311,7 +3354,11 @@ function renderLiveHub() {
 }
 
 /* VIDEO PLAYER */
-function openPlayer(video) {
+function openPlayer(video,fromPopState=false) {
+  if(!fromPopState && window.history && window.history.pushState){
+    const screen=zero43CurrentScreenState();
+    window.history.pushState({...screen,player:true,videoId:video.id},"",window.location.href);
+  }
   currentVideoId = video.id;
   // On phones, Manager Desk is a fixed full-screen layer. Release it while its lesson player is visible.
   if(video.category === "MANAGER ACADEMY" && activeNetworkPage === "MANAGER" && window.matchMedia("(max-width: 700px)").matches) {
@@ -3385,7 +3432,11 @@ function openPlayer(video) {
   player.scrollIntoView({behavior:"smooth",block:"start"});
 }
 
-function closePlayer() {
+function closePlayer(fromPopState=false) {
+  if(!fromPopState && !zero43HandlingPopState && window.history && window.history.state && window.history.state.zero43 && window.history.state.player){
+    const screen=zero43CurrentScreenState();
+    window.history.replaceState(screen,"",window.location.href);
+  }
   const frame = document.getElementById("playerFrame");
   frame.querySelectorAll("video").forEach(video => {
     video.pause();
