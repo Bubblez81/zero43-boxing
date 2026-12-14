@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v102-android-search-keyboard-close";
+const CACHE_NAME = "zero43-boxing-v103-manager-academy-player-clean-view";
 
 const APP_FILES = [
   "./",
