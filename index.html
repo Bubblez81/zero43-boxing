@@ -1621,10 +1621,9 @@ function zero43CurrentScreenState(){
   const networkVisible=network && network.style.display!=="none" && activeNetworkPage;
   return {zero43:true,kind:networkVisible?"network":"page",page:networkVisible?activeNetworkPage:activePage};
 }
-function zero43SaveScreenHistory(){
+function zero43SaveScreenHistory(nextState){
   if(zero43HandlingPopState || !window.history || !window.history.pushState) return;
-  const state=zero43CurrentScreenState();
-  window.history.pushState(state,"",window.location.href);
+  window.history.pushState(nextState || zero43CurrentScreenState(),"",window.location.href);
 }
 if(window.history && window.history.replaceState){
   window.history.replaceState(zero43CurrentScreenState(),"",window.location.href);
@@ -2593,9 +2592,9 @@ function setZero43NetworkPhoneMode(enabled){
 }
 
 function showNetworkPage(page,button,fromPopState=false) {
-  if(!fromPopState) zero43SaveScreenHistory();
   page=String(page||"FIGHTERS").toUpperCase();
   if(!["RECORDS","MATCHMAKER","MANAGER","HIGHLIGHTS","FIGHTERS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
+  if(!fromPopState) zero43SaveScreenHistory({zero43:true,kind:"network",page});
   activeNetworkPage=page;
   const isPhoneFullScreenPage=["RECORDS","MANAGER","HIGHLIGHTS","EVENTS"].includes(page);
   setZero43NetworkPhoneMode(isPhoneFullScreenPage);
@@ -3254,10 +3253,10 @@ function renderVideos() {
 
 /* CATEGORY PAGES */
 function showPage(page,button,fromPopState=false) {
-  if(!fromPopState) zero43SaveScreenHistory();
   const allowedPages = ["HOME","LIVE","VIDEOS","TRAINING","LIFESTYLE","NEWS"];
   page = String(page || "HOME").toUpperCase();
   if(!allowedPages.includes(page)) page = "HOME";
+  if(!fromPopState) zero43SaveScreenHistory({zero43:true,kind:"page",page});
 
   activePage = page;
 
