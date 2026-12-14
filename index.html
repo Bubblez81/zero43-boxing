@@ -1610,6 +1610,7 @@ let currentAdminId = null;
 let currentViewer = null;
 let visitorName = "";
 let currentVideoId = null;
+let managerAcademyPhonePlayerOpen = false;
 let anonymousInitPromise = null;
 
 let recoveryMode =
@@ -3311,6 +3312,11 @@ function renderLiveHub() {
 /* VIDEO PLAYER */
 function openPlayer(video) {
   currentVideoId = video.id;
+  // On phones, Manager Desk is a fixed full-screen layer. Release it while its lesson player is visible.
+  if(video.category === "MANAGER ACADEMY" && activeNetworkPage === "MANAGER" && window.matchMedia("(max-width: 700px)").matches) {
+    managerAcademyPhonePlayerOpen = true;
+    setZero43NetworkPhoneMode(false);
+  }
   const frame = document.getElementById("playerFrame");
   const player = document.getElementById("player");
   frame.innerHTML = "";
@@ -3385,6 +3391,12 @@ function closePlayer() {
   frame.innerHTML = "";
   document.getElementById("player").style.display = "none";
   currentVideoId = null;
+  if(managerAcademyPhonePlayerOpen) {
+    managerAcademyPhonePlayerOpen = false;
+    if(activeNetworkPage === "MANAGER" && window.matchMedia("(max-width: 700px)").matches) {
+      setZero43NetworkPhoneMode(true);
+    }
+  }
 }
 
 /* COMMENTS: SHOW NAME SETUP OR SAVED NAME */
