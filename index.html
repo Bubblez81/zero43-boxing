@@ -1048,6 +1048,10 @@ footer{
   .live-hub-intro{padding:14px;margin-top:5px}
   .live-hub-intro p{font-size:13px}
 }
+
+/* Manager Academy: reliable responsive YouTube iframe area on phones */
+.manager-academy-embed{position:relative;width:100%;max-width:100%;aspect-ratio:16/9;height:auto;overflow:hidden;background:#000;}
+.manager-academy-embed iframe{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;border:0;}
 </style>
 </head>
 
@@ -3339,7 +3343,16 @@ function openPlayer(video) {
     iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
     iframe.allowFullscreen = true;
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
-    frame.appendChild(iframe);
+
+    // Give the Manager Academy player a real 16:9 touch area on mobile.
+    if(isManagerAcademy) {
+      const videoBox = document.createElement("div");
+      videoBox.className = "manager-academy-embed";
+      videoBox.appendChild(iframe);
+      frame.appendChild(videoBox);
+    } else {
+      frame.appendChild(iframe);
+    }
   }
 
   if(video.link) {
