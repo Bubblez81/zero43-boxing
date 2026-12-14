@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v89-manager-academy";
+const CACHE_NAME = "zero43-boxing-v90-fighter-menu-cleanup";
 
 const APP_FILES = [
   "./",
