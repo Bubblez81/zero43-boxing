@@ -1209,7 +1209,7 @@ footer{
       <label>CATEGORY</label>
       <select id="videoCategory" onchange="document.getElementById('liveAdminFields').style.display=this.value==='LIVE'?'block':'none'">
         <option>FEATURED</option><option>LIVE</option><option>VIDEOS</option>
-        <option>TRAINING</option><option>LIFESTYLE</option><option>NEWS</option>
+        <option>TRAINING</option><option>LIFESTYLE</option><option>NEWS</option><option>MANAGER ACADEMY</option>
       </select>
     </div>
     <div id="liveAdminFields" style="display:none;padding:15px;margin:12px 0;background:#101010;border:1px solid #6e5527;border-radius:6px">
@@ -1243,7 +1243,7 @@ footer{
     <div class="field">
       <label>PASTE VIDEO / LIVE STREAM LINK</label>
       <input id="videoLink" type="url" placeholder="Paste YouTube, Facebook, TikTok or video URL">
-      <p class="admin-note">Use this field for online video links. You can also upload a video file below.</p>
+      <p class="admin-note">Use this field for online video links. You can also upload a video file below. Select MANAGER ACADEMY in Category to publish a lesson inside Manager Desk.</p>
     </div>
     <div class="field">
       <label>OR UPLOAD A VIDEO FILE</label>
@@ -1951,8 +1951,24 @@ function renderApprovedManagerDesk(root){
  }
  button.onclick=run;divisionSearch.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
  p.append(gender,divisionSearch,button,status,results);
+ // MANAGER ACADEMY — published lessons from the existing ZERO43 content library.
+ const academy=matchmakerEl("section","matchmaker-panel");
+ academy.style.marginTop="22px";
+ academy.append(
+  matchmakerEl("h3","","MANAGER ACADEMY"),
+  matchmakerEl("p","matchmaker-help","Practical lessons to help boxing managers build careers, find opportunities, negotiate fights, work with promoters and support their boxers.")
+ );
+ const lessons=matchmakerEl("div","video-grid");
+ lessons.style.marginTop="16px";
+ const academyVideos=videos.filter(video=>video.category==="MANAGER ACADEMY" && video.embed);
+ if(academyVideos.length){
+  academyVideos.forEach(video=>lessons.appendChild(makeCard(video)));
+ }else{
+  lessons.appendChild(matchmakerEl("p","matchmaker-help","Manager training videos and lessons will appear here when ZERO43 publishes them."));
+ }
+ academy.appendChild(lessons);
  // Fight opportunity and request form removed from Manager Desk.
- shell.append(p);root.appendChild(shell);
+ shell.append(p,academy);root.appendChild(shell);
 }
 
 function renderBsaRankingLead(b){
