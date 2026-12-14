@@ -3172,7 +3172,7 @@ function renderVideos() {
   grid.innerHTML = "";
   featured.innerHTML = "";
 
-  videos.forEach(video => {
+  videos.filter(video => video.category !== "MANAGER ACADEMY").forEach(video => {
     grid.appendChild(makeCard(video));
     if(video.category === "FEATURED" || video.category === "LIVE") {
       featured.appendChild(makeCard(video));
