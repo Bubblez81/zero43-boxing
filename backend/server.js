@@ -1264,6 +1264,36 @@ async function ensureUserSuppliedNationalBoxers() {
     }
   }
   console.log("ZERO43 supplied boxer recovery complete:",{saved,failed,total:boxers.length});
+  // User-supplied female boxer record for the ZERO43 National Boxer Vault.
+  // Keep this explicit correction after the general recovery seed (which defaults its entries to Male).
+  const anamXuZa = await pool.query(
+    `UPDATE zero43_national_fighters
+     SET full_name='Anam Xuza',
+         normalized_name='anam xuza',
+         career_type='unknown',
+         gender='Female',
+         weight_division='Junior Lightweight',
+         wins=2,
+         losses=3,
+         draws=0,
+         no_contests=0,
+         ko_wins=2,
+         verification_status='unverified',
+         source_name='User-supplied details; verification pending',
+         private_notes='User supplied record: 5 fights, 2 wins, 3 losses, 2 KOs. Career type not supplied; left unknown.',
+         updated_at=NOW()
+     WHERE normalized_name='anam xuza'
+     RETURNING id`
+  );
+  if (!anamXuZa.rows.length) {
+    await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,career_type,gender,weight_division,wins,losses,draws,no_contests,ko_wins,verification_status,source_url,source_name,source_checked_at,private_notes)
+       VALUES(gen_random_uuid(),'Anam Xuza','anam xuza','unknown','Female','Junior Lightweight',2,3,0,0,2,'unverified','','User-supplied details; verification pending',NOW(),
+       'User supplied record: 5 fights, 2 wins, 3 losses, 2 KOs. Career type not supplied; left unknown.')`
+    );
+  }
+  console.log("ZERO43 female boxer record ensured:",{full_name:"Anam Xuza",gender:"Female",weight_division:"Junior Lightweight"});
   // Correct the five confirmed Mini Flyweight profiles in the live vault.
   // This runs after the seed refresh so older seed rows cannot overwrite the correction.
   const miniFlyweightCorrections = await pool.query(`
