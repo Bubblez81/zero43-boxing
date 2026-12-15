@@ -1268,8 +1268,8 @@ async function ensureUserSuppliedNationalBoxers() {
   // Keep this explicit correction after the general recovery seed (which defaults its entries to Male).
   const anamXuZa = await pool.query(
     `UPDATE zero43_national_fighters
-     SET full_name='Anam Xuza Mantoxuza',
-         normalized_name='anam xuza mantoxuza',
+     SET full_name='Anam Xuza',
+         normalized_name='anam xuza',
          career_type='unknown',
          gender='Female',
          weight_division='Junior Lightweight',
@@ -1280,9 +1280,9 @@ async function ensureUserSuppliedNationalBoxers() {
          ko_wins=2,
          verification_status='unverified',
          source_name='User-supplied details; verification pending',
-         private_notes='User supplied record: 5 fights, 2 wins, 3 losses, 2 KOs. BSA 2024-25 licensees list identifies Anam Xuza as a female boxer in Eastern Cape. Full name supplied by user as Anam Xuza Mantoxuza. Fight record not independently verified.',
+         private_notes='User supplied record: 5 fights, 2 wins, 3 losses, 2 KOs. BSA 2024-25 licensees list identifies Anam Xuza as a female boxer in Eastern Cape. Correct full name: Anam Xuza. User supplied record: 5 fights, 2 wins, 3 losses, 2 KOs. Fight record not independently verified.',
          updated_at=NOW()
-     WHERE normalized_name IN ('anam xuza','anam xuza mantoxuza')
+     WHERE normalized_name IN ('anam xuza','anam xuza')
         OR lower(full_name) LIKE '%anam xuza%'
      RETURNING id`
   );
@@ -1290,11 +1290,11 @@ async function ensureUserSuppliedNationalBoxers() {
     await pool.query(
       `INSERT INTO zero43_national_fighters
        (id,full_name,normalized_name,career_type,gender,weight_division,wins,losses,draws,no_contests,ko_wins,verification_status,source_url,source_name,source_checked_at,private_notes)
-       VALUES(gen_random_uuid(),'Anam Xuza Mantoxuza','anam xuza mantoxuza','unknown','Female','Junior Lightweight',2,3,0,0,2,'unverified','https://www.boxingsa.co.za/documents/Licensees2024-25.pdf','BSA 2024-25 licensees list; user-supplied record details',NOW(),
+       VALUES(gen_random_uuid(),'Anam Xuza','anam xuza','unknown','Female','Junior Lightweight',2,3,0,0,2,'unverified','https://www.boxingsa.co.za/documents/Licensees2024-25.pdf','BSA 2024-25 licensees list; user-supplied record details',NOW(),
        'User supplied record: 5 fights, 2 wins, 3 losses, 2 KOs. Career type not supplied; left unknown.')`
     );
   }
-  console.log("ZERO43 female boxer record ensured:",{full_name:"Anam Xuza Mantoxuza",gender:"Female",weight_division:"Junior Lightweight"});
+  console.log("ZERO43 female boxer record ensured:",{full_name:"Anam Xuza",gender:"Female",weight_division:"Junior Lightweight"});
   // Correct the five confirmed Mini Flyweight profiles in the live vault.
   // This runs after the seed refresh so older seed rows cannot overwrite the correction.
   const miniFlyweightCorrections = await pool.query(`
