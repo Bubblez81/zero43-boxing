@@ -1308,7 +1308,7 @@ async function ensureUserSuppliedNationalBoxers() {
         updated_at = NOW()
     FROM (VALUES
       ('luthando thozama ntsangani', 2, 0, 0, 0, 2),
-      ('sip iwe base', 1, 0, 0, 0, 1),
+      ('sip h iwe base', 1, 0, 0, 0, 1),
       ('siyamthanda mbali', 4, 0, 1, 0, 2),
       ('nolwazi mabaso', 3, 3, 0, 0, 0)
     ) AS correction(normalized_name, wins, losses, draws, no_contests, ko_wins)
