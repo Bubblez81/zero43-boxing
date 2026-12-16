@@ -2014,32 +2014,7 @@ async function ensureUserSuppliedNationalBoxers() {
     "verify": "verified",
     "notes": "Research checked 16 December 2026. FightAnnex lists 2-0-0 with 1 KO, flyweight; pro debut 26 June 2026, TKO round 3 over Sibongumusa Ngobeni; latest completed bout 21 August 2026, unanimous-decision win over Lucky Nyembezi. A 16 December bout against Sandise Booi appeared on FightAnnex's announced card listing but was not listed on the promoter's currently published One Nation card; no result has been added."
   },
-  {
-    "name": "Sibulele Soboois",
-    "normalized": "sibulele soboois",
-    "aliases": [
-      "sibulele soboois"
-    ],
-    "ring": "Lova",
-    "gender": "Female",
-    "division": "Light Flyweight",
-    "location": "Khayelitsha, Cape Town, Western Cape, South Africa",
-    "stance": "Southpaw",
-    "wins": 6,
-    "losses": 1,
-    "draws": 0,
-    "ko": 2,
-    "start": 2025,
-    "trainer": "Xolani Kemka",
-    "manager": "Matt Leisching (ML Boxing Management)",
-    "gym": "9 SAI Boxing Club; previously trained under Welsh Macibela",
-    "bio": "Sibulele “Lova” Soboois is a South African female professional boxer from Khayelitsha, Cape Town, who competes around the light-flyweight and minimumweight divisions. After winning her first six professional contests, she suffered the first defeat of her career on 3 December 2026, losing a unanimous decision to Argentina's Aldana Florencia Lopez in a WBA minimumweight world-title eliminator in Nairobi. Her updated record is 6 wins, 1 loss and no draws, with 2 knockout or stoppage victories. Soboois built a strong amateur foundation, winning five national amateur gold medals and being named Best Junior Female Boxer at the 2018 SANABO National Championships. She also won the WBO Africa female flyweight title with a split-decision victory over Simangele “Smash” Hadebe. Soboois has trained at 9 SAI Boxing Club under Welsh Macibela, and later reporting identifies Xolani Kemka as the coach honing her skills. Matt Leisching handles her boxing affairs through ML Boxing Management.",
-    "source": "https://vukaninews.co.za/sport/2026-12-03-sibulele-soboois-loses-wba-minimumweight-eliminator-in-nairobi/",
-    "sourceName": "Vukani News",
-    "profile": "https://fightannex.com/en/fights/results/2026-11-23",
-    "verify": "verified",
-    "notes": "Research checked 16 December 2026. Vukani News (3 December 2026) confirms first professional loss: unanimous decision to Aldana Florencia Lopez in a WBA minimumweight eliminator in Nairobi; article says Soboois had won six previous fights, two by KO, and was 24. It also confirms five national amateur gold medals, Best Junior Female Boxer at 2018 SANABO Nationals, WBO Africa title win over Simangele Hadebe and a recent stoppage over Asanda Mkhwanazi. Updated record: 6-1-0, 2 KOs. Warrior Ascent lists her as a Khayelitsha southpaw, light flyweight; division may vary between light flyweight and minimumweight based on bout."
-  },
+
   {
     "name": "Philani Mfaku",
     "normalized": "philani mfaku",
@@ -2118,6 +2093,28 @@ async function ensureUserSuppliedNationalBoxers() {
     }
   }
   console.log("ZERO43 researched ten-boxer batch ensured:", warriorAscentBatchResults);
+
+  // User requested permanent removal of Sibulele Amber Soboois from the public app and private Vault.
+  // Delete matching profile identities and dependent fight/matchmaking records; do not seed her again.
+  const removedSibulele = await pool.query(
+    `DELETE FROM zero43_national_fighters
+     WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
+        OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
+        OR (LOWER(TRIM(full_name)) LIKE 'sibulele%' AND LOWER(TRIM(COALESCE(ring_name,'')))='lova')
+     RETURNING id, full_name`,
+    [["sibulele soboois","sibulele amber soboois","sibulele amber soboois soboois"]]
+  );
+  const removedPublicSibulele = await pool.query(
+    `DELETE FROM zero43_fighters
+     WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
+        OR (LOWER(TRIM(full_name)) LIKE 'sibulele%' AND LOWER(TRIM(COALESCE(ring_name,'')))='lova')
+     RETURNING id, full_name`,
+    [["sibulele soboois","sibulele amber soboois","sibulele amber soboois soboois"]]
+  );
+  console.log("ZERO43 Sibulele Soboois permanent removal:", {
+    vaultRecords: removedSibulele.rows,
+    publicProfiles: removedPublicSibulele.rows
+  });
 
 }
 
