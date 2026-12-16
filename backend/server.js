@@ -1571,42 +1571,6 @@ async function ensureUserSuppliedNationalBoxers() {
     console.log("ZERO43 Hekkie Budler profile added to the Intelligence Vault.");
   }
 
-  // Ensure Welcome "The Hawk" Ncita's researched profile exists without creating duplicates.
-  const welcomeBiography = "Welcome “The Hawk” Ncita is a retired South African professional boxer born in Mdantsane in the Eastern Cape. He turned professional in 1984 and became one of the most important fighters in South African boxing history when he defeated Fabrice Benichou in Tel Aviv on 10 March 1990 to win the IBF super-bantamweight world title. Ncita made six successful defences, including notable victories over former world champion Sugar Baby Rojas and Jesus Salud, before losing the championship to Kennedy McKinney in 1992. He continued competing internationally and retired in 1998. His career record is commonly reported as 40 wins, three defeats and one draw, with 21 wins by knockout. Known as The Hawk, Ncita helped put Mdantsane and South African boxing on the world map.";
-  const welcomeSourceUrl = "https://sahistory.org.za/dated-event/welcome-ncita-junior-featherweight-sa-wins-ibf";
-  const welcomeProfileUrl = "https://fightrec.com/boxers/welcome-ncita";
-  const welcomeSources = "South African History Online; Sowetan; FightRec; BoxRec; Open Boxing";
-  const welcomeNotes = "Research cross-check: South African History Online records Ncita's Mdantsane roots and IBF title win over Fabrice Benichou on 10 March 1990; Sowetan (8 September 2020) reports six successful defences and retirement in 1998; FightRec lists 40-3-1 with 21 KO wins and career years 1984-1998; BoxRec and FightRec disagree on stance (BoxRec says orthodox; FightRec says southpaw), so stance is intentionally left blank pending authoritative confirmation. Some secondary databases report 41-3-1; ZERO43 uses the 40-3-1 figure supported by Sowetan and FightRec. Biography reviewed 16 December 2026.";
-  const welcomeExisting = await pool.query(
-    "SELECT id FROM zero43_national_fighters WHERE normalized_name IN ('welcome ncita','the hawk') OR LOWER(TRIM(full_name))='welcome ncita' OR LOWER(TRIM(ring_name))='the hawk' ORDER BY created_at LIMIT 1"
-  );
-  if (welcomeExisting.rows.length) {
-    await pool.query(
-      `UPDATE zero43_national_fighters
-       SET full_name='Welcome Ncita', normalized_name='welcome ncita', ring_name='The Hawk',
-           career_type='professional', gender='Male', weight_division='Super Bantamweight / Featherweight',
-           location='Mdantsane, Eastern Cape, South Africa', stance='',
-           wins=40, losses=3, draws=1, no_contests=0, ko_wins=21,
-           career_start_year=1984, career_end_year=1998,
-           biography=$1, source_url=$2, source_name=$3, source_checked_at=NOW(),
-           profile_url=$4, private_notes=$5, verification_status='in_review', updated_at=NOW()
-       WHERE id=$6`,
-      [welcomeBiography, welcomeSourceUrl, welcomeSources, welcomeProfileUrl, welcomeNotes, welcomeExisting.rows[0].id]
-    );
-    console.log("ZERO43 Welcome Ncita profile refreshed; existing Vault record reused.");
-  } else {
-    await pool.query(
-      `INSERT INTO zero43_national_fighters
-       (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,stance,
-        wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
-        verification_status,source_url,source_name,source_checked_at,profile_url,private_notes)
-       VALUES(gen_random_uuid(),'Welcome Ncita','welcome ncita','The Hawk','professional','Male',
-        'Super Bantamweight / Featherweight','Mdantsane, Eastern Cape, South Africa','',
-        40,3,1,0,21,1984,1998,$1,'in_review',$2,$3,NOW(),$4,$5)`,
-      [welcomeBiography, welcomeSourceUrl, welcomeSources, welcomeProfileUrl, welcomeNotes]
-    );
-    console.log("ZERO43 Welcome Ncita profile added to the Intelligence Vault.");
-  }
 
 }
 
