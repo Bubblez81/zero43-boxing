@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-features-fixed-20261217";
+const CACHE_NAME = "zero43-bios-sources-batch-fix-20261217";
 
 const APP_FILES = [
   "./",
