@@ -1304,13 +1304,13 @@ async function ensureUserSuppliedNationalBoxers() {
         losses = correction.losses,
         draws = correction.draws,
         no_contests = correction.no_contests,
-        ko_wins = correction.ko_wins,
+        ko_wins = COALESCE(correction.ko_wins, fighter.ko_wins),
         updated_at = NOW()
     FROM (VALUES
       ('luthando thozama ntsangani', 2, 0, 0, 0, 2),
       ('siphiwe base', 1, 0, 0, 0, 1),
       ('siyamthanda mbali', 4, 0, 1, 0, 2),
-      ('nolwazi mabaso', 3, 3, 0, 0, 0)
+      ('nolwazi mabaso', 3, 3, 0, 0, NULL)
     ) AS correction(normalized_name, wins, losses, draws, no_contests, ko_wins)
     WHERE fighter.normalized_name = correction.normalized_name
       AND (SELECT COUNT(*) FROM zero43_national_fighters same_name
