@@ -2428,35 +2428,6 @@ function openFighterProfile(f){
     sourceRow.append(sourceLabel,sourceLink);
     panel.appendChild(sourceRow);
   }
-  // Asekho Nocele: individual source buttons let visitors verify the biography directly.
-  if(fighterFullNameKey.includes('asekho nocele')){
-    const sourcesSection=document.createElement('section');
-    sourcesSection.className='fighter-profile-section';
-    const sourcesHeading=document.createElement('h3');
-    sourcesHeading.textContent='VERIFY THIS BIOGRAPHY · SOURCES';
-    sourcesSection.appendChild(sourcesHeading);
-    const sourcesIntro=document.createElement('p');
-    sourcesIntro.className='fighter-profile-meta';
-    sourcesIntro.textContent='Open the original reports below to check the title win, fight record and pre-fight background.';
-    sourcesSection.appendChild(sourcesIntro);
-    const sourceButtons=document.createElement('div');
-    sourceButtons.style.cssText='display:flex;flex-wrap:wrap;gap:9px;margin:12px 0';
-    [
-      {label:'INK SPORT · TITLE WIN REPORT ↗',url:'https://inksport.co.za/2026/12/11/nocele-wins-wbf-title/'},
-      {label:'WORLD BOXING FEDERATION · OFFICIAL RESULT ↗',url:'https://worldboxingfederation.org/news/nocele-new-world-champ/'},
-      {label:'INK SPORT · PRE-FIGHT INTERVIEW ↗',url:'https://inksport.co.za/2026/12/06/nocele-vows-to-defeat-zuma/'}
-    ].forEach(source=>{
-      const button=document.createElement('a');
-      button.href=source.url;
-      button.target='_blank';
-      button.rel='noopener noreferrer';
-      button.textContent=source.label;
-      button.style.cssText='display:inline-block;padding:10px 12px;border:1px solid #d6ad55;border-radius:4px;background:#17130c;color:#f2d58b;font-size:11px;font-weight:800;line-height:1.4;text-decoration:none';
-      sourceButtons.appendChild(button);
-    });
-    sourcesSection.appendChild(sourceButtons);
-    panel.appendChild(sourcesSection);
-  }
   const historySection=document.createElement('section');historySection.className='fighter-profile-section';
   const historyHeading=document.createElement('h3');historyHeading.textContent='FIGHT HISTORY';
   const historyList=document.createElement('div');historyList.className='fighter-profile-bio';historyList.textContent='Loading verified fight history...';
@@ -2496,6 +2467,11 @@ function openFighterProfile(f){
     ? 'Siseko “King Panda” Teyisi is an undefeated South African professional boxer from Mdantsane in the Eastern Cape, also associated with East London. A southpaw, he competes in the Light Flyweight division (108 lb / 49 kg) and made his professional debut in 2023.\n\nThe available boxing records list Teyisi at 10 wins, no losses and no draws, with 7 wins by knockout (70%). His championship achievements include the IBF Inter-Continental Light Flyweight title, won after a unanimous-decision victory over Elmar Zamora in September 2025, and the WBC Youth World Light Flyweight title in 2026. His latest recorded bout in the sources reviewed was a points win over Neel Jacamos on 23 May 2026.\n\nTeyisi began his boxing journey at All Stars Boxing Academy in Mdantsane, the gym where he developed his foundations in the sport. His development is part of the wider Mdantsane boxing story. He is managed by Bongani Bozo. Earlier reports also linked his professional career to trainer Mnyamezeli “Fire” Shosha at Xaba Boxing Academy. In January 2026, reports announced that he had joined Ground Up Sports Promotions and that Khangelani Jack would lead his training. These are dated career reports; promotional and coaching arrangements may since have changed.\n\nKnown by the ring name “King Panda” (also referred to as “Panda Boy”), Teyisi has built an unbeaten record while representing Mdantsane and South African boxing on the international stage.'
     : (isSivenathiNontshinga?sivenathiNontshingaBio:(isKevinLerena?kevinLerenaBio:(isAzingaFuzile?azingaFuzileBio:(isLonwaboSizani?lonwaboSizaniBio:(isThinumziGqola?thinumziGqolaBio:(isShowtimeHem?showtimeHemBio:(isSibabalweNgoxoza?sibabalweNgoxozaBio:(isQhamani?qhamaniBio:(f.bio||'')))))))));
   bio.textContent=String(sisekoBio||'').replace(/\\n/g,'\n').replace(/\\r/g,'');section.append(heading,bio);panel.appendChild(section);
+  if(fighterNameKey==='asekho nocele'||fighterRingKey==='prince'){
+    const sources=document.createElement('div');sources.className='fighter-profile-links';
+    [['WBF WORLD TITLE WIN — OFFICIAL RESULT','https://worldboxingfederation.org/news/nocele-new-world-champ/'],['TITLE WIN REPORT — INK SPORT','https://inksport.co.za/2026/12/11/nocele-wins-wbf-title/'],['PRE-FIGHT INTERVIEW & BOXING BACKGROUND — INK SPORT','https://inksport.co.za/2026/12/06/nocele-vows-to-defeat-zuma/'],['PRE-FIGHT REPORT — TIMESLIVE','https://www.timeslive.co.za/sport/2026-12-07-dundee-boxing-duo-ready-to-fight-for-victory/'],['PRE-FIGHT ANALYSIS — SOWETAN','https://www.sowetan.co.za/sport/boxing/2026-12-09-zuma-will-go-home-empty-handed-if-he-doesnt-stop-nocele-early-saayman/']].forEach(([label,url])=>{const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label+' ↗';sources.appendChild(link);});
+    section.appendChild(sources);
+  }
   if(isSivenathiNontshinga){
     const sources=document.createElement('div');sources.className='fighter-profile-links';
     [['BOXREC PROFILE','https://boxrec.com/wiki/index.php/Sive_Nontshinga'],['FULL PROFESSIONAL RECORD & FIGHT HISTORY','https://www.recordboxing.com/boxer.php?boxer_id=b5912139'],['FIGHTER PROFILE & TITLE HISTORY','https://fightrec.com/boxers/sivenathi-nontshinga'],['2026 SIGNING & CAREER INTERVIEW — TIMESLIVE','https://www.timeslive.co.za/tshisa-live/2026-06-03-asanda-empires-sign-sivenathi-special-one-nontshinga-as-their-first-sports-star/'],['WORLD TITLE WIN & TRAINING BACKGROUND — SOWETAN','https://www.sowetan.co.za/sport/boxing/2024-02-21-connecting-with-family-motivated-me-nontshinga/']].forEach(([label,url])=>{const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label+' ↗';sources.appendChild(link);});
