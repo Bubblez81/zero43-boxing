@@ -3038,7 +3038,7 @@ function nationalData(d){
   const n=v=>Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=999?Number(v):null;
   const wins=n(d.wins??0),losses=n(d.losses??0),draws=n(d.draws??0),nc=n(d.no_contests??0),ko=n(d.ko_wins??0);
   if(name.length<2)throw Error("Fighter name is required.");
-  if(source&&!/^https?:\\/\\//i.test(source))throw Error("Source link must be a valid HTTP or HTTPS URL.");
+  if(source&&!/^https?:\/\//i.test(source))throw Error("Source link must be a valid HTTP or HTTPS URL.");
   if(!["professional","amateur","unknown"].includes(career)||!["unverified","in_review","verified","rejected"].includes(verify))throw Error("Invalid category or verification status.");if(verify==="verified"&&!source)throw Error("A source link is required before a fighter can be marked verified.");
   if(genderRaw&&!gender)throw Error("Gender must be Male or Female.");
   if([wins,losses,draws,nc,ko].some(x=>x===null))throw Error("Fight totals and KO wins must be whole numbers from 0 to 999.");
