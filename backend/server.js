@@ -1709,6 +1709,49 @@ async function ensureUserSuppliedNationalBoxers() {
   }
 
 
+  // Add or refresh Amila "Auditor General" Gongqa's active professional profile.
+  // The normalized-name lookup reuses any imported BSA licensee record.
+  const amilaBiography = "Amila “Auditor General” Gongqa is a South African professional boxer from Duncan Village, East London, in the Eastern Cape. He competes primarily in the featherweight division and turned professional on 24 April 2026. A highly regarded amateur prospect, Gongqa represented South Africa at the Youth World Championships in Budva, Montenegro, before turning professional. He is trained by Mzamo “Chief” Njekanye, the coach who also helped develop former world-title challenger Azinga Fuzile. Gongqa made an emphatic professional debut by stopping Loyiso Sandi in the first round, then recorded further stoppage victories over Sange Ngoza and Sithembiso Maduna. His latest verified record is 3 wins, no losses and no draws, all three victories by knockout or stoppage. In December 2026 he was ranked seventh in the national featherweight ratings and was scheduled to face Aphiwe Magobiyane in a junior-lightweight contest on 20 December; that bout had not yet taken place when this profile was researched.";
+  const amilaSourceUrl = "https://theherald.co.za/sport/2026-12-06-auditor-general-allays-weight-concerns-despite-ring-return-in-heavier-division/";
+  const amilaProfileUrl = "https://fightannex.com/en/fighters/amila-gongqa";
+  const amilaSources = "The Herald; Daily Dispatch; FightAnnex; SA Sports Press; Boxing South Africa";
+  const amilaNotes = "Profile researched 16 December 2026. The Herald (6 December 2026) confirms he is 18, from Duncan Village, trained by Mzamo Njekanye, holds three wins from three professional appearances since April 2026, has three stoppages and was seventh in national featherweight ratings; it previews a scheduled junior-lightweight bout against Aphiwe Magobiyane on 20 December 2026 (future bout, result not included). FightAnnex lists wins over Loyiso Sandi (24 April 2026, TKO round 1), Sange Ngoza (26 June 2026, TKO round 2), and Sithembiso Maduna (26 September 2026, TKO round 1), giving a verified 3-0-0 record with 3 KOs. Daily Dispatch (14 April 2026) profiles his amateur reputation and Youth World Championships in Montenegro. The Herald (24 April 2026) reports his professional debut win over Zoyiso Sandi; FightAnnex spells the opponent Loyiso Sandi. SA Sports Press lists him among unbeaten Eastern Cape prospects. No stance or exact birthplace beyond Duncan Village/East London has been independently confirmed.";
+  const amilaExisting = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='amila gongqa' OR LOWER(TRIM(full_name))='amila gongqa' ORDER BY created_at LIMIT 1"
+  );
+  if (amilaExisting.rows.length) {
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Amila Gongqa', normalized_name='amila gongqa',
+           ring_name='Auditor General', career_type='professional', gender='Male',
+           weight_division='Featherweight', location='Duncan Village, East London, Eastern Cape, South Africa',
+           wins=3, losses=0, draws=0, no_contests=0, ko_wins=3,
+           career_start_year=2026, career_end_year=NULL, biography=$1,
+           verification_status='verified', source_url=$2, source_name=$3,
+           source_checked_at=NOW(), profile_url=$4,
+           trainer='Mzamo Njekanye', coach='Mzamo Njekanye',
+           private_notes=$5, updated_at=NOW()
+       WHERE id=$6`,
+      [amilaBiography, amilaSourceUrl, amilaSources, amilaProfileUrl, amilaNotes, amilaExisting.rows[0].id]
+    );
+    console.log("ZERO43 Amila Gongqa profile refreshed; existing Vault record reused.");
+  } else {
+    await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,career_start_year,biography,
+        verification_status,source_url,source_name,source_checked_at,profile_url,
+        trainer,coach,private_notes)
+       VALUES(gen_random_uuid(),'Amila Gongqa','amila gongqa','Auditor General','professional','Male',
+        'Featherweight','Duncan Village, East London, Eastern Cape, South Africa',
+        3,0,0,0,3,2026,$1,'verified',$2,$3,NOW(),$4,
+        'Mzamo Njekanye','Mzamo Njekanye',$5)`,
+      [amilaBiography, amilaSourceUrl, amilaSources, amilaProfileUrl, amilaNotes]
+    );
+    console.log("ZERO43 Amila Gongqa profile added to the Intelligence Vault.");
+  }
+
+
 }
 
 // --------------------------------------------------
