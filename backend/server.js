@@ -665,19 +665,19 @@ async function initializeNetworkTables() {
     );
   `);
   // Refresh Siyabulela Hem's existing BSA-licensed entry with his supplied BoxRec identity
-  // and the latest cross-referenced professional record. Keep his former title division in notes.
+  // Cross-referenced through FightAnnex and recent December 2026 boxing reports.
   await pool.query(`
     UPDATE zero43_national_fighters
     SET full_name='Siyabulela Hem', career_type='professional', gender='Male',
-        weight_division='Lightweight', location='Eastern Cape, South Africa',
-        wins=11, losses=2, draws=1, no_contests=0, ko_wins=7,
+        weight_division='Lightweight', location='Duncan Village, Eastern Cape, South Africa',
+        wins=12, losses=2, draws=1, no_contests=0, ko_wins=7,
         career_start_year=2022, career_end_year=2026,
         verification_status='in_review',
         source_url='https://boxrec.com/en/box-pro/1112709',
-        source_name='BoxRec; FightAnnex cross-reference',
+        source_name='BoxRec; FightAnnex; December 2026 fight reports',
         source_checked_at=NOW(),
         profile_url='https://boxrec.com/en/box-pro/1112709',
-        private_notes='BoxRec profile ID 1112709. Male professional boxer from the Eastern Cape. Current division listed as Lightweight following his move up in 2026. Cross-referenced professional record: 11 wins, 2 losses, 1 draw, 7 KO wins; professional career shown from 2022 to 2026. Previously held the South African Junior Featherweight title. BoxRec page was rate-limited during this update; cross-reference and user-supplied profile details require final BoxRec verification.'
+        private_notes='BoxRec profile ID 1112709. Male professional boxer from Duncan Village, Eastern Cape. Current division: Lightweight. Cross-referenced record updated after his unanimous decision win over Hlumelo Gingxana on 13 December 2026: 12 wins, 2 losses, 1 draw, 7 KO wins. Current South African Lightweight Champion; successfully defended the title against Hlumelo Gingxana. Former South African Junior Featherweight Champion. BoxRec page itself was rate-limited during this update; details cross-checked against FightAnnex and published fight reports. Keep verification status in_review pending direct BoxRec confirmation.'
     WHERE normalized_name='siyabulela hem';
   `);
   await pool.query(`
@@ -686,16 +686,16 @@ async function initializeNetworkTables() {
        wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,
        verification_status,source_url,source_name,source_checked_at,profile_url,private_notes)
     SELECT gen_random_uuid(),'Siyabulela Hem','siyabulela hem','professional','Male',
-      'Lightweight','Eastern Cape, South Africa',11,2,1,0,7,2022,2026,
+      'Lightweight','Duncan Village, Eastern Cape, South Africa',12,2,1,0,7,2022,2026,
       'in_review','https://boxrec.com/en/box-pro/1112709',
-      'BoxRec; FightAnnex cross-reference',NOW(),
+      'BoxRec; FightAnnex; December 2026 fight reports',NOW(),
       'https://boxrec.com/en/box-pro/1112709',
-      'BoxRec profile ID 1112709. Male professional boxer from the Eastern Cape. Current division listed as Lightweight following his move up in 2026. Cross-referenced professional record: 11 wins, 2 losses, 1 draw, 7 KO wins; professional career shown from 2022 to 2026. Previously held the South African Junior Featherweight title. BoxRec page was rate-limited during this update; cross-reference and user-supplied profile details require final BoxRec verification.'
+      'BoxRec profile ID 1112709. Male professional boxer from Duncan Village, Eastern Cape. Current division: Lightweight. Cross-referenced record updated after his unanimous decision win over Hlumelo Gingxana on 13 December 2026: 12 wins, 2 losses, 1 draw, 7 KO wins. Current South African Lightweight Champion; successfully defended the title against Hlumelo Gingxana. Former South African Junior Featherweight Champion. BoxRec page itself was rate-limited during this update; details cross-checked against FightAnnex and published fight reports. Keep verification status in_review pending direct BoxRec confirmation.'
     WHERE NOT EXISTS (
       SELECT 1 FROM zero43_national_fighters WHERE normalized_name='siyabulela hem'
     );
   `);
-  // Refresh Lindani Duba from the BoxRec profile supplied by the user.
+    // Refresh Lindani Duba from the BoxRec profile supplied by the user.
   await pool.query(`
     UPDATE zero43_national_fighters
     SET full_name='Lindani Duba', career_type='professional', gender='Male',
