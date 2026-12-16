@@ -1361,6 +1361,29 @@ async function ensureUserSuppliedNationalBoxers() {
     RETURNING id,full_name,normalized_name,ring_name,weight_division,wins,losses,draws
   `);
   console.log("ZERO43 corrected Sibabalwe Ngoxoza profile:",sibabalweProfileVerified.rows);
+
+  // Populate the public-facing Biography field for the five established ZERO43 profiles.
+  // These updates target existing normalized identities only and never create new boxer rows.
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET biography = CASE normalized_name
+      WHEN 'siyabulela hem' THEN
+        'Siyabulela “Showtime” Hem is a professional boxer from Duncan Village in the Eastern Cape. A former South African Junior Featherweight Champion, he moved up to lightweight and captured the South African Lightweight title with a fifth-round stoppage of Khaya Busakwe in September 2026. He successfully defended the title against Hlumelo Gingxana on 13 December 2026, winning by unanimous decision. His recorded professional record is 12 wins, 2 losses and 1 draw, with 7 knockouts.'
+      WHEN 'qhamani mhlana' THEN
+        'Qhamani “Master Quee” Mhlana is a professional minimumweight boxer from Mdantsane in the Eastern Cape. He became Eastern Cape champion on 21 December 2025 after stopping Bonginkosi Solani in the sixth round. He later recorded a points victory over Athenkosi Tunzi on 4 April 2026. His recorded professional record is 5 wins, 2 losses and 2 draws, with 2 knockouts. The Boxing South Africa November 2026 ratings placed him first among the male Mini Flyweight contenders. He began boxing at Sisonke Boxing Club and has been associated with Rise and Shine Boxing Club.'
+      WHEN 'siseko teyisi' THEN
+        'Siseko “King Panda” Teyisi is an unbeaten South African professional light-flyweight boxer from Mdantsane. A southpaw who made his professional debut in 2023, he has a record of 10 wins, no losses and no draws, with 7 knockouts. He won the IBF Inter-Continental Light Flyweight title in 2025 and the WBC Youth World Light Flyweight title in 2026. His latest recorded fight was an eight-round points victory over Neel Jacamos on 23 May 2026. His manager is Bongani Bozo, and his reported trainer is Vuyani “The Beast” Bungu.'
+      WHEN 'thinumzi gqola' THEN
+        'Thinumzi Gqola is a South African professional minimumweight boxer trained by Ncedo Cecane and associated with Xaba Promotions. He won the South African Minimumweight title in August 2025 by defeating Mthokozisi Ngxaka. He successfully defended the title against Athanathi Mxoli by unanimous decision on 26 June 2026. His recorded professional record is 7 wins and 2 losses, with 1 knockout. He made his professional debut in June 2018.'
+      WHEN 'sibabalwe ngoxoza' THEN
+        'Sibabalwe “The One” Ngoxoza is a southpaw bantamweight boxer from Mdantsane. Before turning professional, he built an outstanding amateur record reported as 357 wins, 7 losses and 1 draw, won two provincial and two national championships, and earned a bronze medal at the Africa Games in Angola in 2025. He began boxing at New Stars Boxing Club and developed at All Stars Boxing Academy under coach Zolile “Gqo” Mahambi. He made his professional debut on 22 November 2026, defeating Vincent Madindo by unanimous decision. His professional record is 1 win, no losses and no draws. His manager is Thembelani “Shakes” Hlombe, and he is associated with Lakhe Promotions.'
+      ELSE biography
+    END,
+    updated_at = NOW()
+    WHERE normalized_name IN (
+      'siyabulela hem','qhamani mhlana','siseko teyisi','thinumzi gqola','sibabalwe ngoxoza'
+    );
+  `);
     console.log("ZERO43 supplied boxer recovery complete:",{saved,failed,total:boxers.length});
   // User-supplied female boxer record for the ZERO43 National Boxer Vault.
   // Keep this explicit correction after the general recovery seed (which defaults its entries to Male).
