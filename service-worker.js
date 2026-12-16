@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-bulk-biography-worklist-20261216";
+const CACHE_NAME = "zero43-copy-fighter-name-batches-20261216";
 
 const APP_FILES = [
   "./",
