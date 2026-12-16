@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-sibabalwe-ngoxoza-biography";
+const CACHE_NAME = "zero43-ngoxoza-the-one-profile";
 
 const APP_FILES = [
   "./",
