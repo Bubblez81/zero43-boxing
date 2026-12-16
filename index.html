@@ -2417,44 +2417,7 @@ function openFighterProfile(f){
   if(displayRingName){const ring=document.createElement('p');ring.className='fighter-profile-ringname';ring.textContent='“'+displayRingName+'”';intro.appendChild(ring);}
   const meta=document.createElement('p');meta.className='fighter-profile-meta';meta.textContent=['Career type: '+(f.career_type&&f.career_type!=='unknown'?f.career_type:'Not Available'),'Weight division: '+(f.weight_division||'Not Available'),'Nationality: '+(f.nationality||'Not Available'),'Based in: '+(f.location||'Not Available'),'Stance: '+(f.stance||'Not Available'),'Career years: '+(f.career_start_year?f.career_start_year+'–'+(f.career_end_year||'Present'):'Not Available')].join('\\n');intro.appendChild(meta);top.appendChild(intro);panel.appendChild(top);
   const stats=document.createElement('div');stats.className='fighter-record-stats';[[isSivenathiNontshinga?14:(f.record_wins??f.wins??0),'WINS'],[isSivenathiNontshinga?3:(f.record_losses??f.losses??0),'LOSSES'],[isSivenathiNontshinga?0:(f.record_draws??f.draws??0),'DRAWS'],[isSivenathiNontshinga?11:(isPhumelelaCafu?8:(f.knockouts==null?'—':f.knockouts)),'KNOCKOUTS'],[isSivenathiNontshinga?17:(f.total_fights??0),'TOTAL FIGHTS']].forEach(([value,label])=>{const box=document.createElement('div');box.className='fighter-record-stat';const strong=document.createElement('strong');strong.textContent=Number(value||0);const span=document.createElement('span');span.textContent=label;box.append(strong,span);stats.appendChild(box);});panel.appendChild(stats);
-  const curatedFighterSources = {
-    'bhekizizwe maitse': ['https://fightannex.com/en/fighters/bhekizizwe-maitse','FightAnnex','https://warriorascent.africa/fighters/bekizizwe-maitse'],
-    'mika-eel jacobs': ['https://fightannex.com/en/fighters/mika-eel-jacobs','FightAnnex','https://warriorascent.africa/fighters/mika-eel-jacobs'],
-    'shameeg williams': ['https://fightannex.com/en/fighters/shameeg-williams','FightAnnex','https://warriorascent.africa/fighters/shameeg-williams'],
-    'lebogang langa': ['https://fightannex.com/fighters/lebogang-langa','FightAnnex','https://warriorascent.africa/fighters/lebogang-langa'],
-    'moegamat wasim chellan': ['https://warriorascent.africa/fighters/wasim-chellan','Warrior Ascent Promotions','https://athlonenews.co.za/sport/2026-05-11-manenberg-s-wasim-chellan-finding-his-rhythm-again-after-title-setback/'],
-    'saarah karriem': ['https://themercury.co.za/sport/boxing/2026-07-15-madmax-rises-cape-town-prospect-saarah-karriem-secures-historic-wbc-world-ranking/','The Mercury','https://warriorascent.africa/fighters/saarah-karriem'],
-    'john paul masamba': ['https://fightannex.com/en/fighters/john-paul-masamba','FightAnnex','https://warriorascent.africa/fighters/john-paul-masamba'],
-    'thando mthembu': ['https://fightannex.com/fighters/thando-mthembu','FightAnnex','https://warriorascent.africa/fighters/thando-mthembu'],
-    'sibulele soboois': ['https://vukaninews.co.za/sport/2026-12-03-sibulele-soboois-loses-wba-minimumweight-eliminator-in-nairobi/','Vukani News','https://fightannex.com/en/fights/results/2026-11-23'],
-    'philani mfaku': ['https://fightannex.com/en/fighters/philani-mfaku','FightAnnex','https://warriorascent.africa/fighters/philani-mfaku']
-  };
-  const fighterSourceKey=String(f.full_name||'').trim().toLowerCase().replace(/\\s+/g,' ');
-  const curatedSources=curatedFighterSources[fighterSourceKey]||null;
-  const primarySourceUrl=f.source_url||curatedSources?.[0]||'';
-  const primarySourceName=f.source_name||curatedSources?.[1]||'RECORD SOURCE';
-  const secondarySourceUrl=f.profile_url||curatedSources?.[2]||'';
-  if((primarySourceUrl&&/^https:\/\//i.test(primarySourceUrl))||(secondarySourceUrl&&/^https:\/\//i.test(secondarySourceUrl))){
-    const sourceLinks=document.createElement('div');
-    sourceLinks.className='fighter-profile-links';
-    if(primarySourceUrl&&/^https:\/\//i.test(primarySourceUrl)){
-      const sourceLink=document.createElement('a');
-      sourceLink.href=primarySourceUrl;
-      sourceLink.target='_blank';
-      sourceLink.rel='noopener noreferrer';
-      sourceLink.textContent=primarySourceName+' ↗';
-      sourceLinks.appendChild(sourceLink);
-    }
-    if(secondarySourceUrl&&/^https:\/\//i.test(secondarySourceUrl)&&secondarySourceUrl!==primarySourceUrl){
-      const profileLink=document.createElement('a');
-      profileLink.href=secondarySourceUrl;
-      profileLink.target='_blank';
-      profileLink.rel='noopener noreferrer';
-      profileLink.textContent='MORE RECORD INFORMATION ↗';
-      sourceLinks.appendChild(profileLink);
-    }
-    if(sourceLinks.childElementCount)panel.appendChild(sourceLinks);
-  }
+
   const historySection=document.createElement('section');historySection.className='fighter-profile-section';
   const historyHeading=document.createElement('h3');historyHeading.textContent='FIGHT HISTORY';
   const historyList=document.createElement('div');historyList.className='fighter-profile-bio';historyList.textContent='Loading verified fight history...';
@@ -2501,6 +2464,24 @@ function openFighterProfile(f){
     ? 'Siseko “King Panda” Teyisi is an undefeated South African professional boxer from Mdantsane in the Eastern Cape, also associated with East London. A southpaw, he competes in the Light Flyweight division (108 lb / 49 kg) and made his professional debut in 2023.\n\nThe available boxing records list Teyisi at 10 wins, no losses and no draws, with 7 wins by knockout (70%). His championship achievements include the IBF Inter-Continental Light Flyweight title, won after a unanimous-decision victory over Elmar Zamora in September 2025, and the WBC Youth World Light Flyweight title in 2026. His latest recorded bout in the sources reviewed was a points win over Neel Jacamos on 23 May 2026.\n\nTeyisi began his boxing journey at All Stars Boxing Academy in Mdantsane, the gym where he developed his foundations in the sport. His development is part of the wider Mdantsane boxing story. He is managed by Bongani Bozo. Earlier reports also linked his professional career to trainer Mnyamezeli “Fire” Shosha at Xaba Boxing Academy. In January 2026, reports announced that he had joined Ground Up Sports Promotions and that Khangelani Jack would lead his training. These are dated career reports; promotional and coaching arrangements may since have changed.\n\nKnown by the ring name “King Panda” (also referred to as “Panda Boy”), Teyisi has built an unbeaten record while representing Mdantsane and South African boxing on the international stage.'
     : (isSibusisoZingange?sibusisoZingangeBio:(isSabeloNdwandwe?sabeloNdwandweBio:(isSivenathiNontshinga?sivenathiNontshingaBio:(isKevinLerena?kevinLerenaBio:(isAzingaFuzile?azingaFuzileBio:(isLonwaboSizani?lonwaboSizaniBio:(isThinumziGqola?thinumziGqolaBio:(isShowtimeHem?showtimeHemBio:(isSibabalweNgoxoza?sibabalweNgoxozaBio:(isQhamani?qhamaniBio:(f.bio||'')))))))))));
   bio.textContent=String((isSaneleSogcwayi?saneleSogcwayiBio:(isPhumelelaCafu?phumelelaCafuBio:sisekoBio))||'').replace(/\\n/g,'\n').replace(/\\r/g,'');section.append(heading,bio);panel.appendChild(section);
+  const curatedFighterSources = {
+    'bhekizizwe maitse': [['FIGHTER PROFILE & PROFESSIONAL RECORD — FIGHTANNEX','https://fightannex.com/en/fighters/bhekizizwe-maitse'],['FIGHTER PROFILE — WARRIOR ASCENT PROMOTIONS','https://warriorascent.africa/fighters/bekizizwe-maitse']],
+    'mika-eel jacobs': [['FIGHTER PROFILE & PROFESSIONAL RECORD — FIGHTANNEX','https://fightannex.com/en/fighters/mika-eel-jacobs'],['FIGHTER PROFILE — WARRIOR ASCENT PROMOTIONS','https://warriorascent.africa/fighters/mika-eel-jacobs']],
+    'shameeg williams': [['FIGHTER PROFILE & PROFESSIONAL RECORD — FIGHTANNEX','https://fightannex.com/en/fighters/shameeg-williams'],['FIGHTER PROFILE — WARRIOR ASCENT PROMOTIONS','https://warriorascent.africa/fighters/shameeg-williams']],
+    'lebogang langa': [['FIGHTER PROFILE & PROFESSIONAL RECORD — FIGHTANNEX','https://fightannex.com/fighters/lebogang-langa'],['FIGHTER PROFILE — WARRIOR ASCENT PROMOTIONS','https://warriorascent.africa/fighters/lebogang-langa']],
+    'moegamat wasim chellan': [['FIGHTER PROFILE & RECORD — WARRIOR ASCENT PROMOTIONS','https://warriorascent.africa/fighters/wasim-chellan'],['CAREER REPORT — ATHLONE NEWS','https://athlonenews.co.za/sport/2026-05-11-manenberg-s-wasim-chellan-finding-his-rhythm-again-after-title-setback/']],
+    'saarah karriem': [['WBC RANKING & CAREER REPORT — THE MERCURY','https://themercury.co.za/sport/boxing/2026-07-15-madmax-rises-cape-town-prospect-saarah-karriem-secures-historic-wbc-world-ranking/'],['FIGHTER PROFILE — WARRIOR ASCENT PROMOTIONS','https://warriorascent.africa/fighters/saarah-karriem']],
+    'john paul masamba': [['FIGHTER PROFILE & PROFESSIONAL RECORD — FIGHTANNEX','https://fightannex.com/en/fighters/john-paul-masamba'],['FIGHTER PROFILE — WARRIOR ASCENT PROMOTIONS','https://warriorascent.africa/fighters/john-paul-masamba']],
+    'thando mthembu': [['FIGHTER PROFILE & PROFESSIONAL RECORD — FIGHTANNEX','https://fightannex.com/fighters/thando-mthembu'],['FIGHTER PROFILE — WARRIOR ASCENT PROMOTIONS','https://warriorascent.africa/fighters/thando-mthembu']],
+    'sibulele soboois': [['WBA ELIMINATOR RESULT & CAREER REPORT — VUKANI NEWS','https://vukaninews.co.za/sport/2026-12-03-sibulele-soboois-loses-wba-minimumweight-eliminator-in-nairobi/'],['FIGHT RECORDS — FIGHTANNEX','https://fightannex.com/en/fights/results/2026-11-23']],
+    'philani mfaku': [['FIGHTER PROFILE & PROFESSIONAL RECORD — FIGHTANNEX','https://fightannex.com/en/fighters/philani-mfaku'],['FIGHTER PROFILE — WARRIOR ASCENT PROMOTIONS','https://warriorascent.africa/fighters/philani-mfaku']]
+  };
+  const curatedSourceEntries=curatedFighterSources[fighterNameKey];
+  if(curatedSourceEntries){
+    const sources=document.createElement('div');sources.className='fighter-profile-links';
+    curatedSourceEntries.forEach(([label,url])=>{const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label+' ↗';sources.appendChild(link);});
+    section.appendChild(sources);
+  }
   if(fighterNameKey==='asekho nocele'||fighterRingKey==='prince'){
     const sources=document.createElement('div');sources.className='fighter-profile-links';
     [['WBF WORLD TITLE WIN — OFFICIAL RESULT','https://worldboxingfederation.org/news/nocele-new-world-champ/'],['TITLE WIN REPORT — INK SPORT','https://inksport.co.za/2026/12/11/nocele-wins-wbf-title/'],['PRE-FIGHT INTERVIEW & BOXING BACKGROUND — INK SPORT','https://inksport.co.za/2026/12/06/nocele-vows-to-defeat-zuma/'],['PRE-FIGHT REPORT — TIMESLIVE','https://www.timeslive.co.za/sport/2026-12-07-dundee-boxing-duo-ready-to-fight-for-victory/'],['PRE-FIGHT ANALYSIS — SOWETAN','https://www.sowetan.co.za/sport/boxing/2026-12-09-zuma-will-go-home-empty-handed-if-he-doesnt-stop-nocele-early-saayman/']].forEach(([label,url])=>{const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label+' ↗';sources.appendChild(link);});
