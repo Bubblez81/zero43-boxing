@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-clean-fighter-biographies";
+const CACHE_NAME = "zero43-pwa-install-enabled";
 
 const APP_FILES = [
   "./",
