@@ -1339,6 +1339,44 @@ async function ensureUserSuppliedNationalBoxers() {
       console.error("ZERO43 boxer recovery failed for "+name+":",error.message);
     }
   }
+  // Add or refresh Asekho Nocele only when a matching record exists; never create duplicates.
+  // Recent activity verified: WBF junior-featherweight title win on 11 December 2026.
+  const asekhoBiography = "Asekho Nocele is an unbeaten South African professional boxer from Mthatha in the Eastern Cape. At 22, he won the vacant World Boxing Federation (WBF) junior-featherweight world title with a split-decision victory over Mxolisi Zuma in Cape Town on 11 December 2026. The win took his professional record to 11 victories, including six stoppages, with no defeats. Before the title fight, Nocele had beaten former South African junior-bantamweight champion Sabelo Ngebiyane in April 2026. He trains under Mzuvukile “Old Bones” Magwaza, assisted by Banele Mniki. His recent title win confirms that he is an active professional boxer.";
+  const asekhoSourceUrl = "https://inksport.co.za/2026/12/11/nocele-wins-wbf-title/";
+  const asekhoSources = "Ink Sport; EWN; Boxing SA";
+  const asekhoNotes = "Activity and record checked 16 December 2026. Ink Sport (11 December 2026) reports Nocele beat Mxolisi Zuma by split decision for the vacant WBF junior-featherweight title and improved to 11-0 with six stoppages. Ink Sport (6 December 2026) reports he was 10-0 before the title bout, had beaten Sabelo Ngebiyane in April 2026, and trains with Mzuvukile “Old Bones” Magwaza, assisted by Banele Mniki. EWN (11 December 2026) is an independent contemporary report on the South African boxing scene. Do not infer a ring nickname, stance, promoter or career debut year.";
+  const asekhoExisting = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='asekho nocele' OR LOWER(TRIM(full_name))='asekho nocele' ORDER BY created_at LIMIT 1"
+  );
+  if (asekhoExisting.rows.length) {
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Asekho Nocele', normalized_name='asekho nocele', ring_name='',
+           career_type='professional', gender='Male', weight_division='Junior Featherweight',
+           location='Mthatha, Eastern Cape, South Africa',
+           wins=11, losses=0, draws=0, no_contests=0, ko_wins=6,
+           biography=$1, verification_status='verified', source_url=$2,
+           source_name=$3, source_checked_at=NOW(), trainer='Mzuvukile "Old Bones" Magwaza',
+           coach='Mzuvukile "Old Bones" Magwaza', private_notes=$4, updated_at=NOW()
+       WHERE id=$5`,
+      [asekhoBiography, asekhoSourceUrl, asekhoSources, asekhoNotes, asekhoExisting.rows[0].id]
+    );
+    console.log("ZERO43 Asekho Nocele profile refreshed; existing Vault record reused.");
+  } else {
+    await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,
+        source_name,source_checked_at,trainer,coach,private_notes)
+       VALUES(gen_random_uuid(),'Asekho Nocele','asekho nocele','','professional','Male',
+        'Junior Featherweight','Mthatha, Eastern Cape, South Africa',
+        11,0,0,0,6,$1,'verified',$2,$3,NOW(),
+        'Mzuvukile "Old Bones" Magwaza','Mzuvukile "Old Bones" Magwaza',$4)`,
+      [asekhoBiography, asekhoSourceUrl, asekhoSources, asekhoNotes]
+    );
+    console.log("ZERO43 Asekho Nocele profile added to the Intelligence Vault.");
+  }
+
   // Re-apply the full Ngoxoza profile notes after the general seed refresh.
   // The existing row ID is retained, so all fight-history links remain attached.
   const sibabalweProfileVerified = await pool.query(`
