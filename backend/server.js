@@ -669,7 +669,7 @@ async function initializeNetworkTables() {
   await pool.query(`
     UPDATE zero43_national_fighters
     SET full_name='Siyabulela Hem', career_type='professional', gender='Male',
-        weight_division='Lightweight', location='Duncan Village, Eastern Cape, South Africa',
+        weight_division='Lightweight', photo_url='https://www.dailydispatch.co.za/resizer/v2/3PPZTBFNC5F3ZJWH5YET37WQLQ.jpg?auth=1f432a84a9be27f04104f37abc3248d0333a84ab97cc68e2a1be158debbde755&focal=1675%2C1049&height=533&width=800', location='Duncan Village, Eastern Cape, South Africa',
         wins=12, losses=2, draws=1, no_contests=0, ko_wins=7,
         career_start_year=2022, career_end_year=2026,
         verification_status='in_review',
@@ -677,16 +677,16 @@ async function initializeNetworkTables() {
         source_name='BoxRec; FightAnnex; December 2026 fight reports',
         source_checked_at=NOW(),
         profile_url='https://boxrec.com/en/box-pro/1112709',
-        private_notes='BoxRec profile ID 1112709. Male professional boxer from Duncan Village, Eastern Cape. Current division: Lightweight. Cross-referenced record updated after his unanimous decision win over Hlumelo Gingxana on 13 December 2026: 12 wins, 2 losses, 1 draw, 7 KO wins. Current South African Lightweight Champion; successfully defended the title against Hlumelo Gingxana. Former South African Junior Featherweight Champion. BoxRec page itself was rate-limited during this update; details cross-checked against FightAnnex and published fight reports. Keep verification status in_review pending direct BoxRec confirmation.'
+        private_notes='BoxRec profile ID 1112709. Male professional boxer from Duncan Village, Eastern Cape. Current division: Lightweight. Cross-referenced record updated after his unanimous decision win over Hlumelo Gingxana on 13 December 2026: 12 wins, 2 losses, 1 draw, 7 KO wins. Current South African Lightweight Champion; successfully defended the title against Hlumelo Gingxana. Former South African Junior Featherweight Champion. Profile photo: Daily Dispatch, credited to Randell Roskruge. BoxRec page itself was rate-limited during this update; details cross-checked against FightAnnex and published fight reports. Keep verification status in_review pending direct BoxRec confirmation.'
     WHERE normalized_name='siyabulela hem';
   `);
   await pool.query(`
     INSERT INTO zero43_national_fighters
       (id,full_name,normalized_name,career_type,gender,weight_division,location,
-       wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,
+       wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,photo_url,
        verification_status,source_url,source_name,source_checked_at,profile_url,private_notes)
     SELECT gen_random_uuid(),'Siyabulela Hem','siyabulela hem','professional','Male',
-      'Lightweight','Duncan Village, Eastern Cape, South Africa',12,2,1,0,7,2022,2026,
+      'Lightweight','Duncan Village, Eastern Cape, South Africa',12,2,1,0,7,2022,2026,'https://www.dailydispatch.co.za/resizer/v2/3PPZTBFNC5F3ZJWH5YET37WQLQ.jpg?auth=1f432a84a9be27f04104f37abc3248d0333a84ab97cc68e2a1be158debbde755&focal=1675%2C1049&height=533&width=800',
       'in_review','https://boxrec.com/en/box-pro/1112709',
       'BoxRec; FightAnnex; December 2026 fight reports',NOW(),
       'https://boxrec.com/en/box-pro/1112709',
