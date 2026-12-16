@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-blank-unverified-bios-20261216";
+const CACHE_NAME = "zero43-vault-biography-import-20261216";
 
 const APP_FILES = [
   "./",
