@@ -1295,30 +1295,47 @@ async function ensureUserSuppliedNationalBoxers() {
     );
   }
   console.log("ZERO43 female boxer record ensured:",{full_name:"Anam Xuza",gender:"Female",weight_division:"Junior Lightweight"});
-  // ZERO43 user-supplied fight record corrections.
-  // Change record totals only; preserve each boxer's name and all other profile details.
-  // Apply only where there is exactly one matching Vault profile.
-  const suppliedRecordCorrections = await pool.query(`
-    UPDATE zero43_national_fighters AS fighter
-    SET wins = correction.wins,
-        losses = correction.losses,
-        draws = correction.draws,
-        no_contests = correction.no_contests,
-        ko_wins = COALESCE(correction.ko_wins, fighter.ko_wins),
-        updated_at = NOW()
-    FROM (VALUES
-      ('luthando thozama ntsangani', 2, 0, 0, 0, 2),
-      ('siphiwe base', 1, 0, 0, 0, 1),
-      ('siyamthanda mbali', 4, 0, 1, 0, 2),
-      ('nolwazi mabaso', 3, 3, 0, 0, NULL)
-    ) AS correction(normalized_name, wins, losses, draws, no_contests, ko_wins)
-    WHERE fighter.normalized_name = correction.normalized_name
-      AND (SELECT COUNT(*) FROM zero43_national_fighters same_name
-           WHERE same_name.normalized_name = correction.normalized_name) = 1
-    RETURNING fighter.full_name, fighter.wins, fighter.losses, fighter.draws,
-              fighter.no_contests, fighter.ko_wins
-  `);
-  console.log("ZERO43 supplied fight record corrections applied:", suppliedRecordCorrections.rows);
+  // Ensure these four user-supplied boxer profiles exist in the shared ZERO43 Intelligence Vault.
+  // Keep divisions and other profile details already on file; do not invent missing information.
+  // User-supplied records remain unverified until independently checked.
+  const sharedVaultBoxers = [
+    { name: "Luthando Thozama Ntsangani", normalized: "luthando thozama ntsangani", gender: "Male", wins: 2, losses: 0, draws: 0, noContests: 0, koWins: 2 },
+    { name: "Siphiwe Base", normalized: "siphiwe base", gender: "Male", wins: 1, losses: 0, draws: 0, noContests: 0, koWins: 1 },
+    { name: "Siyamthanda Mbali", normalized: "siyamthanda mbali", gender: "Male", wins: 4, losses: 0, draws: 1, noContests: 0, koWins: 2 },
+    { name: "Nolwazi Mabaso", normalized: "nolwazi mabaso", gender: "Female", wins: 3, losses: 3, draws: 0, noContests: 0, koWins: null }
+  ];
+  const sharedVaultResults = [];
+  for (const boxer of sharedVaultBoxers) {
+    const existing = await pool.query(
+      "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at LIMIT 1",
+      [boxer.normalized, boxer.name]
+    );
+    if (existing.rows.length) {
+      const updated = await pool.query(
+        `UPDATE zero43_national_fighters
+         SET full_name=$2, normalized_name=$1, gender=$3,
+             wins=$4, losses=$5, draws=$6, no_contests=$7,
+             ko_wins=COALESCE($8,ko_wins),
+             source_name=COALESCE(NULLIF(source_name,''),'User-supplied details; verification pending'),
+             private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),'User-supplied fight record; independent verification pending.'),
+             updated_at=NOW()
+         WHERE id=$9
+         RETURNING id,full_name,gender,weight_division,wins,losses,draws,ko_wins,verification_status`,
+        [boxer.normalized,boxer.name,boxer.gender,boxer.wins,boxer.losses,boxer.draws,boxer.noContests,boxer.koWins,existing.rows[0].id]
+      );
+      sharedVaultResults.push(updated.rows[0]);
+    } else {
+      const inserted = await pool.query(
+        `INSERT INTO zero43_national_fighters
+         (id,full_name,normalized_name,career_type,gender,weight_division,wins,losses,draws,no_contests,ko_wins,verification_status,source_url,source_name,source_checked_at,private_notes)
+         VALUES(gen_random_uuid(),$1,$2,'unknown',$3,'',$4,$5,$6,$7,$8,'unverified','','User-supplied details; verification pending',NOW(),'User-supplied fight record; independent verification pending.')
+         RETURNING id,full_name,gender,weight_division,wins,losses,draws,ko_wins,verification_status`,
+        [boxer.name,boxer.normalized,boxer.gender,boxer.wins,boxer.losses,boxer.draws,boxer.noContests,boxer.koWins]
+      );
+      sharedVaultResults.push(inserted.rows[0]);
+    }
+  }
+  console.log("ZERO43 shared Vault boxer profiles ensured:", sharedVaultResults);
 
   // Correct the five confirmed Mini Flyweight profiles in the live vault.
   // This runs after the seed refresh so older seed rows cannot overwrite the correction.
