@@ -1295,6 +1295,31 @@ async function ensureUserSuppliedNationalBoxers() {
     );
   }
   console.log("ZERO43 female boxer record ensured:",{full_name:"Anam Xuza",gender:"Female",weight_division:"Junior Lightweight"});
+  // ZERO43 user-supplied fight record corrections.
+  // Change record totals only; preserve each boxer's name and all other profile details.
+  // Apply only where there is exactly one matching Vault profile.
+  const suppliedRecordCorrections = await pool.query(`
+    UPDATE zero43_national_fighters AS fighter
+    SET wins = correction.wins,
+        losses = correction.losses,
+        draws = correction.draws,
+        no_contests = correction.no_contests,
+        ko_wins = correction.ko_wins,
+        updated_at = NOW()
+    FROM (VALUES
+      ('luthando thozama ntsangani', 2, 0, 0, 0, 2),
+      ('sip iwe base', 1, 0, 0, 0, 1),
+      ('siyamthanda mbali', 4, 0, 1, 0, 2),
+      ('nolwazi mabaso', 3, 3, 0, 0, 0)
+    ) AS correction(normalized_name, wins, losses, draws, no_contests, ko_wins)
+    WHERE fighter.normalized_name = correction.normalized_name
+      AND (SELECT COUNT(*) FROM zero43_national_fighters same_name
+           WHERE same_name.normalized_name = correction.normalized_name) = 1
+    RETURNING fighter.full_name, fighter.wins, fighter.losses, fighter.draws,
+              fighter.no_contests, fighter.ko_wins
+  `);
+  console.log("ZERO43 supplied fight record corrections applied:", suppliedRecordCorrections.rows);
+
   // Correct the five confirmed Mini Flyweight profiles in the live vault.
   // This runs after the seed refresh so older seed rows cannot overwrite the correction.
   const miniFlyweightCorrections = await pool.query(`
