@@ -695,7 +695,22 @@ async function initializeNetworkTables() {
       SELECT 1 FROM zero43_national_fighters WHERE normalized_name='siyabulela hem'
     );
   `);
-    // Refresh Lindani Duba from the BoxRec profile supplied by the user.
+    // Refresh Thinumzi Gqola's existing Intelligence Vault entry with verified public details.
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET full_name='Thinumzi Gqola', career_type='professional', gender='Male',
+        weight_division='Mini Flyweight', location='Duncan Village, Eastern Cape, South Africa',
+        wins=7, losses=2, draws=0, no_contests=0, ko_wins=1,
+        career_start_year=2018, career_end_year=2026,
+        trainer='Ncedo Cecane', promoter='Xaba Promotions',
+        source_url='https://boxrec.com/en/box-pro/841647',
+        profile_url='https://boxrec.com/en/box-pro/841647',
+        source_name='BoxRec; FightAnnex; Daily Dispatch; The Herald; Ink Sport',
+        source_checked_at=NOW(), verification_status='in_review',
+        private_notes='BoxRec profile ID 841647. Record 7-2-0 with 1 KO; professional debut 24 June 2018. Latest recorded bout: unanimous-decision win over Athanathi Mxoli on 26 June 2026, retaining the South African Mini-Flyweight title. Trainer Ncedo Cecane; associated with Xaba Promotions. Public sources reviewed do not establish a ring name or manager. Record and career history cross-checked against FightAnnex and published fight reports; direct BoxRec verification pending.'
+    WHERE normalized_name='thinumzi gqola';
+  `);
+  // Refresh Lindani Duba from the BoxRec profile supplied by the user.
   await pool.query(`
     UPDATE zero43_national_fighters
     SET full_name='Lindani Duba', career_type='professional', gender='Male',
