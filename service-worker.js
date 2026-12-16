@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-thinumzi-gqola-biography";
+const CACHE_NAME = "zero43-clean-fighter-biographies";
 
 const APP_FILES = [
   "./",
