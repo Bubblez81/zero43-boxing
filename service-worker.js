@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-a-alphabet-complete-20261217";
+const CACHE_NAME = "zero43-a-alphabet-no-duplicate-20261217";
 
 const APP_FILES = [
   "./",
