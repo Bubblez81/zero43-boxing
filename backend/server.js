@@ -1752,6 +1752,50 @@ async function ensureUserSuppliedNationalBoxers() {
   }
 
 
+  // Add or refresh Thando "Vicious Assassin" Ntsangani's active professional profile.
+  const ntsanganiBiography = "Thando “Vicious Assassin” Ntsangani is a South African professional mini-flyweight boxer from Mdantsane in the Eastern Cape. He is a southpaw who developed through the Young Assassins Boxing Club in NU5 Mdantsane under former two-division South African champion and trainer Sikhulule Sidzumo. Ntsangani made his professional debut in May 2026, stopping Khanya Sigetseni in the first round. He then announced himself nationally by knocking out previously unbeaten Eastern Cape prospect Indiphile Ntshangase in the second round of their Steve Tshwete Boxing League contest in Middelburg on 22 November 2026. His verified professional record after that bout is two wins, no losses and no draws, with both victories by stoppage. He is one of the emerging young fighters from Mdantsane's Young Assassins stable.";
+  const ntsanganiSourceUrl = "https://dailydispatch.co.za/sport/boxing/2026-11-23-ntsangani-emerges-as-biggest-star-of-steve-tshwete-boxing-league/";
+  const ntsanganiProfileUrl = "https://fightannex.com/en/fighters/thando-ntsangani";
+  const ntsanganiSources = "Daily Dispatch; The Herald; FightAnnex; The Herald (Young Assassins feature)";
+  const ntsanganiNotes = "Researched 16 December 2026. Daily Dispatch (23 November 2026) confirms Mdantsane southpaw Thando Ntsangani stopped Indiphile Ntshangase in round two in the Steve Tshwete Boxing League. The Herald (18 November 2026) reports Ntsangani had made his professional debut in Mdantsane in May 2026, stopping Khanya Sigetseni in less than one round, and identifies him as one of the top Eastern Cape mini-flyweight prospects. FightAnnex lists the May 3, 2026 win over Khanya Sigetseni as a first-round TKO. The Herald's 6 May 2026 Young Assassins feature identifies Luthando Ntsangani as a left-handed 19-year-old prospect from Sikhulule Sidzumo's Young Assassins club and gives his ring nickname as Vicious Assassin; the later November coverage uses Thando Ntsangani. The matching opponent and fight history indicate the same boxer, but the name variation should be checked against Boxing SA registration before any identity-sensitive publication. The post-22 November record is 2-0-0 with two stoppages. No exact date of birth or official BSA record number was independently confirmed.";
+  const ntsanganiExisting = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name IN ('thando ntsangani','luthando ntsangani') OR LOWER(TRIM(full_name)) IN ('thando ntsangani','luthando ntsangani') ORDER BY created_at LIMIT 1"
+  );
+  if (ntsanganiExisting.rows.length) {
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Thando Ntsangani', normalized_name='thando ntsangani',
+           ring_name='Vicious Assassin', career_type='professional', gender='Male',
+           weight_division='Minimumweight',
+           location='Mdantsane, Eastern Cape, South Africa',
+           wins=2, losses=0, draws=0, no_contests=0, ko_wins=2,
+           career_start_year=2026, career_end_year=NULL, biography=$1,
+           verification_status='verified', source_url=$2, source_name=$3,
+           source_checked_at=NOW(), profile_url=$4,
+           trainer='Sikhulule Sidzumo', coach='Sikhulule Sidzumo',
+           gym='Young Assassins Boxing Club',
+           private_notes=$5, updated_at=NOW()
+       WHERE id=$6`,
+      [ntsanganiBiography, ntsanganiSourceUrl, ntsanganiSources, ntsanganiProfileUrl, ntsanganiNotes, ntsanganiExisting.rows[0].id]
+    );
+    console.log("ZERO43 Thando Ntsangani profile refreshed; existing Vault record reused.");
+  } else {
+    await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,career_start_year,biography,
+        verification_status,source_url,source_name,source_checked_at,profile_url,
+        trainer,coach,gym,private_notes)
+       VALUES(gen_random_uuid(),'Thando Ntsangani','thando ntsangani','Vicious Assassin','professional','Male',
+        'Minimumweight','Mdantsane, Eastern Cape, South Africa',
+        2,0,0,0,2,2026,$1,'verified',$2,$3,NOW(),$4,
+        'Sikhulule Sidzumo','Sikhulule Sidzumo','Young Assassins Boxing Club',$5)`,
+      [ntsanganiBiography, ntsanganiSourceUrl, ntsanganiSources, ntsanganiProfileUrl, ntsanganiNotes]
+    );
+    console.log("ZERO43 Thando Ntsangani profile added to the Intelligence Vault.");
+  }
+
+
 }
 
 // --------------------------------------------------
