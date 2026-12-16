@@ -1665,6 +1665,50 @@ async function ensureUserSuppliedNationalBoxers() {
   }
 
 
+  // Add or refresh Siyamthanda Wophela's sourced active professional profile.
+  // Match the normalized identity first so the seed never creates duplicate Vault entries.
+  const wophelaBiography = "Siyamthanda Wophela is a South African professional boxer born in the rural areas of Mthatha, Eastern Cape. He competes in the minimumweight division and made his professional debut in 2023. His amateur career began at school, where his principal first coached him. He became Eastern Cape champion in 2010 and reclaimed the provincial title in 2011, 2012 and 2013. In 2013 he won gold at the South African National Championships in Bethlehem and was named Best Boxer. He later represented South Africa as an amateur from 2018 to 2020. After moving to Johannesburg, he continued his professional career under coach Bernie Pailman and has been associated with Hotbox Gym and Boxing 5 Promotions. Wophela remained unbeaten through his latest recorded bout, a unanimous-decision victory over Iviwe Mgema on 1 November 2026. Combining the June 2026 reported record of 5 wins, no losses and 1 draw with his subsequent August and November victories, his record is 7 wins, no losses and 1 draw, including 3 knockout or stoppage wins.";
+  const wophelaSourceUrl = "https://www.citizen.co.za/fourways-review/sports-news/local-sports/2026/06/24/from-rural-school-grounds-to-pro-boxing-ring/";
+  const wophelaProfileUrl = "https://fightannex.com/en/fighters/siyanthanda-wophela";
+  const wophelaSources = "Fourways Review (The Citizen); Boxing South Africa; FightAnnex; Ready to Fight; Randburg Sun";
+  const wophelaNotes = "Research checked 16 December 2026. Fourways Review/The Citizen (24 June 2026) reports Wophela was born in rural Mthatha, trains at Hotbox Gym, won Eastern Cape titles in 2010-2013, won the 2013 SA National Championships and Best Boxer award, represented South Africa from 2018-2020, turned professional in 2023 under Bernie Pailman, and was 5-0-1 before his scheduled 1 August 2026 bout. Boxing South Africa's August 2026 results report confirms he defeated George Kandulo by KO in round 4 on 1 August. FightAnnex lists a unanimous-decision win over Iviwe Mgema on 1 November 2026. Ready to Fight lists 6-0-1 with 3 KOs before that November win; therefore the post-November record is 7-0-1 with 3 KOs. FightAnnex spells the first name Siyanthanda and the BSA results PDF spells it Sivamthanda; The Citizen and Ready to Fight use Siyamthanda. These refer to the same boxer based on matching opponents and fight history. Randburg Sun (27 August 2026) reports he lives in Randburg and trains under Bernie Pailman. No ring nickname or stance has been independently confirmed.";
+  const wophelaExisting = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='siyamthanda wophela' OR normalized_name='siyanthanda wophela' OR LOWER(TRIM(full_name)) IN ('siyamthanda wophela','siyanthanda wophela','sivamthanda wophela') ORDER BY created_at LIMIT 1"
+  );
+  if (wophelaExisting.rows.length) {
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Siyamthanda Wophela', normalized_name='siyamthanda wophela',
+           ring_name='', career_type='professional', gender='Male',
+           weight_division='Minimumweight',
+           location='Mthatha, Eastern Cape, South Africa',
+           wins=7, losses=0, draws=1, no_contests=0, ko_wins=3,
+           career_start_year=2023, career_end_year=NULL, biography=$1,
+           verification_status='verified', source_url=$2, source_name=$3,
+           source_checked_at=NOW(), profile_url=$4,
+           trainer='Bernie Pailman', coach='Bernie Pailman',
+           gym='Hotbox Gym', promoter='Boxing 5 Promotions',
+           private_notes=$5, updated_at=NOW()
+       WHERE id=$6`,
+      [wophelaBiography, wophelaSourceUrl, wophelaSources, wophelaProfileUrl, wophelaNotes, wophelaExisting.rows[0].id]
+    );
+    console.log("ZERO43 Siyamthanda Wophela profile refreshed; existing Vault record reused.");
+  } else {
+    await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,career_start_year,biography,verification_status,
+        source_url,source_name,source_checked_at,profile_url,trainer,coach,gym,promoter,private_notes)
+       VALUES(gen_random_uuid(),'Siyamthanda Wophela','siyamthanda wophela','','professional','Male',
+        'Minimumweight','Mthatha, Eastern Cape, South Africa',
+        7,0,1,0,3,2023,$1,'verified',$2,$3,NOW(),$4,
+        'Bernie Pailman','Bernie Pailman','Hotbox Gym','Boxing 5 Promotions',$5)`,
+      [wophelaBiography, wophelaSourceUrl, wophelaSources, wophelaProfileUrl, wophelaNotes]
+    );
+    console.log("ZERO43 Siyamthanda Wophela profile added to the Intelligence Vault.");
+  }
+
+
 }
 
 // --------------------------------------------------
