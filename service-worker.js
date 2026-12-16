@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v105-highlights-card-label";
+const CACHE_NAME = "zero43-boxing-v106-highlights-exclusive-section";
 
 const APP_FILES = [
   "./",
