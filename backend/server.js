@@ -1557,6 +1557,8 @@ async function ensureUserSuppliedNationalBoxers() {
       ELSE biography
     END,
     manager = CASE WHEN normalized_name='siseko teyisi' THEN 'Bongani Bozo' ELSE manager END,
+    trainer = CASE WHEN normalized_name='siseko teyisi' THEN 'Vuyani “The Beast” Bungu (assisted by Dudu Bungu; reported October 2026)' ELSE trainer END,
+    gym = CASE WHEN normalized_name='siseko teyisi' THEN 'Not publicly confirmed' ELSE gym END,
     updated_at = NOW()
     WHERE normalized_name IN (
       'siyabulela hem','qhamani mhlana','siseko teyisi','thinumzi gqola','sibabalwe ngoxoza'
