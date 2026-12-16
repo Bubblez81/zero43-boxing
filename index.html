@@ -3201,7 +3201,8 @@ function makeCard(video) {
     const badge = document.createElement("div");
     badge.className = "live-label";
     const liveState = video.liveStatus || "live";
-    badge.textContent = liveState === "highlight" ? "FIGHT HIGHLIGHT" : liveState === "upcoming" ? "UPCOMING" : liveState === "replay" ? "REPLAY" : "● LIVE NOW";
+    const isFightHighlight = liveState === "highlight" || String(video.highlightType || "").toUpperCase() === "FIGHT HIGHLIGHTS";
+    badge.textContent = isFightHighlight ? "HIGHLIGHTS" : liveState === "upcoming" ? "UPCOMING" : liveState === "replay" ? "REPLAY" : "● LIVE NOW";
     thumb.appendChild(badge);
   }
 
