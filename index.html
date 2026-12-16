@@ -1826,7 +1826,7 @@ let activeHighlightFilter="ALL";
 function loadNetworkHighlights(){
   const results=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
   results.innerHTML="";
-  const eligible=videos.filter(v=>["VIDEOS","FEATURED","LIVE"].includes(v.category));
+  const eligible=videos.filter(v=>["VIDEOS","FEATURED","LIVE"].includes(v.category) && !isLiveFightHighlight(v));
   if(!eligible.length){notice.textContent="The ZERO43 Highlights Centre is ready. Published fight footage, interviews and boxing features will appear here as they are added by ZERO43 Media.";return;}
   const types=["ALL","FIGHT HIGHLIGHTS","INTERVIEWS","PRESS CONFERENCES","WEIGH-INS","BEHIND THE SCENES","GENERAL"];
   const filters=document.createElement("div");filters.className="network-tabs";filters.style.gridColumn="1/-1";
@@ -2431,7 +2431,7 @@ function openFighterProfile(f){
     return names.some(name=>name.length>2&&haystack.includes(name));
   });
   const trainingVideos=matchedVideos.filter(v=>String(v.category||"").toUpperCase()==="TRAINING");
-  const highlightVideos=matchedVideos.filter(v=>["FEATURED","LIVE","VIDEOS"].includes(String(v.category||"").toUpperCase()));
+  const highlightVideos=matchedVideos.filter(v=>["FEATURED","LIVE","VIDEOS"].includes(String(v.category||"").toUpperCase()) && !isLiveFightHighlight(v));
   function addFighterVideoSection(title,list,emptyText){
     const section=document.createElement("section");section.className="fighter-profile-section";
     const heading=document.createElement("h3");heading.textContent=title;section.appendChild(heading);
@@ -3231,13 +3231,19 @@ function makeCard(video) {
 }
 
 /* RENDER HOME */
+function isLiveFightHighlight(video) {
+  return String(video?.category || "").toUpperCase() === "LIVE" &&
+    (String(video?.liveStatus || "").toLowerCase() === "highlight" ||
+     String(video?.highlightType || "").toUpperCase() === "FIGHT HIGHLIGHTS");
+}
+
 function renderVideos() {
   const grid = document.getElementById("videoGrid");
   const featured = document.getElementById("featuredGrid");
   grid.innerHTML = "";
   featured.innerHTML = "";
 
-  videos.filter(video => video.category !== "MANAGER ACADEMY").forEach(video => {
+  videos.filter(video => video.category !== "MANAGER ACADEMY" && !isLiveFightHighlight(video)).forEach(video => {
     grid.appendChild(makeCard(video));
     if(video.category === "FEATURED" || video.category === "LIVE") {
       featured.appendChild(makeCard(video));
@@ -3300,9 +3306,9 @@ function showPage(page,button,fromPopState=false) {
 
     const matchingVideos = videos.filter(video => {
       if(page === "VIDEOS") {
-        return video.category === "VIDEOS" || video.category === "FEATURED";
+        return (video.category === "VIDEOS" || video.category === "FEATURED") && !isLiveFightHighlight(video);
       }
-      return video.category === page;
+      return video.category === page && !isLiveFightHighlight(video);
     });
 
     if(page !== "LIVE" && matchingVideos.length === 0) {
@@ -3344,7 +3350,7 @@ function renderLiveHub() {
   const tabs = document.createElement("div"); tabs.className = "live-hub-tabs";
   filters.forEach(([key,label]) => {const b=document.createElement("button");b.type="button";b.textContent=label;if(activeLiveFilter===key)b.classList.add("active");b.onclick=()=>{activeLiveFilter=key;renderLiveHub();};tabs.appendChild(b);});
   root.appendChild(tabs);
-  const shown=liveItems.filter(v=>{const state=String(v.liveStatus||"live").toLowerCase(),region=String(v.liveRegion||"international").toLowerCase(),kind=String(v.highlightType||"").toUpperCase();if(activeLiveFilter==="LIVE")return state==="live";if(activeLiveFilter==="UPCOMING")return state==="upcoming";if(activeLiveFilter==="HIGHLIGHTS")return state==="highlight"||kind==="FIGHT HIGHLIGHTS";if(activeLiveFilter==="REPLAY")return state==="replay"&&kind!=="FIGHT HIGHLIGHTS";if(activeLiveFilter==="INTERNATIONAL")return region==="international";if(activeLiveFilter==="AFRICAN")return region==="african";if(activeLiveFilter==="SOUTH AFRICAN")return region==="south-african";return true;});
+  const shown=liveItems.filter(v=>{const state=String(v.liveStatus||"live").toLowerCase(),region=String(v.liveRegion||"international").toLowerCase(),kind=String(v.highlightType||"").toUpperCase(),isHighlight=isLiveFightHighlight(v);if(activeLiveFilter==="HIGHLIGHTS")return isHighlight;if(isHighlight)return false;if(activeLiveFilter==="LIVE")return state==="live";if(activeLiveFilter==="UPCOMING")return state==="upcoming";if(activeLiveFilter==="REPLAY")return state==="replay";if(activeLiveFilter==="INTERNATIONAL")return region==="international";if(activeLiveFilter==="AFRICAN")return region==="african";if(activeLiveFilter==="SOUTH AFRICAN")return region==="south-african";return true;});
   const heading=document.createElement("h3");heading.className="live-hub-section-title";heading.textContent=filters.find(x=>x[0]===activeLiveFilter)?.[1]||"ALL BOXING BROADCASTS";root.appendChild(heading);
   const grid=document.createElement("div");grid.className="live-hub-grid";
   shown.forEach(v=>grid.appendChild(makeCard(v)));
