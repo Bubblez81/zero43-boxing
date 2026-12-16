@@ -4334,7 +4334,7 @@ async function ensureThirdTenDecember2026BoxerProfiles() {
   ];
   const results=[];
   for (const p of profiles) {
-    const normalized=p.name.toLowerCase().replace(/\\s+/g," ").trim();
+    const normalized=p.name.toLowerCase().replace(/\s+/g," ").trim();
     const existing=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at LIMIT 1",[normalized,p.name]);
     if(existing.rows.length){
       const updated=await pool.query(
