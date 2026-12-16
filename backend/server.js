@@ -760,7 +760,7 @@ async function initializeNetworkTables() {
           source_checked_at=NOW(), private_notes=$12
       WHERE normalized_name=$1
     `, [boxer.normalized,boxer.name,ringName,boxer.type,boxer.division,boxer.location,
-         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes,boxer.photo||null]);
+         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
     await pool.query(`
       INSERT INTO zero43_national_fighters
         (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
@@ -770,7 +770,7 @@ async function initializeNetworkTables() {
              $10,$11,'in_review','User-supplied details; verification pending',NOW(),$12
       WHERE NOT EXISTS (SELECT 1 FROM zero43_national_fighters WHERE normalized_name=$1::varchar(200))
     `, [boxer.normalized,boxer.name,ringName,boxer.type,boxer.division,boxer.location,
-         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes,boxer.ko_wins??null]);
+         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
   }
   // Add/update three more user-supplied professional boxer profiles.
   const suppliedBoxers = [
