@@ -1492,6 +1492,45 @@ async function ensureUserSuppliedNationalBoxers() {
     [abeloBiography]
   );
   console.log("ZERO43 Abelo Tokwe biography update matched records:", abeloUpdate.rowCount);
+
+  // Ensure Hekkie Budler's researched profile exists in the shared Intelligence Vault.
+  // Match both his ring name and birth name so a prior alias record is updated, not duplicated.
+  const hekkieBiography = "Hekkie “The Hexecutioner” Budler, born Hector Budler, is a South African former professional boxer from Johannesburg. He turned professional in 2007 and competed at minimumweight and light-flyweight. Budler built an outstanding career across two weight divisions, winning the WBA and IBO minimumweight world titles and later capturing the WBA (Super), IBF and The Ring light-flyweight championships in 2018. His 35 professional victories included 11 wins by knockout, alongside five defeats and no draws. He was trained and managed by Colin “Nomakanjani” Nathan. Budler retired in March 2024 after his final bout, a 2023 loss to Kenshiro Teraji, and continued contributing to boxing as a commentator, analyst and fitness trainer.";
+  const hekkieSourceUrl = "https://www.timeslive.co.za/sport/2024-03-20-im-going-out-on-my-own-terms-hekkie-budler-retires-from-boxing/";
+  const hekkieProfileUrl = "https://fightrec.com/boxers/hekkie-budler";
+  const hekkieSources = "TimesLIVE (retirement, record and trainer); FightRec (record, birthplace, stance, career years and titles); World Boxing Association (official boxer profile and record); Sowetan (career legacy and post-retirement work); BoxRec (career and title history).";
+  const hekkieNotes = "Research cross-check: TimesLIVE retirement report (20 March 2024); FightRec profile (35-5-0, 11 KO, born 18 May 1988, Johannesburg, orthodox, active 2007-2023, minimumweight/light-flyweight); WBA profile (35 wins, 5 losses, 0 draws); Sowetan feature (retired March 2024, trainer/manager Colin Nathan, commentator and fitness trainer); BoxRec title history. Public record is 35-5-0 with 11 KO wins. Last bout was against Kenshiro Teraji in September 2023. Biography reviewed 16 December 2026.";
+  const hekkieExisting = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name IN ('hekkie budler','hector budler') OR LOWER(TRIM(full_name)) IN ('hekkie budler','hector budler') ORDER BY created_at LIMIT 1"
+  );
+  if (hekkieExisting.rows.length) {
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Hekkie Budler', normalized_name='hekkie budler', ring_name='The Hexecutioner',
+           career_type='professional', gender='Male', weight_division='Minimumweight / Light Flyweight',
+           location='Johannesburg, Gauteng, South Africa', stance='Orthodox',
+           wins=35, losses=5, draws=0, no_contests=0, ko_wins=11,
+           career_start_year=2007, career_end_year=2023,
+           biography=$1, source_url=$2, source_name=$3, source_checked_at=NOW(),
+           profile_url=$4, trainer='Colin Nathan', manager='Colin Nathan',
+           verification_status='in_review', private_notes=$5, updated_at=NOW()
+       WHERE id=$6`,
+      [hekkieBiography, hekkieSourceUrl, hekkieSources, hekkieProfileUrl, hekkieNotes, hekkieExisting.rows[0].id]
+    );
+    console.log("ZERO43 Hekkie Budler profile refreshed; existing Vault record reused.");
+  } else {
+    await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,stance,
+        wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
+        verification_status,source_url,source_name,source_checked_at,profile_url,trainer,manager,private_notes)
+       VALUES(gen_random_uuid(),'Hekkie Budler','hekkie budler','The Hexecutioner','professional','Male',
+        'Minimumweight / Light Flyweight','Johannesburg, Gauteng, South Africa','Orthodox',
+        35,5,0,0,11,2007,2023,$1,'in_review',$2,$3,NOW(),$4,'Colin Nathan','Colin Nathan',$5)`,
+      [hekkieBiography, hekkieSourceUrl, hekkieSources, hekkieProfileUrl, hekkieNotes]
+    );
+    console.log("ZERO43 Hekkie Budler profile added to the Intelligence Vault.");
+  }
 }
 
 // --------------------------------------------------
