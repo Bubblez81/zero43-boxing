@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-features-script-fix-20261217";
+const CACHE_NAME = "zero43-a-boxers-update-20261217";
 
 const APP_FILES = [
   "./",
