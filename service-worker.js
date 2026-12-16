@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v110-siseko-photo-always";
+const CACHE_NAME = "zero43-boxing-v111-siseko-full-portrait";
 
 const APP_FILES = [
   "./",
