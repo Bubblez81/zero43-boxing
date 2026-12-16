@@ -1822,7 +1822,7 @@ async function ensureUserSuppliedNationalBoxers() {
     "bio": "Bhekizizwe “Dr Sleep” Maitse is a South African professional boxer who competes in the featherweight division. FightAnnex lists him with a professional record of 9 wins, 3 losses and 1 draw, including 4 knockout victories. His recorded professional debut was in September 2022. His 2025 campaign included reaching the WBC Boxing Grand Prix semi-finals. His latest completed result confirmed in the sources checked for this profile was a majority-decision defeat to Kago Raokgwathile in June 2026; a later December bout was listed as scheduled, so no result from that event is assumed.",
     "source": "https://fightannex.com/en/fighters/bhekizizwe-maitse",
     "sourceName": "FightAnnex",
-    "profile": "https://warriorascent.africa/fighters/bhekizizwe-maitse",
+    "profile": "https://warriorascent.africa/fighters/bekizizwe-maitse",
     "verify": "verified",
     "notes": "Researched 16 December 2026. FightAnnex lists 9-3-1 with 4 KOs, South African featherweight, southpaw, pro debut 25 September 2022; latest completed bout shown is a majority-decision loss to Kago Raokgwathile on 26 June 2026. FightAnnex announced a 16 December 2026 bout vs Sabelo Ngebinyana, but the event was still scheduled for 17:00 SAST when checked, so no result has been added. Warrior Ascent Promotions' fighter directory lists Maitse among its South African fighters and describes his 2025 WBC Boxing Grand Prix semi-final run."
   },
