@@ -1796,6 +1796,318 @@ async function ensureUserSuppliedNationalBoxers() {
   }
 
 
+
+  // ZERO43 researched ten-boxer batch — upsert into the existing Intelligence Vault.
+  // Matching names and aliases prevents imported BSA licensee rows becoming duplicates.
+  const warriorAscentBatchBoxers = [
+  {
+    "name": "Bhekizizwe Maitse",
+    "normalized": "bhekizizwe maitse",
+    "aliases": [
+      "bhekizizwe maitse",
+      "bekizizwe maitse"
+    ],
+    "ring": "Dr Sleep",
+    "gender": "Male",
+    "division": "Featherweight",
+    "location": "South Africa",
+    "stance": "Southpaw",
+    "wins": 9,
+    "losses": 3,
+    "draws": 1,
+    "ko": 4,
+    "start": 2022,
+    "trainer": "",
+    "gym": "",
+    "bio": "Bhekizizwe “Dr Sleep” Maitse is a South African professional boxer who competes in the featherweight division. FightAnnex lists him with a professional record of 9 wins, 3 losses and 1 draw, including 4 knockout victories. His recorded professional debut was in September 2022. His 2025 campaign included reaching the WBC Boxing Grand Prix semi-finals. His latest completed result confirmed in the sources checked for this profile was a majority-decision defeat to Kago Raokgwathile in June 2026; a later December bout was listed as scheduled, so no result from that event is assumed.",
+    "source": "https://fightannex.com/en/fighters/bhekizizwe-maitse",
+    "sourceName": "FightAnnex",
+    "profile": "https://warriorascent.africa/fighters/bhekizizwe-maitse",
+    "verify": "verified",
+    "notes": "Researched 16 December 2026. FightAnnex lists 9-3-1 with 4 KOs, South African featherweight, southpaw, pro debut 25 September 2022; latest completed bout shown is a majority-decision loss to Kago Raokgwathile on 26 June 2026. FightAnnex announced a 16 December 2026 bout vs Sabelo Ngebinyana, but the event was still scheduled for 17:00 SAST when checked, so no result has been added. Warrior Ascent Promotions' fighter directory lists Maitse among its South African fighters and describes his 2025 WBC Boxing Grand Prix semi-final run."
+  },
+  {
+    "name": "Mika-eel Jacobs",
+    "normalized": "mika-eel jacobs",
+    "aliases": [
+      "mika-eel jacobs",
+      "mika eel jacobs"
+    ],
+    "ring": "Silent Assassin",
+    "gender": "Male",
+    "division": "Super Lightweight",
+    "location": "Mitchell's Plain, Cape Town, Western Cape, South Africa",
+    "stance": "",
+    "wins": 7,
+    "losses": 0,
+    "draws": 0,
+    "ko": 4,
+    "start": 2025,
+    "trainer": "",
+    "gym": "",
+    "bio": "Mika-eel “Silent Assassin” Jacobs is an unbeaten South African professional boxer from Mitchell’s Plain, Cape Town, competing in the super-lightweight division. His verified record in the latest profiles checked is 7 wins, no losses and no draws, with 4 victories by knockout. He made his professional debut in August 2025 and built his record through a series of wins in South Africa. On 13 August 2026, he stopped Sanele Msimang in the second round at The Fight for Education in Johannesburg.",
+    "source": "https://fightannex.com/en/fighters/mika-eel-jacobs",
+    "sourceName": "FightAnnex",
+    "profile": "https://warriorascent.africa/fighters/mika-eel-jacobs",
+    "verify": "verified",
+    "notes": "Research checked 16 December 2026. FightAnnex and Warrior Ascent Promotions list 7-0-0 with 4 KOs, super lightweight. FightAnnex records a second-round KO over Sanele Msimang on 13 August 2026 as his latest bout, after wins over Solomon Lere, Gift Bholo, Otlotleng Moncwana, Luthando Mkwini, Sacha Thesner and Mayamiko Mozland. Warrior Ascent describes him as a Mitchell's Plain boxer. No trainer or stance has been added because the reviewed sources did not consistently confirm them."
+  },
+  {
+    "name": "Shameeg Williams",
+    "normalized": "shameeg williams",
+    "aliases": [
+      "shameeg williams",
+      "shemeeg williams"
+    ],
+    "ring": "Don",
+    "gender": "Male",
+    "division": "Super Featherweight",
+    "location": "Western Cape, South Africa",
+    "stance": "",
+    "wins": 11,
+    "losses": 3,
+    "draws": 0,
+    "ko": 6,
+    "start": 2023,
+    "trainer": "",
+    "gym": "",
+    "bio": "Shameeg “Don” Williams is a South African professional boxer from the Western Cape who competes in the super-featherweight division. His record is 11 wins, 3 losses and no draws, with 6 knockout or stoppage victories. He made his professional debut in June 2023 and has competed on cards in both Cape Town and Johannesburg. Williams returned to winning form on 13 August 2026, stopping Wezi Jonathan Chirwa in the fifth round at The Fight for Education in Johannesburg.",
+    "source": "https://fightannex.com/en/fighters/shameeg-williams",
+    "sourceName": "FightAnnex",
+    "profile": "https://warriorascent.africa/fighters/shameeg-williams",
+    "verify": "verified",
+    "notes": "Research checked 16 December 2026. FightAnnex and Warrior Ascent Promotions list 11-3-0 with 6 KOs in the super-featherweight division. Latest completed bout in the reviewed sources: TKO round 5 over Wezi Jonathan Chirwa on 13 August 2026. FightAnnex lists a bout against Sandile Dumisa on the One Nation date, but the promoter's published card only confirmed two matchups and no result was available at the time of research. Pro debut listed 23 June 2023."
+  },
+  {
+    "name": "Lebogang Langa",
+    "normalized": "lebogang langa",
+    "aliases": [
+      "lebogang langa"
+    ],
+    "ring": "Son",
+    "gender": "Male",
+    "division": "Super Bantamweight",
+    "location": "South Africa",
+    "stance": "",
+    "wins": 8,
+    "losses": 0,
+    "draws": 0,
+    "ko": 6,
+    "start": 2024,
+    "trainer": "",
+    "gym": "",
+    "bio": "Lebogang “Son” Langa is an unbeaten South African professional boxer in the super-bantamweight division. He has a record of 8 wins, no losses and no draws, with 6 victories by knockout or stoppage. Langa made his professional debut in June 2024 and progressed through a series of wins in Gauteng. On 21 August 2026, he stopped Vusi Ngcamu in the third round at the Black Flag event to win the Gauteng junior-featherweight title.",
+    "source": "https://fightannex.com/fighters/lebogang-langa",
+    "sourceName": "FightAnnex",
+    "profile": "https://warriorascent.africa/fighters/lebogang-langa",
+    "verify": "verified",
+    "notes": "Research checked 16 December 2026. FightAnnex and Warrior Ascent Promotions list 8-0-0 with 6 KOs, super bantamweight. Latest completed bout: TKO round 3 over Vusi Ngcamu on 21 August 2026 at Black Flag; the result won the Gauteng junior-featherweight title. Pro debut 29 June 2024. No birthplace, trainer or stance has been inferred."
+  },
+  {
+    "name": "Moegamat Wasim Chellan",
+    "normalized": "moegamat wasim chellan",
+    "aliases": [
+      "moegamat wasim chellan",
+      "wasim chellan",
+      "wassim chellan"
+    ],
+    "ring": "Kleurling",
+    "gender": "Male",
+    "division": "Welterweight",
+    "location": "Manenberg, Cape Town, Western Cape, South Africa",
+    "stance": "Orthodox",
+    "wins": 13,
+    "losses": 2,
+    "draws": 0,
+    "ko": 8,
+    "start": 2020,
+    "trainer": "Felix Venganayi",
+    "gym": "Blood, Sweat and Tears",
+    "bio": "Moegamat Wasim “Kleurling” Chellan is a South African welterweight from Manenberg, Cape Town. Warrior Ascent Promotions' updated fighter record lists him at 13 wins, 2 losses and no draws, with 8 knockout or stoppage wins. He has rebuilt momentum after a South African welterweight title setback, recording a run of stoppage victories in 2026. On 30 October 2026, he stopped Martin Achebi in the fourth round to win the vacant ABU African welterweight title. Contemporary reporting identifies Felix Venganayi as his trainer at Blood, Sweat and Tears gym.",
+    "source": "https://warriorascent.africa/fighters/wasim-chellan",
+    "sourceName": "Warrior Ascent Promotions",
+    "profile": "https://athlonenews.co.za/sport/2026-05-11-manenberg-s-wasim-chellan-finding-his-rhythm-again-after-title-setback/",
+    "verify": "in_review",
+    "notes": "Research checked 16 December 2026. Warrior Ascent Promotions lists 13-2-0 with 8 KOs as of 23 November 2026 and records a 30 October 2026 TKO round 4 over Martin Achebi for the vacant ABU African welterweight title. Athlone News (11 May 2026) confirms Manenberg background, trainer Felix Venganayi, Blood Sweat and Tears gym, and two stoppage wins after the August 2025 South African title loss. Important record discrepancy: BoxingRank's Wassim Chellan page reports 9-2-0 with 2 KOs, while Warrior Ascent reports 13-2-0 with 8 KOs and a later October 2026 bout. Profile marked in_review until the independent record discrepancy is reconciled. BSA's 2026/2027 licensee list uses the registered name Moegamat Wasim Chellan."
+  },
+  {
+    "name": "Saarah Karriem",
+    "normalized": "saarah karriem",
+    "aliases": [
+      "saarah karriem"
+    ],
+    "ring": "MadMax",
+    "gender": "Female",
+    "division": "Super Featherweight",
+    "location": "Cape Town, Western Cape, South Africa",
+    "stance": "",
+    "wins": 3,
+    "losses": 0,
+    "draws": 0,
+    "ko": 0,
+    "start": 2025,
+    "trainer": "Zain Karriem",
+    "gym": "",
+    "bio": "Saarah “MadMax” Karriem is a South African female professional boxer from Cape Town who competes in the super-featherweight division. She was listed at 3 wins, no losses and no draws in the latest completed record checked before her December 2026 title bout. Karriem began her professional career in April 2025 and has a background in kickboxing and family-led martial arts training. Her father, Zain Karriem, is also her coach. In July 2026 she entered the World Boxing Council's super-featherweight ratings, and she was announced to challenge Samkelo Mbambo for the vacant WBC Youth female super-featherweight world title on 16 December 2026. That bout's result is not included here.",
+    "source": "https://themercury.co.za/sport/boxing/2026-07-15-madmax-rises-cape-town-prospect-saarah-karriem-secures-historic-wbc-world-ranking/",
+    "sourceName": "The Mercury",
+    "profile": "https://warriorascent.africa/fighters/saarah-karriem",
+    "verify": "verified",
+    "notes": "Research checked 16 December 2026. The Mercury (15 July 2026) reports Karriem was 3-0, aged 22, ranked WBC No.16 in super featherweight and trained by her father Zain Karriem; she began pro boxing in April 2025 and has kickboxing experience. Warrior Ascent Promotions lists 3-0-0 as at 9 September 2026. WBC article (9 December 2026) confirms the 16 December 2026 vacant WBC Youth women's super-featherweight title bout against Samkelo Mbambo, scheduled for 17:00 SAST. At the time this profile was prepared, the bout had not started; no result has been inferred."
+  },
+  {
+    "name": "John Paul Masamba",
+    "normalized": "john paul masamba",
+    "aliases": [
+      "john paul masamba",
+      "john-paul masamba"
+    ],
+    "ring": "Yasuke",
+    "gender": "Male",
+    "division": "Lightweight",
+    "location": "Osaka, Japan / South African",
+    "stance": "Orthodox",
+    "wins": 5,
+    "losses": 0,
+    "draws": 0,
+    "ko": 2,
+    "start": 2025,
+    "trainer": "",
+    "gym": "",
+    "bio": "John Paul “Yasuke” Masamba is an unbeaten South African professional boxer competing in the lightweight division. His latest verified record is 5 wins, no losses and no draws, with 2 knockout or stoppage victories. He made his professional debut on 30 March 2025 and has continued developing his career in Japan, where he is based in Osaka. His most recent recorded victory was an eight-round split decision over Xiaotao Su at Yamato Arena in Osaka on 11 July 2026. FightAnnex listed his next contest against Kyeong Hun Kang for 18 December 2026; that scheduled bout is not counted as a completed result.",
+    "source": "https://fightannex.com/en/fighters/john-paul-masamba",
+    "sourceName": "FightAnnex",
+    "profile": "https://warriorascent.africa/fighters/john-paul-masamba",
+    "verify": "verified",
+    "notes": "Research checked 16 December 2026. FightAnnex lists 5-0-0 with 2 KOs, lightweight, orthodox, 5 ft 8 in, South African nationality and pro debut 30 March 2025. Latest bout: split-decision win over Xiaotao Su on 11 July 2026 in Osaka. FightAnnex lists a next fight vs Kyeong Hun Kang on 18 December 2026; no result included. Warrior Ascent describes him as developing in Osaka."
+  },
+  {
+    "name": "Thando Mthembu",
+    "normalized": "thando mthembu",
+    "aliases": [
+      "thando mthembu"
+    ],
+    "ring": "Marvellous",
+    "gender": "Male",
+    "division": "Flyweight",
+    "location": "South Africa",
+    "stance": "",
+    "wins": 2,
+    "losses": 0,
+    "draws": 0,
+    "ko": 1,
+    "start": 2026,
+    "trainer": "",
+    "gym": "",
+    "bio": "Thando “Marvellous” Mthembu is an unbeaten South African professional boxer in the flyweight division. His recorded professional record is 2 wins, no losses and no draws, with 1 knockout or stoppage victory. He made his professional debut in June 2026 with a third-round stoppage of Sibongumusa Ngobeni, then followed it with a six-round unanimous-decision win over Lucky Nyembezi on 21 August 2026 at Black Flag in Johannesburg. No later completed result was confirmed in the sources checked for this profile.",
+    "source": "https://fightannex.com/fighters/thando-mthembu",
+    "sourceName": "FightAnnex",
+    "profile": "https://warriorascent.africa/fighters/thando-mthembu",
+    "verify": "verified",
+    "notes": "Research checked 16 December 2026. FightAnnex lists 2-0-0 with 1 KO, flyweight; pro debut 26 June 2026, TKO round 3 over Sibongumusa Ngobeni; latest completed bout 21 August 2026, unanimous-decision win over Lucky Nyembezi. A 16 December bout against Sandise Booi appeared on FightAnnex's announced card listing but was not listed on the promoter's currently published One Nation card; no result has been added."
+  },
+  {
+    "name": "Sibulele Soboois",
+    "normalized": "sibulele soboois",
+    "aliases": [
+      "sibulele soboois"
+    ],
+    "ring": "Lova",
+    "gender": "Female",
+    "division": "Light Flyweight",
+    "location": "Khayelitsha, Cape Town, Western Cape, South Africa",
+    "stance": "Southpaw",
+    "wins": 6,
+    "losses": 1,
+    "draws": 0,
+    "ko": 2,
+    "start": 2025,
+    "trainer": "",
+    "gym": "",
+    "bio": "Sibulele “Lova” Soboois is a South African female professional boxer from Khayelitsha, Cape Town, who competes around the light-flyweight and minimumweight divisions. After winning her first six professional contests, she suffered the first defeat of her career on 3 December 2026, losing a unanimous decision to Argentina's Aldana Florencia Lopez in a WBA minimumweight world-title eliminator in Nairobi. Her updated record is 6 wins, 1 loss and no draws, with 2 knockout or stoppage victories. Soboois built a strong amateur foundation, winning five national amateur gold medals and being named Best Junior Female Boxer at the 2018 SANABO National Championships. She also won the WBO Africa female flyweight title with a split-decision victory over Simangele “Smash” Hadebe.",
+    "source": "https://vukaninews.co.za/sport/2026-12-03-sibulele-soboois-loses-wba-minimumweight-eliminator-in-nairobi/",
+    "sourceName": "Vukani News",
+    "profile": "https://warriorascent.africa/fighters/sibulele-soboois",
+    "verify": "verified",
+    "notes": "Research checked 16 December 2026. Vukani News (3 December 2026) confirms first professional loss: unanimous decision to Aldana Florencia Lopez in a WBA minimumweight eliminator in Nairobi; article says Soboois had won six previous fights, two by KO, and was 24. It also confirms five national amateur gold medals, Best Junior Female Boxer at 2018 SANABO Nationals, WBO Africa title win over Simangele Hadebe and a recent stoppage over Asanda Mkhwanazi. Updated record: 6-1-0, 2 KOs. Warrior Ascent lists her as a Khayelitsha southpaw, light flyweight; division may vary between light flyweight and minimumweight based on bout."
+  },
+  {
+    "name": "Philani Mfaku",
+    "normalized": "philani mfaku",
+    "aliases": [
+      "philani mfaku"
+    ],
+    "ring": "Technician",
+    "gender": "Male",
+    "division": "Lightweight",
+    "location": "South Africa",
+    "stance": "",
+    "wins": 5,
+    "losses": 0,
+    "draws": 0,
+    "ko": 2,
+    "start": 2024,
+    "trainer": "",
+    "gym": "",
+    "bio": "Philani “Technician” Mfaku is an unbeaten South African professional boxer in the lightweight division. He has a record of 5 wins, no losses and no draws, with 2 knockout or stoppage victories. Mfaku made his professional debut in August 2024 and continued building his record through contests in the Eastern Cape, Western Cape and Gauteng. On 30 October 2026, he stopped Cedric Kadima in the fifth round at Fright Night in Johannesburg. Earlier in August 2026, he earned a split-decision victory over Lubabalo Kweyi.",
+    "source": "https://fightannex.com/en/fighters/philani-mfaku",
+    "sourceName": "FightAnnex",
+    "profile": "https://warriorascent.africa/fighters/philani-mfaku",
+    "verify": "verified",
+    "notes": "Research checked 16 December 2026. FightAnnex lists 5-0-0 with 2 KOs, lightweight; pro debut 30 August 2024. Latest fight 30 October 2026: TKO round 5 over Cedric Kadima. Previous win 13 August 2026: split decision over Lubabalo Kweyi. Warrior Ascent Promotions lists the same 5-0-0 record and profile."
+  }
+];
+  const warriorAscentBatchResults = [];
+  for (const boxer of warriorAscentBatchBoxers) {
+    const aliasNames = boxer.aliases || [boxer.normalized];
+    const existing = await pool.query(
+      `SELECT id FROM zero43_national_fighters
+       WHERE normalized_name = ANY($1::varchar[])
+          OR LOWER(TRIM(full_name)) = ANY($2::text[])
+          OR LOWER(TRIM(COALESCE(ring_name,''))) = LOWER(TRIM($3))
+       ORDER BY CASE WHEN normalized_name=$4 THEN 0 ELSE 1 END, created_at
+       LIMIT 1`,
+      [aliasNames, aliasNames, boxer.ring, boxer.normalized]
+    );
+    if (existing.rows.length) {
+      await pool.query(
+        `UPDATE zero43_national_fighters
+         SET full_name=$2, normalized_name=$1, ring_name=$3,
+             career_type='professional', gender=$4, weight_division=$5,
+             location=COALESCE(NULLIF($6,''),location),
+             stance=COALESCE(NULLIF($7,''),stance),
+             wins=$8, losses=$9, draws=$10, no_contests=0, ko_wins=$11,
+             career_start_year=COALESCE($12,career_start_year), career_end_year=NULL,
+             biography=$13, verification_status=$14,
+             source_url=$15, source_name=$16, source_checked_at=NOW(),
+             profile_url=$17,
+             trainer=COALESCE(NULLIF($18,''),trainer),
+             coach=COALESCE(NULLIF($18,''),coach),
+             gym=COALESCE(NULLIF($19,''),gym),
+             private_notes=$20, updated_at=NOW()
+         WHERE id=$21`,
+        [boxer.normalized,boxer.name,boxer.ring,boxer.gender,boxer.division,boxer.location,boxer.stance,
+         boxer.wins,boxer.losses,boxer.draws,boxer.ko,boxer.start,boxer.bio,boxer.verify,
+         boxer.source,boxer.sourceName,boxer.profile,boxer.trainer,boxer.gym,boxer.notes,existing.rows[0].id]
+      );
+      warriorAscentBatchResults.push({name:boxer.name,action:"updated"});
+    } else {
+      await pool.query(
+        `INSERT INTO zero43_national_fighters
+         (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,stance,
+          wins,losses,draws,no_contests,ko_wins,career_start_year,biography,verification_status,
+          source_url,source_name,source_checked_at,profile_url,trainer,coach,gym,private_notes)
+         VALUES(gen_random_uuid(),$1,$2,$3,'professional',$4,$5,$6,$7,$8,$9,$10,0,$11,$12,$13,$14,$15,NOW(),$16,
+          NULLIF($17,''),NULLIF($17,''),NULLIF($18,''),$19)`,
+        [boxer.name,boxer.normalized,boxer.ring,boxer.gender,boxer.division,boxer.location,boxer.stance,
+         boxer.wins,boxer.losses,boxer.draws,boxer.ko,boxer.start,boxer.bio,boxer.verify,
+         boxer.source,boxer.sourceName,boxer.profile,boxer.trainer,boxer.gym,boxer.notes]
+      );
+      warriorAscentBatchResults.push({name:boxer.name,action:"added"});
+    }
+  }
+  console.log("ZERO43 researched ten-boxer batch ensured:", warriorAscentBatchResults);
+
 }
 
 // --------------------------------------------------
