@@ -1302,7 +1302,8 @@ async function ensureUserSuppliedNationalBoxers() {
     { name: "Luthando Thozama Ntsangani", normalized: "luthando thozama ntsangani", gender: "Male", division: "Mini Flyweight", wins: 2, losses: 0, draws: 0, noContests: 0, koWins: 2, note: "" },
     { name: "Siphiwe Base", normalized: "siphiwe base", gender: "Male", division: "Junior Flyweight", wins: 1, losses: 0, draws: 0, noContests: 0, koWins: 1, note: "" },
     { name: "Siyamthanda Mbali", normalized: "siyamthanda mbali", gender: "Male", division: "Flyweight", wins: 4, losses: 0, draws: 1, noContests: 0, koWins: 2, note: "Eastern Cape champion (user-supplied; verification pending)." },
-    { name: "Lubabalo Kweyi", normalized: "lubabalo kweyi", gender: "Male", division: "Junior Lightweight", wins: null, losses: null, draws: null, noContests: 0, koWins: null, note: "Eastern Cape champion (user-supplied; verification pending)." },
+    // Lubabalo Kweyi is an existing Vault boxer: update only his division and title; never create a new record or overwrite his fight record.
+    { name: "Lubabalo Kweyi", normalized: "lubabalo kweyi", gender: "Male", division: "Junior Lightweight", wins: null, losses: null, draws: null, noContests: null, koWins: null, note: "Eastern Cape champion (user-supplied; verification pending).", updateOnly: true },
     { name: "Nolwazi Mabaso", normalized: "nolwazi mabaso", gender: "Female", division: "Featherweight", wins: 3, losses: 3, draws: 0, noContests: 0, koWins: null, note: "KwaZulu-Natal champion (user-supplied; verification pending)." }
   ];
   const sharedVaultResults = [];
@@ -1315,7 +1316,8 @@ async function ensureUserSuppliedNationalBoxers() {
       const updated = await pool.query(
         `UPDATE zero43_national_fighters
          SET full_name=$2, normalized_name=$1, gender=$3, weight_division=$4,
-             wins=$5, losses=$6, draws=$7, no_contests=$8,
+             wins=COALESCE($5,wins), losses=COALESCE($6,losses),
+             draws=COALESCE($7,draws), no_contests=COALESCE($8,no_contests),
              ko_wins=COALESCE($9,ko_wins),
              source_name=COALESCE(NULLIF(source_name,''),'User-supplied details; verification pending'),
              private_notes=CASE WHEN $10='' OR COALESCE(private_notes,'') ILIKE '%' || $10 || '%'
@@ -1326,6 +1328,9 @@ async function ensureUserSuppliedNationalBoxers() {
         [boxer.normalized,boxer.name,boxer.gender,boxer.division,boxer.wins,boxer.losses,boxer.draws,boxer.noContests,boxer.koWins,boxer.note,existing.rows[0].id]
       );
       sharedVaultResults.push(updated.rows[0]);
+    } else if (boxer.updateOnly) {
+      console.warn("ZERO43 Vault update skipped; existing Lubabalo Kweyi record was not matched. No duplicate created.");
+      continue;
     } else {
       const inserted = await pool.query(
         `INSERT INTO zero43_national_fighters
