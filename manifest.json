@@ -2,9 +2,9 @@
   "name": "ZERO43 Boxing Network",
   "short_name": "ZERO43 Boxing",
   "description": "ZERO43 Boxing Network — South African boxing news, fighters, highlights, videos and live action.",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
-  "display": "browser",
+  "display": "standalone",
   "orientation": "any",
   "background_color": "#080808",
   "theme_color": "#080808",
@@ -12,12 +12,16 @@
     {
       "src": "zero43-icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "zero43-icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
-  ]
+  ],
+  "id": "./",
+  "prefer_related_applications": false
 }
