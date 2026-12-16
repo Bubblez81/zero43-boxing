@@ -4551,6 +4551,37 @@ async function ensureFourthTenDecember2026BoxerProfiles() {
   console.log("ZERO43 fourth ten boxer biography profiles ensured:",results);
 }
 
+async function ensureBAlphabetProfiles() {
+  const profiles = [
+    {name:"Bhekizizwe Maitse",ring:"Dr Sleep",division:"Featherweight",location:"South Africa",wins:9,losses:3,draws:1,kos:4,trainer:"Sihle Mathenjwa (reported 2024; current arrangement not confirmed)",manager:"Brad Norman",gym:"WBC Gym, Carlton Centre, Johannesburg (reported training base; current status not confirmed)",source:"https://warriorascent.africa/fighters/bekizizwe-maitse",sourceName:"Warrior Ascent Promotions; Sowetan; Boxing South Africa",bio:"Bhekizizwe “Dr Sleep” Maitse is a South African professional featherweight boxer from a well-known boxing family. He is the son of former South African champion Bongani “Dancing Shoes” Mahlangu and reached the WBC Boxing Grand Prix semifinals in 2025. Warrior Ascent Promotions lists him at nine wins, three losses and one draw, with four knockouts; his latest listed bout was a majority-decision loss to Kago Raokgwathile on 26 June 2026. Sowetan identified Brad Norman as his manager and reported that Maitse trained at the WBC Gym in the Carlton Centre. Earlier reporting named Sihle Mathenjwa as his trainer; his current trainer is not independently confirmed."},
+    {name:"Bryan Thysse",ring:"Not publicly confirmed",division:"Light Heavyweight",location:"Germiston, Gauteng, South Africa",wins:9,losses:0,draws:1,kos:3,trainer:"Damien Durandt",manager:"Not publicly confirmed",gym:"Durandt's Boxing, Johannesburg",source:"https://fightannex.com/en/fights/2026-11-21-tuvia-wewege-vs-bryan-thysse",sourceName:"FightAnnex; Durandt's Boxing; Grenadier",bio:"Bryan Thysse is an unbeaten South African professional light-heavyweight from Germiston, Gauteng. He improved his record to nine wins and one draw, with three knockouts, by defeating Tuvia Wewege by unanimous decision in an IBO All-Africa light-heavyweight title contest on 21 November 2026. FightAnnex records the result and scorecards. Thysse trains under Damien Durandt and is associated with Durandt's Boxing in Johannesburg. A separate personal manager is not publicly confirmed."},
+    {name:"Bongani Hlangwini",ring:"Not publicly confirmed",division:"Super Flyweight",location:"KwaZulu-Natal, South Africa",wins:3,losses:0,draws:0,kos:1,trainer:"Not publicly confirmed",manager:"Not publicly confirmed",gym:"Not publicly confirmed",source:"https://fightannex.com/en/fighters/bongani-hlangwini",sourceName:"FightAnnex; Boxing South Africa",bio:"Bongani Hlangwini is an unbeaten South African professional super-flyweight boxer. FightAnnex lists him at three wins, no losses and one knockout. His latest recorded victory was a majority-decision win over Samkelo Ngwenya in Pietermaritzburg on 7 November 2026. He is scheduled to face Mncedisi Duze at the Indoor Centre in Howick on 18 December 2026. His trainer, manager and home gym are not independently confirmed in the sources reviewed."},
+    {name:"Bongani Mahlangu",ring:"Dancing Shoes",division:"Super Bantamweight",location:"Boipatong, Gauteng, South Africa",wins:26,losses:13,draws:0,kos:14,trainer:"Sandile Mahlangu",manager:"Sandile Mahlangu",gym:"Wonderboy Boxing Gym, Boipatong",source:"https://fightannex.com/en/fighters/bongani-mahlangu",sourceName:"FightAnnex; Sowetan; Ink Sport",bio:"Bongani “Dancing Shoes” Mahlangu is a South African professional super-bantamweight boxer and former national champion from Boipatong in the Vaal. He represented South Africa at the 2004 Olympic Games and 2006 Commonwealth Games and has held several regional and international titles. FightAnnex lists him at 26 wins, 13 losses and 14 knockouts; his latest recorded bout was a sixth-round knockout loss to Khaya Mlata on 18 April 2026. His younger brother Sandile Mahlangu is identified as his trainer and manager, and the family operates Wonderboy Boxing Gym in Boipatong."},
+    {name:"Bongani Fule",ring:"Not publicly confirmed",division:"Featherweight",location:"KuGompo City, Eastern Cape, South Africa",wins:8,losses:1,draws:0,kos:4,trainer:"Mzolisi Yoyo; Luvuyo Tyamzashe (club coach)",manager:"Andile “Ace” Mshumpela",gym:"Tyamzashe Boxing Club / Luvuyo Tyamzashe's gym, KuGompo City",source:"https://fightannex.com/en/fighters/bongani-fule",sourceName:"FightAnnex; Daily Dispatch; Boxing South Africa",bio:"Bongani Fule is a South African professional featherweight boxer from the Eastern Cape. FightAnnex lists him at eight wins and one loss, with four knockouts; its latest listed result is a split-decision win over Jeff Magagane on 2 November 2025. In May 2026, the Daily Dispatch reported that Fule was pursuing a challenge for the South African featherweight title. The same report identified Andile “Ace” Mshumpela as his manager and Mzolisi Yoyo as his trainer, and said he trains at Luvuyo Tyamzashe's gym in KuGompo City. Earlier reporting describes Fule's move to the Tyamzashe club as a turning point in his career."},
+    {name:"Malibongwe Balakisi",ring:"Black Jaguar",division:"Featherweight",location:"Grahamstown (Makhanda), Eastern Cape, South Africa",wins:2,losses:6,draws:0,kos:0,trainer:"Not publicly confirmed",manager:"Not publicly confirmed",gym:"Not publicly confirmed",source:"https://fightannex.com/en/fighters/malibongwe-balakisi",sourceName:"FightAnnex; Boxing South Africa",bio:"Malibongwe “Black Jaguar” Balakisi is a South African professional featherweight boxer from Grahamstown (Makhanda), Eastern Cape. FightAnnex lists him at two wins and six losses. His latest recorded bout was a first-round technical-knockout defeat to Alive Ntozakhe in KuGompo City on 26 September 2026. The public records reviewed confirm his professional activity and ring name, but do not reliably identify his current trainer, manager or gym."},
+    {name:"Bongani Mokgotsi",ring:"Not publicly confirmed",division:"Flyweight",location:"Free State, South Africa",wins:0,losses:3,draws:1,kos:0,trainer:"Not publicly confirmed",manager:"Not publicly confirmed",gym:"Not publicly confirmed",source:"https://fightannex.com/en/fighters/bongani-mokgotsi",sourceName:"FightAnnex; Boxing South Africa",bio:"Bongani Mokgotsi is a South African professional flyweight boxer. FightAnnex lists him at no wins, three losses and one draw. His latest recorded bout was a third-round knockout defeat to Manuel Sekele on 8 March 2026 in Tsakane, Gauteng. His trainer, manager and home gym are not independently confirmed in the sources reviewed."}
+  ];
+  const results=[];
+  for (const p of profiles) {
+    const normalized=p.name.toLowerCase().replace(/\\s+/g," ").trim();
+    const existing=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at LIMIT 1",[normalized,p.name]);
+    if(existing.rows.length){
+      const updated=await pool.query(
+        "UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$1,ring_name=$3,gender='Male',career_type='professional',weight_division=$4,location=$5,wins=$6,losses=$7,draws=$8,ko_wins=$9,biography=$10,source_url=$11,source_name=$12,source_checked_at=NOW(),trainer=$13,manager=$14,gym=$15,updated_at=NOW() WHERE id=$16 RETURNING full_name",
+        [normalized,p.name,p.ring,p.division,p.location,p.wins,p.losses,p.draws,p.kos,p.bio,p.source,p.sourceName,p.trainer,p.manager,p.gym,existing.rows[0].id]
+      );
+      results.push(updated.rows[0]?.full_name||p.name);
+    } else {
+      const inserted=await pool.query(
+        "INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,source_name,source_checked_at,trainer,manager,gym) VALUES(gen_random_uuid(),$1,$2,$3,'Male','professional',$4,$5,$6,$7,$8,0,$9,$10,'in_review',$11,$12,NOW(),$13,$14,$15) RETURNING full_name",
+        [p.name,normalized,p.ring,p.division,p.location,p.wins,p.losses,p.draws,p.kos,p.bio,p.source,p.sourceName,p.trainer,p.manager,p.gym]
+      );
+      results.push(inserted.rows[0]?.full_name||p.name);
+    }
+  }
+  console.log("ZERO43 B-alphabet profiles ensured:",results);
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -4607,6 +4638,7 @@ initializeNetworkTables()
       await ensureUserSuppliedNationalBoxers();
       await ensureAdditionalAAlphabetProfiles();
       await ensureAdditionalAFemaleProfiles();
+  await ensureBAlphabetProfiles();
       await ensureNationalFighterTeamFields();
       await removeHlomlaOkuhleMonaEverywhere();
     })().catch(error => {
