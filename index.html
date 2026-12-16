@@ -1230,7 +1230,7 @@ footer{
     </div>
     <div id="liveAdminFields" style="display:none;padding:15px;margin:12px 0;background:#101010;border:1px solid #6e5527;border-radius:6px">
       <h4 style="color:var(--gold);margin-bottom:12px">LIVE BOXING DETAILS</h4>
-      <div class="field"><label>BROADCAST STATUS</label><select id="liveStatus"><option value="live">LIVE NOW</option><option value="upcoming">UPCOMING</option><option value="replay">REPLAY / HIGHLIGHT</option></select></div>
+      <div class="field"><label>BROADCAST STATUS</label><select id="liveStatus"><option value="live">LIVE NOW</option><option value="upcoming">UPCOMING</option><option value="highlight">FIGHT HIGHLIGHT</option><option value="replay">FULL EVENT REPLAY</option></select></div>
       <div class="field"><label>BOXING REGION</label><select id="liveRegion"><option value="international">INTERNATIONAL BOXING</option><option value="african">AFRICAN BOXING</option><option value="south-african">SOUTH AFRICAN BOXING</option></select></div>
       <div class="field"><label>FIGHT DATE & START TIME (OPTIONAL)</label><input id="liveSchedule" type="datetime-local"></div>
       <p class="admin-note">Use only an official stream link that you are authorised to share. DAZN and other subscription broadcasts open on their own authorised platform.</p>
@@ -3201,7 +3201,7 @@ function makeCard(video) {
     const badge = document.createElement("div");
     badge.className = "live-label";
     const liveState = video.liveStatus || "live";
-    badge.textContent = liveState === "upcoming" ? "UPCOMING" : liveState === "replay" ? "REPLAY" : "● LIVE NOW";
+    badge.textContent = liveState === "highlight" ? "FIGHT HIGHLIGHT" : liveState === "upcoming" ? "UPCOMING" : liveState === "replay" ? "REPLAY" : "● LIVE NOW";
     thumb.appendChild(badge);
   }
 
@@ -3334,7 +3334,7 @@ function renderLiveHub() {
   const root = document.getElementById("liveHub");
   if(!root) return;
   const liveItems = videos.filter(v => v.category === "LIVE");
-  const filters = [["ALL","ALL FIGHTS"],["LIVE","LIVE NOW"],["UPCOMING","UPCOMING"],["INTERNATIONAL","INTERNATIONAL"],["AFRICAN","AFRICAN"],["SOUTH AFRICAN","SOUTH AFRICAN"],["REPLAY","REPLAYS"]];
+  const filters = [["ALL","ALL FIGHTS"],["LIVE","LIVE NOW"],["UPCOMING","UPCOMING"],["HIGHLIGHTS","HIGHLIGHTS"],["INTERNATIONAL","INTERNATIONAL"],["AFRICAN","AFRICAN"],["SOUTH AFRICAN","SOUTH AFRICAN"],["REPLAY","REPLAYS"]];
   root.innerHTML = "";
   const intro = document.createElement("section");
   intro.className = "live-hub-intro";
@@ -3343,7 +3343,7 @@ function renderLiveHub() {
   const tabs = document.createElement("div"); tabs.className = "live-hub-tabs";
   filters.forEach(([key,label]) => {const b=document.createElement("button");b.type="button";b.textContent=label;if(activeLiveFilter===key)b.classList.add("active");b.onclick=()=>{activeLiveFilter=key;renderLiveHub();};tabs.appendChild(b);});
   root.appendChild(tabs);
-  const shown=liveItems.filter(v=>{const state=String(v.liveStatus||"live").toLowerCase(),region=String(v.liveRegion||"international").toLowerCase();if(activeLiveFilter==="LIVE")return state==="live";if(activeLiveFilter==="UPCOMING")return state==="upcoming";if(activeLiveFilter==="REPLAY")return state==="replay";if(activeLiveFilter==="INTERNATIONAL")return region==="international";if(activeLiveFilter==="AFRICAN")return region==="african";if(activeLiveFilter==="SOUTH AFRICAN")return region==="south-african";return true;});
+  const shown=liveItems.filter(v=>{const state=String(v.liveStatus||"live").toLowerCase(),region=String(v.liveRegion||"international").toLowerCase(),kind=String(v.highlightType||"").toUpperCase();if(activeLiveFilter==="LIVE")return state==="live";if(activeLiveFilter==="UPCOMING")return state==="upcoming";if(activeLiveFilter==="HIGHLIGHTS")return state==="highlight"||kind==="FIGHT HIGHLIGHTS";if(activeLiveFilter==="REPLAY")return state==="replay"&&kind!=="FIGHT HIGHLIGHTS";if(activeLiveFilter==="INTERNATIONAL")return region==="international";if(activeLiveFilter==="AFRICAN")return region==="african";if(activeLiveFilter==="SOUTH AFRICAN")return region==="south-african";return true;});
   const heading=document.createElement("h3");heading.className="live-hub-section-title";heading.textContent=filters.find(x=>x[0]===activeLiveFilter)?.[1]||"ALL BOXING BROADCASTS";root.appendChild(heading);
   const grid=document.createElement("div");grid.className="live-hub-grid";
   shown.forEach(v=>grid.appendChild(makeCard(v)));
