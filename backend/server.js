@@ -1556,6 +1556,7 @@ async function ensureUserSuppliedNationalBoxers() {
         'Sibabalwe “The One” Ngoxoza is a southpaw bantamweight boxer from Mdantsane. Before turning professional, he built an outstanding amateur record reported as 357 wins, 7 losses and 1 draw, won two provincial and two national championships, and earned a bronze medal at the Africa Games in Angola in 2025. He began boxing at New Stars Boxing Club and developed at All Stars Boxing Academy under coach Zolile “Gqo” Mahambi. He made his professional debut on 22 November 2026, defeating Vincent Madindo by unanimous decision. His professional record is 1 win, no losses and no draws. His manager is Thembelani “Shakes” Hlombe, and he is associated with Lakhe Promotions.'
       ELSE biography
     END,
+    manager = CASE WHEN normalized_name='siseko teyisi' THEN 'Bongani Bozo' ELSE manager END,
     updated_at = NOW()
     WHERE normalized_name IN (
       'siyabulela hem','qhamani mhlana','siseko teyisi','thinumzi gqola','sibabalwe ngoxoza'
