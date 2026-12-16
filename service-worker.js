@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-a-boxers-update-20261217b";
+const CACHE_NAME = "zero43-a-boxers-update-20261217c";
 
 const APP_FILES = [
   "./",
