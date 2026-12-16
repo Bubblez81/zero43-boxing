@@ -4356,21 +4356,22 @@ async function ensureThirdTenDecember2026BoxerProfiles() {
 
 async function removeHlomlaMonaFromVault() {
   const name = 'hlomla mona';
-  await pool.query('BEGIN');
+  const client = await pool.connect();
   try {
-    const publicProfiles = await pool.query(
+    await client.query('BEGIN');
+    const publicProfiles = await client.query(
       "DELETE FROM zero43_fighters WHERE LOWER(TRIM(full_name))=$1 RETURNING id", [name]
     );
-    const nationalProfiles = await pool.query(
+    const nationalProfiles = await client.query(
       "DELETE FROM zero43_national_fighters WHERE LOWER(TRIM(full_name))=$1 OR LOWER(TRIM(normalized_name))=$1 RETURNING id", [name]
     );
-    const bsaRankings = await pool.query(
+    const bsaRankings = await client.query(
       "DELETE FROM zero43_bsa_rankings WHERE LOWER(TRIM(full_name))=$1 OR LOWER(TRIM(normalized_name))=$1 RETURNING id", [name]
     );
-    const bsaLicensees = await pool.query(
+    const bsaLicensees = await client.query(
       "DELETE FROM zero43_bsa_licensees WHERE LOWER(TRIM(full_name))=$1 OR LOWER(TRIM(normalized_name))=$1 RETURNING id", [name]
     );
-    await pool.query('COMMIT');
+    await client.query('COMMIT');
     console.log("ZERO43 permanent Hlomla Mona removal:", {
       publicProfiles: publicProfiles.rowCount,
       nationalVaultProfiles: nationalProfiles.rowCount,
@@ -4378,8 +4379,10 @@ async function removeHlomlaMonaFromVault() {
       bsaLicensees: bsaLicensees.rowCount
     });
   } catch (error) {
-    await pool.query('ROLLBACK');
+    await client.query('ROLLBACK');
     throw error;
+  } finally {
+    client.release();
   }
 }
 
