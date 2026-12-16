@@ -3390,12 +3390,15 @@ function openPlayer(video,fromPopState=false) {
   const isDirect = video.platform === "direct" ||
     /\.(mp4|webm|ogg)(\?|$)/i.test(video.link || "");
   const linkHost = (() => { try { return new URL(video.link).hostname.toLowerCase(); } catch(e) { return ""; } })();
-  const requiresOfficialPlatform = /(^|\.)dazn\./i.test(linkHost) || /(^|\.)supersport\./i.test(linkHost) || /(^|\.)dstv\./i.test(linkHost);
+  const requiresOfficialPlatform = /(^|\\.)dazn\\./i.test(linkHost) || /(^|\\.)supersport\\./i.test(linkHost) || /(^|\\.)dstv\\./i.test(linkHost);
+  const isHighlightVideo = isLiveFightHighlight(video) || String(video.highlightType || "").toUpperCase() === "FIGHT HIGHLIGHTS";
 
   if(requiresOfficialPlatform) {
     const message=document.createElement("p");
     message.style.cssText="color:#ddd;line-height:1.6;padding:18px;background:#151515;border:1px solid #6e5527";
-    message.textContent="This broadcast is hosted by the official rights holder. Open its authorised platform to watch. A subscription or account may be required.";
+    message.textContent=isHighlightVideo
+      ? "This item links to a full official broadcast, not an in-app highlight clip. ZERO43 needs the authorised highlight clip link or an uploaded highlight video to play it here."
+      : "This broadcast is hosted by the official rights holder. Open its authorised platform to watch. A subscription or account may be required.";
     frame.appendChild(message);
   } else if(isDirect) {
     const playerVideo = document.createElement("video");
@@ -3427,13 +3430,13 @@ function openPlayer(video,fromPopState=false) {
     }
   }
 
-  if(video.link) {
+  if(video.link && !isHighlightVideo && !requiresOfficialPlatform) {
     const original = document.createElement("a");
     original.className = "open-original";
     original.href = video.link;
     original.target = "_blank";
     original.rel = "noopener noreferrer";
-    original.textContent = requiresOfficialPlatform ? "OPEN OFFICIAL BROADCAST ↗" : "OPEN ORIGINAL VIDEO";
+    original.textContent = "OPEN ORIGINAL VIDEO";
     frame.appendChild(original);
   }
 
