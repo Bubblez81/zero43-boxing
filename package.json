@@ -1,0 +1,16 @@
+
+{
+  "name": "zero43-boxing-backend",
+  "version": "1.0.0",
+  "description": "ZERO43 Boxing API",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "pg": "^8.13.1"
+  }
+}
