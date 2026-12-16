@@ -2374,7 +2374,7 @@ async function loadNetworkFighters() {
         if(!response.ok||!data.success)throw new Error(data.error||"Unable to search the ZERO43 Intelligence Vault.");
         status.replaceChildren(); const matches=data.data||[];
         if(!matches.length){status.textContent="No boxer found in the ZERO43 Intelligence Vault. Try another spelling.";return;}
-        matches.forEach(f=>{const button=document.createElement("button");button.type="button";button.className="zero43-fighter-search-result";button.textContent=f.full_name||f.ring_name||"Unnamed boxer";button.addEventListener("click",()=>openFighterProfile(f));status.appendChild(button);});
+        matches.forEach(f=>{const button=document.createElement("button");button.type="button";button.className="zero43-fighter-search-result";button.style.cssText="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 12px";if(f.photo_url&&/^https?:\/\//i.test(f.photo_url)){const img=document.createElement("img");img.src=f.photo_url;img.alt=f.full_name||"Fighter";img.loading="lazy";img.style.cssText="width:54px;height:54px;flex:0 0 54px;object-fit:cover;border-radius:50%;border:2px solid #d6ad55;background:#111";img.onerror=function(){this.remove();};button.appendChild(img);}const name=document.createElement("span");name.textContent=f.full_name||f.ring_name||"Unnamed boxer";name.style.cssText="font-weight:700;color:#d6ad55";button.appendChild(name);button.addEventListener("click",()=>openFighterProfile(f));status.appendChild(button);});
       }catch(error){if(currentRequest===requestNumber)status.textContent=error.message||"ZERO43 Intelligence is temporarily unavailable.";}
     },220);
   });
