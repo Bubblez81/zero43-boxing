@@ -1377,6 +1377,14 @@ async function ensureUserSuppliedNationalBoxers() {
     console.log("ZERO43 Asekho Nocele profile added to the Intelligence Vault.");
   }
 
+  // Remove only the malformed duplicate-name entry; retain the canonical Asekho Nocele profile above.
+  const removedAsekhoDuplicate = await pool.query(
+    "DELETE FROM zero43_national_fighters WHERE LOWER(TRIM(full_name)) = 'asekho nocele nocele' OR LOWER(TRIM(normalized_name)) = 'asekho nocele nocele' RETURNING id"
+  );
+  if (removedAsekhoDuplicate.rowCount) {
+    console.log("ZERO43 removed malformed Asekho Nocele Nocele duplicate:", removedAsekhoDuplicate.rowCount);
+  }
+
   // Re-apply the full Ngoxoza profile notes after the general seed refresh.
   // The existing row ID is retained, so all fight-history links remain attached.
   const sibabalweProfileVerified = await pool.query(`
