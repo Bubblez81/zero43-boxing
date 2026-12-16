@@ -1377,6 +1377,46 @@ async function ensureUserSuppliedNationalBoxers() {
     console.log("ZERO43 Asekho Nocele profile added to the Intelligence Vault.");
   }
 
+  // Add or refresh Sabelo "Subzero" Ndwandwe without creating duplicate Vault entries.
+  const sabeloBiography = "Sabelo “Subzero” Ndwandwe is a South African professional boxer from Diepsloot, Johannesburg. He turned professional in June 2025 and competes in the featherweight division. In only his sixth professional contest, Ndwandwe defeated Lindelani “Sqhwaga” Sibisi by split decision over 12 rounds on 11 December 2026 to win the South African featherweight championship. The victory added the national crown to the Gauteng provincial featherweight title and the IBO All-Africa featherweight title he had previously won. Contemporary reporting identifies Mthobisi Buthelezi as his trainer, working with Duho Kim and Sechaba Maboya at Pound for Pound in Dainfern. FightAnnex lists his professional record after the Sibisi bout at 6 wins, no losses and no draws, with one knockout.";
+  const sabeloSourceUrl = "https://boxingsa.co.za/2026/12/14/zingange-and-ndwandwe-claim-sa-national-titles-at-knockout-chaos-4/";
+  const sabeloSources = "Boxing South Africa; TimesLIVE; FightAnnex; Ink Sport";
+  const sabeloNotes = "Profile checked 16 December 2026. Boxing South Africa's 14 December 2026 report confirms the SA featherweight title win over Lindelani Sibisi on 11 December. TimesLIVE (13 December 2026) reports Ndwandwe grew up in Diepsloot, turned professional in June 2025, won the Gauteng provincial title in his third bout, captured the IBO All-Africa title against Lindokuhle Khuzwayo, and identifies trainer Mthobisi Buthelezi with Duho Kim and Sechaba Maboya. FightAnnex lists the post-title-fight record as 6-0-0 with 1 KO. Do not infer a stance or exact birth date.";
+  const sabeloExisting = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='sabelo ndwandwe' OR LOWER(TRIM(full_name))='sabelo ndwandwe' ORDER BY created_at LIMIT 1"
+  );
+  if (sabeloExisting.rows.length) {
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Sabelo Ndwandwe', normalized_name='sabelo ndwandwe',
+           ring_name='Subzero', career_type='professional', gender='Male',
+           weight_division='Featherweight', location='Diepsloot, Johannesburg, Gauteng, South Africa',
+           wins=6, losses=0, draws=0, no_contests=0, ko_wins=1,
+           career_start_year=2025, career_end_year=NULL, biography=$1,
+           verification_status='verified', source_url=$2, source_name=$3,
+           source_checked_at=NOW(), trainer='Mthobisi Buthelezi',
+           coach='Mthobisi Buthelezi', gym='Pound for Pound, Dainfern',
+           federation='Boxing South Africa', private_notes=$4, updated_at=NOW()
+       WHERE id=$5`,
+      [sabeloBiography, sabeloSourceUrl, sabeloSources, sabeloNotes, sabeloExisting.rows[0].id]
+    );
+    console.log("ZERO43 Sabelo Ndwandwe profile refreshed; existing Vault record reused.");
+  } else {
+    await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,career_start_year,biography,verification_status,
+        source_url,source_name,source_checked_at,trainer,coach,gym,federation,private_notes)
+       VALUES(gen_random_uuid(),'Sabelo Ndwandwe','sabelo ndwandwe','Subzero','professional','Male',
+        'Featherweight','Diepsloot, Johannesburg, Gauteng, South Africa',
+        6,0,0,0,1,2025,$1,'verified',$2,$3,NOW(),
+        'Mthobisi Buthelezi','Mthobisi Buthelezi','Pound for Pound, Dainfern',
+        'Boxing South Africa',$4)`,
+      [sabeloBiography, sabeloSourceUrl, sabeloSources, sabeloNotes]
+    );
+    console.log("ZERO43 Sabelo Ndwandwe profile added to the Intelligence Vault.");
+  }
+
   // Remove only the malformed duplicate-name entry; retain the canonical Asekho Nocele profile above.
   const removedAsekhoDuplicate = await pool.query(
     "DELETE FROM zero43_national_fighters WHERE LOWER(TRIM(full_name)) = 'asekho nocele nocele' OR LOWER(TRIM(normalized_name)) = 'asekho nocele nocele' RETURNING id"
