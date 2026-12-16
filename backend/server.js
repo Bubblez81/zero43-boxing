@@ -1269,7 +1269,7 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Ayabulela Mati","ayabulela mati","","professional","Bantamweight","Eastern Cape, South Africa",0,1,0,0,2025,2025,"BoxRec record supplied by user: 0-1-0; verification pending."],
     ["Ayabonga Maliza","ayabonga maliza","","professional","Featherweight","Western Cape, South Africa",0,1,0,0,2024,2024,"BoxRec record supplied by user: 0-1-0; verification pending."],
     ["Nkosingiphile Sibisi","nkosingiphile sibisi","","professional","Flyweight","KwaZulu-Natal, South Africa",12,0,0,0,2022,2026,"Updated from user's BoxRec list: 12-0-0; verification pending."],
-    ["Sibabalwe Nqoxoza","sibabalwe nqoxoza","","professional","Bantamweight","South Africa",1,0,0,0,2026,2026,"BoxRec record supplied by user: 1-0-0; verification pending."],
+    ["Sibabalwe Ngoxoza","sibabalwe ngoxoza","The One","professional","Bantamweight","Mdantsane, Eastern Cape, South Africa",1,0,0,0,2026,2026,"Corrected spelling: Sibabalwe Ngoxoza (not Nqoxoza). Ring name: The One. Professional record 1-0-0; record and biography details cross-referenced with available boxing reports."],
     ["Sibulele Soboois","sibulele soboois","Lova","professional","Light Flyweight","South Africa",6,1,0,0,2024,2026,"BoxRec record supplied by user: 6-1-0; ring name Lova; verification pending."],
     ["Sibusiso Zingange","sibusiso zingange","","professional","Super Lightweight","Pretoria, Gauteng, South Africa",20,8,3,0,2013,2026,"BoxRec record supplied by user: 20-8-3; verification pending."],
     ["Sibabalwe Gwebityala","sibabalwe gwebityala","","professional","Light Flyweight","South Africa",4,0,0,0,2023,2025,"BoxRec record supplied by user: 4-0-0; verification pending."],
@@ -1281,6 +1281,35 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Qhamani Mhlana","qhamani mhlana","","professional","Mini Flyweight","South Africa",5,2,2,0,2022,2026,null,"BoxRec profile ID 1108571; user-supplied record 5-2-2; verification pending."],
     ["Siphenathi Qampi","siphenathi qampi","","professional","Super Lightweight","Eastern Cape, South Africa",7,15,0,0,2011,2025,null,"BoxRec profile ID 576347; user-supplied record 7-15-0; verification pending."]
   ];
+  // Correct the existing misspelled Sibabalwe record BEFORE the seed loop.
+  // Updating the same row preserves its UUID and all linked fight history.
+  const sibabalweNameCorrection = await pool.query(`
+    UPDATE zero43_national_fighters
+    SET full_name='Sibabalwe Ngoxoza',
+        normalized_name='sibabalwe ngoxoza',
+        ring_name='The One',
+        career_type='professional',
+        gender='Male',
+        weight_division='Bantamweight',
+        location='Mdantsane, Eastern Cape, South Africa',
+        stance='Southpaw',
+        wins=1,
+        losses=0,
+        draws=0,
+        no_contests=0,
+        trainer='Zolile "Gqo" Mahambi',
+        coach='Zolile "Gqo" Mahambi',
+        manager='Thembelani "Shakes" Hlombe',
+        gym='All Stars Boxing Academy',
+        promoter='Lakhe Promotions',
+        source_name='FightAnnex; Ink Sport; African Boxing Confederation; Boxing South Africa',
+        private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),'Correct spelling is Sibabalwe Ngoxoza, not Sibabalwe Nqoxoza. Ring name: The One. Began boxing at New Starts Boxing Club and developed at All Stars Boxing Academy. Coach: Zolile "Gqo" Mahambi. Manager: Thembelani "Shakes" Hlombe. Associated with Lakhe Promotions. Amateur record reported as 357-7-1; two-time Eastern Cape and South African amateur champion; 2025 Africa Games bronze medallist in Angola. Professional debut: unanimous-decision win over Vincent Madindo on 22 November 2026; professional record 1-0-0.'),
+        updated_at=NOW()
+    WHERE normalized_name='sibabalwe nqoxoza'
+       OR LOWER(TRIM(full_name))='sibabalwe nqoxoza'
+    RETURNING id,full_name,normalized_name,ring_name,wins,losses,draws
+  `);
+  console.log("ZERO43 Sibabalwe spelling correction:",sibabalweNameCorrection.rows);
   let saved = 0, failed = 0;
   for (const b of boxers) {
     if (!Array.isArray(b)) { failed++; console.error("ZERO43 invalid boxer seed row:", b); continue; }
