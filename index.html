@@ -2401,6 +2401,8 @@ function openFighterProfile(f){
   const isSivenathiNontshinga=(fighterFullNameKey.includes('sivenathi nontshinga')||fighterRingNameKey==='special one'||fighterRingNameKey==='the special one');
   const isPhumelelaCafu=(fighterFullNameKey==='phumelela cafu'||fighterFullNameKey==='phumelele cafu'||fighterRingNameKey==='the truth');
   const isSaneleSogcwayi=(fighterFullNameKey==='sanele sogcwayi'||fighterRingNameKey==='v16');
+  const isSiyamthandaWophela=(fighterFullNameKey.includes('wophela')||fighterRingNameKey.includes('wophela'));
+  const isAmilaGongqa=(fighterFullNameKey.includes('amila gongqa')||fighterRingNameKey==='auditor general'||fighterRingNameKey==='auditor-general');
   const isTheOneNgoxoza=(fighterFullNameKey.includes('sibabalwe')&&/(ngoxoza|nqoxoza)/.test(fighterFullNameKey))||fighterRingNameKey==='the one';
   const displayFighterName=isTheOneNgoxoza?'Sibabalwe Ngoxoza':(f.full_name||'Fighter');
   const displayRingName=isTheOneNgoxoza?'The One':(f.ring_name||'');
@@ -2494,6 +2496,16 @@ function openFighterProfile(f){
   if(isSaneleSogcwayi){
     const sources=document.createElement('div');sources.className='fighter-profile-links';
     [['LATEST 5–0 RECORD & MARCH 2026 WIN — SABC SPORT','https://www.sabcsport.com/news/sanele-sogcwayi-charges-toward-boxing-stardom'],['MOVE TO BRIAN MITCHELL BOXING ACADEMY — INK SPORT','https://inksport.co.za/2026/01/14/sogcwayi-joins-mitchells-gym/'],['EARLY PROFESSIONAL CAREER & STOPPAGE WINS — DAILY DISPATCH','https://arenaholdings-dailydispatch-prod.web.arc-cdn.net/sport/boxing-mecca/2025-05-15-east-london-prodigy-sogcwayi-chases-stardom-in-ring-return/'],['OCTOBER 2025 WIN — INK SPORT','https://inksport.co.za/2025/10/25/nocele-retains-his-title/']].forEach(([label,url])=>{const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label+' ↗';sources.appendChild(link);});
+    section.appendChild(sources);
+  }
+  if(isSiyamthandaWophela){
+    const sources=document.createElement('div');sources.className='fighter-profile-links';
+    [['CAREER BACKGROUND & EASTERN CAPE AMATEUR TITLES — FOURWAYS REVIEW','https://www.citizen.co.za/fourways-review/sports-news/local-sports/2026/06/24/from-rural-school-grounds-to-pro-boxing-ring/'],['PROFESSIONAL RECORD & NOVEMBER 2026 WIN — FIGHTANNEX','https://fightannex.com/en/fighters/siyanthanda-wophela'],['PROFESSIONAL RECORD & FIGHT HISTORY — READY TO FIGHT','https://rtfight.com/boxing-profiles/boxer-professional-Siyamthanda-Wophela-12buc'],['AUGUST 2026 KNOCKOUT RESULT — BOXING SOUTH AFRICA','https://boxingsa.co.za/wp-content/uploads/2026/09/August-results-report-2026-modified.pdf']].forEach(([label,url])=>{const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label+' ↗';sources.appendChild(link);});
+    section.appendChild(sources);
+  }
+  if(isAmilaGongqa){
+    const sources=document.createElement('div');sources.className='fighter-profile-links';
+    [['DECEMBER 2026 CAREER UPDATE & UPCOMING BOUT — THE HERALD','https://theherald.co.za/sport/2026-12-06-auditor-general-allays-weight-concerns-despite-ring-return-in-heavier-division/'],['FULL PROFESSIONAL RECORD & THREE STOPPAGE WINS — FIGHTANNEX','https://fightannex.com/en/fighters/amila-gongqa'],['AMATEUR BACKGROUND & YOUTH WORLD CHAMPIONSHIPS — DAILY DISPATCH','https://dailydispatch.co.za/sport/boxing/2026-04-14-auditor-general-determined-to-steal-limelight-in-fuzile-redemption-bout/'],['SOUTH AFRICAN BOXING RATINGS — SA SPORTS PRESS','https://www.sasportspress.co.za/sports-menu-heading-mobile/boxing/boxing-sa-ratings-committee-quarter-two-marks-a-golden-chapter-for-south-african-boxing/']].forEach(([label,url])=>{const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label+' ↗';sources.appendChild(link);});
     section.appendChild(sources);
   }
   if(isPhumelelaCafu){
