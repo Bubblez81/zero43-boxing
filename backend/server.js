@@ -4327,9 +4327,10 @@ initializeNetworkTables()
     // Seed and refresh Vault biographies after the API starts accepting requests.
     // This keeps Render's health check responsive while the larger import pass runs.
     void (async () => {
-      await ensureUserSuppliedNationalBoxers();
-      await ensureDecember2026BoxerProfiles();
+      // Save the requested curated batch first; the large recovery import can take longer.
       await ensureNextTenDecember2026BoxerProfiles();
+      await ensureDecember2026BoxerProfiles();
+      await ensureUserSuppliedNationalBoxers();
     })().catch(error => {
       console.error("ZERO43 boxer biography refresh failed:", error.message);
     });
