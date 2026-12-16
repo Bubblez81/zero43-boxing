@@ -2382,7 +2382,6 @@ async function loadNetworkFighters() {
 function getZero43FighterPhoto(f){
   const name=String(f&&f.full_name||"").trim().toLowerCase().replace(/\\s+/g," ");
   const ring=String(f&&f.ring_name||"").trim().toLowerCase();
-  if(name==="siseko teyisi"||ring==="king panda") return f.photo_url||"https://bubblez81.github.io/zero43-boxing/assets/fighters/siseko-teyisi.webp";
   return f&&f.photo_url||"";
 }
 function openFighterProfile(f){
