@@ -2428,6 +2428,35 @@ function openFighterProfile(f){
     sourceRow.append(sourceLabel,sourceLink);
     panel.appendChild(sourceRow);
   }
+  // Asekho Nocele: individual source buttons let visitors verify the biography directly.
+  if(fighterFullNameKey.includes('asekho nocele')){
+    const sourcesSection=document.createElement('section');
+    sourcesSection.className='fighter-profile-section';
+    const sourcesHeading=document.createElement('h3');
+    sourcesHeading.textContent='VERIFY THIS BIOGRAPHY · SOURCES';
+    sourcesSection.appendChild(sourcesHeading);
+    const sourcesIntro=document.createElement('p');
+    sourcesIntro.className='fighter-profile-meta';
+    sourcesIntro.textContent='Open the original reports below to check the title win, fight record and pre-fight background.';
+    sourcesSection.appendChild(sourcesIntro);
+    const sourceButtons=document.createElement('div');
+    sourceButtons.style.cssText='display:flex;flex-wrap:wrap;gap:9px;margin:12px 0';
+    [
+      {label:'INK SPORT · TITLE WIN REPORT ↗',url:'https://inksport.co.za/2026/12/11/nocele-wins-wbf-title/'},
+      {label:'WORLD BOXING FEDERATION · OFFICIAL RESULT ↗',url:'https://worldboxingfederation.org/news/nocele-new-world-champ/'},
+      {label:'INK SPORT · PRE-FIGHT INTERVIEW ↗',url:'https://inksport.co.za/2026/12/06/nocele-vows-to-defeat-zuma/'}
+    ].forEach(source=>{
+      const button=document.createElement('a');
+      button.href=source.url;
+      button.target='_blank';
+      button.rel='noopener noreferrer';
+      button.textContent=source.label;
+      button.style.cssText='display:inline-block;padding:10px 12px;border:1px solid #d6ad55;border-radius:4px;background:#17130c;color:#f2d58b;font-size:11px;font-weight:800;line-height:1.4;text-decoration:none';
+      sourceButtons.appendChild(button);
+    });
+    sourcesSection.appendChild(sourceButtons);
+    panel.appendChild(sourcesSection);
+  }
   const historySection=document.createElement('section');historySection.className='fighter-profile-section';
   const historyHeading=document.createElement('h3');historyHeading.textContent='FIGHT HISTORY';
   const historyList=document.createElement('div');historyList.className='fighter-profile-bio';historyList.textContent='Loading verified fight history...';
