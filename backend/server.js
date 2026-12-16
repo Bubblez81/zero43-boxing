@@ -4504,6 +4504,40 @@ async function ensureFourthTenDecember2026BoxerProfiles() {
   console.log("ZERO43 fourth ten boxer biography profiles ensured:",results);
 }
 
+async function ensureNationalFighterTeamFields() {
+  // Preserve verified team details and make unknown details explicit on every profile.
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET trainer = COALESCE(NULLIF(BTRIM(trainer),''), NULLIF(BTRIM(coach),''), 'Not publicly confirmed'),
+        manager = COALESCE(NULLIF(BTRIM(manager),''), 'Not publicly confirmed'),
+        gym = COALESCE(NULLIF(BTRIM(gym),''), 'Not publicly confirmed'),
+        updated_at = NOW()
+    WHERE NULLIF(BTRIM(trainer),'') IS NULL
+       OR NULLIF(BTRIM(manager),'') IS NULL
+       OR NULLIF(BTRIM(gym),'') IS NULL
+  `);
+  // Daily Dispatch identified Mzamo "Chief" Njekanye as Sihle Booi's trainer.
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET trainer='Mzamo "Chief" Njekanye',
+        manager=COALESCE(NULLIF(BTRIM(manager),''),'Not publicly confirmed'),
+        gym=COALESCE(NULLIF(BTRIM(gym),''),'Not publicly confirmed'),
+        updated_at=NOW()
+    WHERE normalized_name='sihle booi' OR LOWER(TRIM(full_name))='sihle booi'
+  `);
+  // Andile Mshumpela was identified as Enathi Stelle's manager in 2023;
+  // retain the date qualification rather than presenting it as current certainty.
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET manager='Andile "Black Buffalo" Mshumpela (reported 2023; current status unconfirmed)',
+        trainer=COALESCE(NULLIF(BTRIM(trainer),''),'Not publicly confirmed'),
+        gym=COALESCE(NULLIF(BTRIM(gym),''),'Not publicly confirmed'),
+        updated_at=NOW()
+    WHERE normalized_name='enathi stelle' OR LOWER(TRIM(full_name))='enathi stelle'
+  `);
+  console.log("ZERO43 boxer team fields checked; verified Sihle Booi and time-qualified Enathi Stelle details applied.");
+}
+
 initializeNetworkTables()
   .then(() => {
     app.listen(PORT, () => {
@@ -4524,6 +4558,7 @@ initializeNetworkTables()
       await ensureKuGompoDecember2026TenProfiles();
       await ensureDecember2026BoxerProfiles();
       await ensureUserSuppliedNationalBoxers();
+      await ensureNationalFighterTeamFields();
       await removeHlomlaOkuhleMonaEverywhere();
     })().catch(error => {
       console.error("ZERO43 boxer biography refresh failed:", error.message);
