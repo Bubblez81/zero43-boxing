@@ -1480,6 +1480,18 @@ async function ensureUserSuppliedNationalBoxers() {
     'nhlanhla tyirha'
   ]]);
   console.log("ZERO43 Mini Flyweight corrections applied:", miniFlyweightCorrections.rows);
+
+  // Update Abelo Tokwe's existing Vault biography only; never create a duplicate.
+  const abeloBiography = "Abelo Tokwe is a South African professional boxer from the Eastern Cape who competes in the featherweight division. He made his professional debut on 24 June 2018 at Gompo Hall in East London. His professional victories include wins over Andile Mlokoti, Simamkele Zikade and Ian Kachepa. He has recorded three wins, seven defeats and one knockout. His career also includes a fourth-round TKO defeat to Bongani Fule in an Eastern Cape featherweight title contest in October 2024, followed by a fourth-round stoppage loss to Lonwabo Sizani in November 2026.";
+  const abeloUpdate = await pool.query(
+    `UPDATE zero43_national_fighters
+     SET biography=$1, updated_at=NOW()
+     WHERE normalized_name='abelo tokwe'
+        OR LOWER(TRIM(full_name))='abelo tokwe'
+     RETURNING id, full_name`,
+    [abeloBiography]
+  );
+  console.log("ZERO43 Abelo Tokwe biography update matched records:", abeloUpdate.rowCount);
 }
 
 // --------------------------------------------------
