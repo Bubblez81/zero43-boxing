@@ -799,7 +799,7 @@ async function initializeNetworkTables() {
       UPDATE zero43_national_fighters
       SET full_name=$2, ring_name=$3, career_type='professional', gender='Male',
           weight_division=$4, location=$5, wins=$6, losses=$7, draws=$8,
-          no_contests=0, ko_wins=CASE WHEN $1='siseko teyisi' THEN $12 ELSE ko_wins END, career_start_year=$9, career_end_year=$10,
+          \`UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$1,ring_name=$3,career_type=$4,gender='Male',weight_division=$5,location=$6,wins=$7,losses=$8,draws=$9,no_contests=$10,ko_wins=\${normalized === "siseko teyisi" ? "$11" : "COALESCE(ko_wins,$11)"},career_start_year=$12,career_end_year=$13,verification_status='in_review',source_url=COALESCE(NULLIF(source_url,''),''),source_name=COALESCE(NULLIF(source_name,''),'User-supplied details; verification pending'),source_checked_at=NOW(),private_notes=$14,updated_at=NOW() WHERE id=$15\`,
           verification_status='in_review',
           source_name='User-supplied details; verification pending',
           source_checked_at=NOW(), private_notes=$11
