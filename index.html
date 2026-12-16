@@ -2417,20 +2417,37 @@ function openFighterProfile(f){
   if(displayRingName){const ring=document.createElement('p');ring.className='fighter-profile-ringname';ring.textContent='“'+displayRingName+'”';intro.appendChild(ring);}
   const meta=document.createElement('p');meta.className='fighter-profile-meta';meta.textContent=['Career type: '+(f.career_type&&f.career_type!=='unknown'?f.career_type:'Not Available'),'Weight division: '+(f.weight_division||'Not Available'),'Nationality: '+(f.nationality||'Not Available'),'Based in: '+(f.location||'Not Available'),'Stance: '+(f.stance||'Not Available'),'Career years: '+(f.career_start_year?f.career_start_year+'–'+(f.career_end_year||'Present'):'Not Available')].join('\\n');intro.appendChild(meta);top.appendChild(intro);panel.appendChild(top);
   const stats=document.createElement('div');stats.className='fighter-record-stats';[[isSivenathiNontshinga?14:(f.record_wins??f.wins??0),'WINS'],[isSivenathiNontshinga?3:(f.record_losses??f.losses??0),'LOSSES'],[isSivenathiNontshinga?0:(f.record_draws??f.draws??0),'DRAWS'],[isSivenathiNontshinga?11:(isPhumelelaCafu?8:(f.knockouts==null?'—':f.knockouts)),'KNOCKOUTS'],[isSivenathiNontshinga?17:(f.total_fights??0),'TOTAL FIGHTS']].forEach(([value,label])=>{const box=document.createElement('div');box.className='fighter-record-stat';const strong=document.createElement('strong');strong.textContent=Number(value||0);const span=document.createElement('span');span.textContent=label;box.append(strong,span);stats.appendChild(box);});panel.appendChild(stats);
-  if(f.source_url||f.profile_url){
+  const curatedFighterSources = {
+    'bhekizizwe maitse': ['https://fightannex.com/en/fighters/bhekizizwe-maitse','FightAnnex','https://warriorascent.africa/fighters/bekizizwe-maitse'],
+    'mika-eel jacobs': ['https://fightannex.com/en/fighters/mika-eel-jacobs','FightAnnex','https://warriorascent.africa/fighters/mika-eel-jacobs'],
+    'shameeg williams': ['https://fightannex.com/en/fighters/shameeg-williams','FightAnnex','https://warriorascent.africa/fighters/shameeg-williams'],
+    'lebogang langa': ['https://fightannex.com/fighters/lebogang-langa','FightAnnex','https://warriorascent.africa/fighters/lebogang-langa'],
+    'moegamat wasim chellan': ['https://warriorascent.africa/fighters/wasim-chellan','Warrior Ascent Promotions','https://athlonenews.co.za/sport/2026-05-11-manenberg-s-wasim-chellan-finding-his-rhythm-again-after-title-setback/'],
+    'saarah karriem': ['https://themercury.co.za/sport/boxing/2026-07-15-madmax-rises-cape-town-prospect-saarah-karriem-secures-historic-wbc-world-ranking/','The Mercury','https://warriorascent.africa/fighters/saarah-karriem'],
+    'john paul masamba': ['https://fightannex.com/en/fighters/john-paul-masamba','FightAnnex','https://warriorascent.africa/fighters/john-paul-masamba'],
+    'thando mthembu': ['https://fightannex.com/fighters/thando-mthembu','FightAnnex','https://warriorascent.africa/fighters/thando-mthembu'],
+    'sibulele soboois': ['https://vukaninews.co.za/sport/2026-12-03-sibulele-soboois-loses-wba-minimumweight-eliminator-in-nairobi/','Vukani News','https://fightannex.com/en/fights/results/2026-11-23'],
+    'philani mfaku': ['https://fightannex.com/en/fighters/philani-mfaku','FightAnnex','https://warriorascent.africa/fighters/philani-mfaku']
+  };
+  const fighterSourceKey=String(f.full_name||'').trim().toLowerCase().replace(/\\s+/g,' ');
+  const curatedSources=curatedFighterSources[fighterSourceKey]||null;
+  const primarySourceUrl=f.source_url||curatedSources?.[0]||'';
+  const primarySourceName=f.source_name||curatedSources?.[1]||'RECORD SOURCE';
+  const secondarySourceUrl=f.profile_url||curatedSources?.[2]||'';
+  if((primarySourceUrl&&/^https:\/\//i.test(primarySourceUrl))||(secondarySourceUrl&&/^https:\/\//i.test(secondarySourceUrl))){
     const sourceLinks=document.createElement('div');
     sourceLinks.className='fighter-profile-links';
-    if(f.source_url&&/^https:\/\//i.test(f.source_url)){
+    if(primarySourceUrl&&/^https:\/\//i.test(primarySourceUrl)){
       const sourceLink=document.createElement('a');
-      sourceLink.href=f.source_url;
+      sourceLink.href=primarySourceUrl;
       sourceLink.target='_blank';
       sourceLink.rel='noopener noreferrer';
-      sourceLink.textContent=(f.source_name||'RECORD SOURCE')+' ↗';
+      sourceLink.textContent=primarySourceName+' ↗';
       sourceLinks.appendChild(sourceLink);
     }
-    if(f.profile_url&&/^https:\/\//i.test(f.profile_url)&&f.profile_url!==f.source_url){
+    if(secondarySourceUrl&&/^https:\/\//i.test(secondarySourceUrl)&&secondarySourceUrl!==primarySourceUrl){
       const profileLink=document.createElement('a');
-      profileLink.href=f.profile_url;
+      profileLink.href=secondarySourceUrl;
       profileLink.target='_blank';
       profileLink.rel='noopener noreferrer';
       profileLink.textContent='MORE RECORD INFORMATION ↗';
