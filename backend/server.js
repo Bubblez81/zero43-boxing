@@ -3538,7 +3538,7 @@ app.get("/api/network/statistics",async(req,res)=>{
 
 app.get("/api/network/fighters", async (req, res) => {
   try {
-    const query=String(req.query.q||"").trim().replace(/\\s+/g," ");
+    const query=String(req.query.q||"").trim().replace(/\s+/g," ");
     if(query.length<2) return res.json({success:true,data:[]});
     const result=await pool.query(
       "SELECT n.id,n.full_name,n.ring_name,n.biography AS bio,n.location,'South African' AS nationality,n.weight_division,n.stance,n.career_type,n.wins,n.losses,n.draws,n.no_contests,n.ko_wins,n.career_start_year,n.career_end_year,n.source_url,n.source_name,n.profile_url,CASE WHEN n.normalized_name='siyabulela hem' THEN COALESCE(NULLIF(n.photo_url,''),'https://bubblez81.github.io/zero43-boxing/assets/fighters/siyabulela-hem.webp') WHEN n.normalized_name='siseko teyisi' THEN '' ELSE n.photo_url END AS photo_url,"+
