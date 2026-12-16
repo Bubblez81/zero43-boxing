@@ -4284,12 +4284,18 @@ async function ensureDecember2026BoxerProfiles() {
 }
 
 initializeNetworkTables()
-  .then(async () => {
-    await ensureUserSuppliedNationalBoxers();
-    await ensureDecember2026BoxerProfiles();
+  .then(() => {
     app.listen(PORT, () => {
       console.log(`ZERO43 Boxing API running on port ${PORT}`);
-      console.log("ZERO43 boxing network tables and Intelligence Vault are ready.");
+      console.log("ZERO43 boxing network tables are ready.");
+    });
+    // Seed and refresh Vault biographies after the API starts accepting requests.
+    // This keeps Render's health check responsive while the larger import pass runs.
+    void (async () => {
+      await ensureUserSuppliedNationalBoxers();
+      await ensureDecember2026BoxerProfiles();
+    })().catch(error => {
+      console.error("ZERO43 boxer biography refresh failed:", error.message);
     });
   })
   .catch(error => {
