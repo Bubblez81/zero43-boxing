@@ -128,6 +128,25 @@ async function ensureAdditionalAAlphabetProfiles() {
   console.log("ZERO43 additional A-alphabet profiles ensured:",profiles.map(p=>p.name));
 }
 
+
+async function ensureAdditionalAFemaleProfiles() {
+ const profiles=[
+  {name:"Asisipho Mhluzana",ring:"Not publicly confirmed",division:"Flyweight",location:"South Africa",wins:2,losses:2,draws:0,kos:0,trainer:"Aries Sithole",manager:"Not publicly confirmed",gym:"9 SAI BN Boxing Club (current club profile)",source:"https://fightannex.com/en/fighters/asisipho-mhluzana",sourceName:"FightAnnex; 9 SAI BN Boxing Club; Boxing South Africa",bio:"Asisipho Mhluzana is a South African professional flyweight boxer. FightAnnex lists her at two wins and two losses, with her latest result a unanimous-decision victory over Malefu Kobe on 15 November 2026. Her boxing background includes an amateur foundation at Khuma Boxing Club under coach Aries Sithole. The 9 SAI BN Boxing Club profile lists her among its professional women boxers. A personal manager is not publicly confirmed."},
+  {name:"Asandiswa Nxokwana",ring:"Not publicly confirmed",division:"Super Bantamweight",location:"Eastern Cape, South Africa",wins:9,losses:9,draws:2,kos:3,trainer:"Not publicly confirmed",manager:"Not publicly confirmed",gym:"Not publicly confirmed",source:"https://fightannex.com/en/fighters/asandiswa-nxokwana",sourceName:"FightAnnex; WBA; Boxing South Africa",bio:"Asandiswa Nxokwana is a South African professional female super-bantamweight boxer. FightAnnex lists nine wins, nine losses and two draws, with three knockouts; it notes that three bouts are missing from its record. Her latest listed contest was a split-decision defeat to Caleigh Swart in Cape Town on 5 September 2026. She also recorded a points win over Monalisa Takane in KuGompo City in March 2026. Her current trainer, manager and home gym are not independently confirmed."},
+  {name:"Abongile Lubambo",ring:"Not publicly confirmed",division:"Lightweight",location:"South Africa",wins:4,losses:4,draws:1,kos:0,trainer:"Not publicly confirmed",manager:"Not publicly confirmed",gym:"Not publicly confirmed",source:"https://fightannex.com/en/fighters/abongile-lubambo",sourceName:"FightAnnex; The Prizefighters; Boxing South Africa",bio:"Abongile Lubambo is a South African professional female lightweight boxer. FightAnnex records wins over Sinesipho Mve and Raider Muleba and lists a loss to Bukiwe Nonina on 15 November 2026. The Prizefighters' report of that November contest gives her post-fight record as four wins, four losses and one draw. Earlier coverage reported that Nozipho Bell stopped Lubambo in an eight-round bout in March 2025. Lubambo's current trainer, manager and home gym are not independently confirmed."}
+ ];
+ for(const p of profiles){
+  const normalized=p.name.toLowerCase().replace(/\\s+/g," ").trim();
+  const found=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at LIMIT 1",[normalized,p.name]);
+  if(found.rows.length){
+   await pool.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$1,ring_name=$3,gender='Female',career_type='professional',weight_division=$4,location=$5,wins=$6,losses=$7,draws=$8,ko_wins=$9,biography=$10,source_url=$11,source_name=$12,source_checked_at=NOW(),trainer=$13,manager=$14,gym=$15,verification_status='in_review',updated_at=NOW() WHERE id=$16",[normalized,p.name,p.ring,p.division,p.location,p.wins,p.losses,p.draws,p.kos,p.bio,p.source,p.sourceName,p.trainer,p.manager,p.gym,found.rows[0].id]);
+  }else{
+   await pool.query("INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,source_name,source_checked_at,trainer,manager,gym) VALUES(gen_random_uuid(),$1,$2,$3,'Female','professional',$4,$5,$6,$7,$8,0,$9,$10,'in_review',$11,$12,NOW(),$13,$14,$15)",[p.name,normalized,p.ring,p.division,p.location,p.wins,p.losses,p.draws,p.kos,p.bio,p.source,p.sourceName,p.trainer,p.manager,p.gym]);
+  }
+ }
+ console.log("ZERO43 additional A-alphabet female profiles ensured:",profiles.map(p=>p.name));
+}
+
 async function initializeNetworkTables() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS zero43_fighters (
@@ -4581,6 +4600,7 @@ initializeNetworkTables()
       await ensureDecember2026BoxerProfiles();
       await ensureUserSuppliedNationalBoxers();
       await ensureAdditionalAAlphabetProfiles();
+      await ensureAdditionalAFemaleProfiles();
       await ensureNationalFighterTeamFields();
       await removeHlomlaOkuhleMonaEverywhere();
     })().catch(error => {
