@@ -1299,10 +1299,11 @@ async function ensureUserSuppliedNationalBoxers() {
   // Keep divisions and other profile details already on file; do not invent missing information.
   // User-supplied records remain unverified until independently checked.
   const sharedVaultBoxers = [
-    { name: "Luthando Thozama Ntsangani", normalized: "luthando thozama ntsangani", gender: "Male", wins: 2, losses: 0, draws: 0, noContests: 0, koWins: 2 },
-    { name: "Siphiwe Base", normalized: "siphiwe base", gender: "Male", wins: 1, losses: 0, draws: 0, noContests: 0, koWins: 1 },
-    { name: "Siyamthanda Mbali", normalized: "siyamthanda mbali", gender: "Male", wins: 4, losses: 0, draws: 1, noContests: 0, koWins: 2 },
-    { name: "Nolwazi Mabaso", normalized: "nolwazi mabaso", gender: "Female", wins: 3, losses: 3, draws: 0, noContests: 0, koWins: null }
+    { name: "Luthando Thozama Ntsangani", normalized: "luthando thozama ntsangani", gender: "Male", division: "Mini Flyweight", wins: 2, losses: 0, draws: 0, noContests: 0, koWins: 2, note: "" },
+    { name: "Siphiwe Base", normalized: "siphiwe base", gender: "Male", division: "Junior Flyweight", wins: 1, losses: 0, draws: 0, noContests: 0, koWins: 1, note: "" },
+    { name: "Siyamthanda Mbali", normalized: "siyamthanda mbali", gender: "Male", division: "Flyweight", wins: 4, losses: 0, draws: 1, noContests: 0, koWins: 2, note: "Eastern Cape champion (user-supplied; verification pending)." },
+    { name: "Lubabalo Kweyi", normalized: "lubabalo kweyi", gender: "Male", division: "Junior Lightweight", wins: null, losses: null, draws: null, noContests: 0, koWins: null, note: "Eastern Cape champion (user-supplied; verification pending)." },
+    { name: "Nolwazi Mabaso", normalized: "nolwazi mabaso", gender: "Female", division: "Featherweight", wins: 3, losses: 3, draws: 0, noContests: 0, koWins: null, note: "KwaZulu-Natal champion (user-supplied; verification pending)." }
   ];
   const sharedVaultResults = [];
   for (const boxer of sharedVaultBoxers) {
@@ -1313,24 +1314,25 @@ async function ensureUserSuppliedNationalBoxers() {
     if (existing.rows.length) {
       const updated = await pool.query(
         `UPDATE zero43_national_fighters
-         SET full_name=$2, normalized_name=$1, gender=$3,
-             wins=$4, losses=$5, draws=$6, no_contests=$7,
-             ko_wins=COALESCE($8,ko_wins),
+         SET full_name=$2, normalized_name=$1, gender=$3, weight_division=$4,
+             wins=$5, losses=$6, draws=$7, no_contests=$8,
+             ko_wins=COALESCE($9,ko_wins),
              source_name=COALESCE(NULLIF(source_name,''),'User-supplied details; verification pending'),
-             private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),'User-supplied fight record; independent verification pending.'),
+             private_notes=CASE WHEN $10='' OR COALESCE(private_notes,'') ILIKE '%' || $10 || '%'
+               THEN private_notes ELSE CONCAT_WS(E'\\n',NULLIF(private_notes,''),$10) END,
              updated_at=NOW()
-         WHERE id=$9
+         WHERE id=$11
          RETURNING id,full_name,gender,weight_division,wins,losses,draws,ko_wins,verification_status`,
-        [boxer.normalized,boxer.name,boxer.gender,boxer.wins,boxer.losses,boxer.draws,boxer.noContests,boxer.koWins,existing.rows[0].id]
+        [boxer.normalized,boxer.name,boxer.gender,boxer.division,boxer.wins,boxer.losses,boxer.draws,boxer.noContests,boxer.koWins,boxer.note,existing.rows[0].id]
       );
       sharedVaultResults.push(updated.rows[0]);
     } else {
       const inserted = await pool.query(
         `INSERT INTO zero43_national_fighters
          (id,full_name,normalized_name,career_type,gender,weight_division,wins,losses,draws,no_contests,ko_wins,verification_status,source_url,source_name,source_checked_at,private_notes)
-         VALUES(gen_random_uuid(),$1,$2,'unknown',$3,'',$4,$5,$6,$7,$8,'unverified','','User-supplied details; verification pending',NOW(),'User-supplied fight record; independent verification pending.')
+         VALUES(gen_random_uuid(),$1,$2,'unknown',$3,$4,$5,$6,$7,$8,$9,'unverified','','User-supplied details; verification pending',NOW(),NULLIF($10,''))
          RETURNING id,full_name,gender,weight_division,wins,losses,draws,ko_wins,verification_status`,
-        [boxer.name,boxer.normalized,boxer.gender,boxer.wins,boxer.losses,boxer.draws,boxer.noContests,boxer.koWins]
+        [boxer.name,boxer.normalized,boxer.gender,boxer.division,boxer.wins,boxer.losses,boxer.draws,boxer.noContests,boxer.koWins,boxer.note]
       );
       sharedVaultResults.push(inserted.rows[0]);
     }
