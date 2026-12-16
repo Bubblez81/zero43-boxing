@@ -760,7 +760,7 @@ async function initializeNetworkTables() {
           source_checked_at=NOW(), private_notes=$12
       WHERE normalized_name=$1
     `, [boxer.normalized,boxer.name,ringName,boxer.type,boxer.division,boxer.location,
-         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes]);
+         boxer.wins,boxer.losses,boxer.draws,boxer.start,boxer.end,boxer.notes,boxer.photo||null]);
     await pool.query(`
       INSERT INTO zero43_national_fighters
         (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
@@ -774,7 +774,7 @@ async function initializeNetworkTables() {
   }
   // Add/update three more user-supplied professional boxer profiles.
   const suppliedBoxers = [
-    {name:'Siseko Teyisi',normalized:'siseko teyisi',ring:'King Panda',division:'Light Flyweight',location:'Mdantsane, East London, Eastern Cape, South Africa',wins:10,losses:0,draws:0,start:2023,end:2026,notes:'User supplied professional record 10-0-0; six recent bout results shown as wins. Ring name King Panda. KO total and external source not supplied.'},
+    {name:'Siseko Teyisi',normalized:'siseko teyisi',ring:'King Panda',division:'Light Flyweight',location:'Mdantsane, East London, Eastern Cape, South Africa',wins:10,losses:0,draws:0,start:2023,end:2026,photo:'https://bubblez81.github.io/zero43-boxing/assets/fighters/siseko-teyisi.webp',notes:'User supplied professional record 10-0-0; six recent bout results shown as wins. Ring name King Panda. KO total and external source not supplied.'},
     {name:'Siseko Makeleni',normalized:'siseko makeleni',ring:'',division:'Lightweight',location:'Eastern Cape, South Africa',wins:10,losses:5,draws:0,start:2014,end:2024,notes:'User supplied professional record 10-5-0; recent bout-result sequence supplied separately. KO total and external source not supplied.'},
     {name:'Oumpie Sibeko',normalized:'oumpie sibeko',ring:'',division:'Lightweight',location:'Qwa Qwa, Free State, South Africa',wins:4,losses:3,draws:1,start:2012,end:2026,notes:'User supplied professional record 4-3-1; formerly known as Oumpie Stevens. Recent bout-result sequence supplied separately. KO total and external source not supplied.'}
   ];
@@ -782,7 +782,7 @@ async function initializeNetworkTables() {
     await pool.query(`
       UPDATE zero43_national_fighters
       SET full_name=$2, ring_name=$3, career_type='professional', gender='Male',
-          weight_division=$4, location=$5, wins=$6, losses=$7, draws=$8,
+          weight_division=$4, location=$5, photo_url=COALESCE($12,photo_url), wins=$6, losses=$7, draws=$8,
           no_contests=0, career_start_year=$9, career_end_year=$10,
           verification_status='in_review',
           source_name='User-supplied details; verification pending',
@@ -2801,7 +2801,7 @@ app.get("/api/network/fighters", async (req, res) => {
     const query=String(req.query.q||"").trim().replace(/\\s+/g," ");
     if(query.length<2) return res.json({success:true,data:[]});
     const result=await pool.query(
-      "SELECT n.id,n.full_name,n.ring_name,n.location,'South African' AS nationality,n.weight_division,n.stance,n.career_type,n.wins,n.losses,n.draws,n.no_contests,n.ko_wins,n.career_start_year,n.career_end_year,n.source_url,n.source_name,n.profile_url,CASE WHEN n.normalized_name='siyabulela hem' THEN COALESCE(NULLIF(n.photo_url,''),'https://bubblez81.github.io/zero43-boxing/assets/fighters/siyabulela-hem.webp') ELSE n.photo_url END AS photo_url,"+
+      "SELECT n.id,n.full_name,n.ring_name,n.location,'South African' AS nationality,n.weight_division,n.stance,n.career_type,n.wins,n.losses,n.draws,n.no_contests,n.ko_wins,n.career_start_year,n.career_end_year,n.source_url,n.source_name,n.profile_url,CASE WHEN n.normalized_name='siyabulela hem' THEN COALESCE(NULLIF(n.photo_url,''),'https://bubblez81.github.io/zero43-boxing/assets/fighters/siyabulela-hem.webp') WHEN n.normalized_name='siseko teyisi' THEN COALESCE(NULLIF(n.photo_url,''),'https://bubblez81.github.io/zero43-boxing/assets/fighters/siseko-teyisi.webp') ELSE n.photo_url END AS photo_url,"+
       "COALESCE(NULLIF(h.total_fights,0),n.wins+n.losses+n.draws+n.no_contests)::int AS total_fights,COALESCE(h.total_fights,0)::int AS documented_fights,CASE WHEN h.total_fights>0 THEN h.ko_wins ELSE n.ko_wins END::int AS knockouts,"+
       "CASE WHEN h.total_fights>0 THEN h.history_wins ELSE n.wins END::int AS record_wins,CASE WHEN h.total_fights>0 THEN h.history_losses ELSE n.losses END::int AS record_losses,CASE WHEN h.total_fights>0 THEN h.history_draws ELSE n.draws END::int AS record_draws,"+
       "COALESCE(n.linked_public_fighter_id::text,'') AS linked_public_fighter_id,"+
