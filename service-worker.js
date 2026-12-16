@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-ngoxoza-the-one-profile";
+const CACHE_NAME = "zero43-blank-unverified-bios-20261216";
 
 const APP_FILES = [
   "./",
