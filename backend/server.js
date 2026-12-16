@@ -4419,12 +4419,12 @@ initializeNetworkTables()
     // This keeps Render's health check responsive while the larger import pass runs.
     void (async () => {
       // Save the requested curated batch first; the large recovery import can take longer.
+      await removeHlomlaMonaFromVault();
       await ensureNextTenDecember2026BoxerProfiles();
       await ensureThirdTenDecember2026BoxerProfiles();
       await ensureFourthTenDecember2026BoxerProfiles();
       await ensureDecember2026BoxerProfiles();
       await ensureUserSuppliedNationalBoxers();
-      await removeHlomlaMonaFromVault();
     })().catch(error => {
       console.error("ZERO43 boxer biography refresh failed:", error.message);
     });
