@@ -1021,7 +1021,7 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Phila Mpontshane","phila mpontshane","","professional","Super Featherweight","Mdantsane, Eastern Cape, South Africa",15,4,0,0,2012,2025,null,"User-supplied ranking #697; record 15-4-0; verification pending."],
     ["Theo Nxayiphi","theo nxayiphi","","professional","Super Flyweight","Mdantsane, Eastern Cape, South Africa",10,6,3,0,2015,2026,null,"User-supplied ranking #253; record 10-6-3; verification pending."],
     ["Mhlanganisi Sogcwayi","mhlanganisi sogcwayi","","professional","Super Featherweight","Mdantsane, Eastern Cape, South Africa",8,2,0,0,2018,2025,null,"User-supplied ranking #614; record 8-2-0; verification pending."],
-    ["Siseko Teyisi","siseko teyisi","King Panda","professional","Light Flyweight","Mdantsane, East London, Eastern Cape, South Africa",10,0,0,0,2023,2026,null,"Latest supplied record 10-0-0; duplicate of existing profile, update rather than duplicate."],
+    ["Siseko Teyisi","siseko teyisi","King Panda","professional","Light Flyweight","Mdantsane, East London, Eastern Cape, South Africa",10,0,0,0,2023,2026,7,"Latest supplied record 10-0-0 with 7 knockouts; user-supplied details, verification pending."],
     ["Sivenathi Nontshinga","sivenathi nontshinga","Special One","professional","Light Flyweight","Reeston, Eastern Cape, South Africa",14,3,0,0,2017,2026,null,"Latest supplied record 14-3-0; duplicate of existing profile, update rather than duplicate."],
     ["Phumelela Cafu","phumelela cafu","","professional","Super Flyweight","Duncan Village, Eastern Cape, South Africa",12,1,3,0,2018,2026,null,"User-supplied ranking #8; record 12-1-3; verification pending."],
     ["Hlumelo Makhonco","hlumelo makhonco","","professional","Super Flyweight","Duncan Village, Eastern Cape, South Africa",3,3,1,0,2017,2026,null,"User-supplied ranking #482; record 3-3-1; verification pending."],
@@ -1279,7 +1279,7 @@ async function ensureUserSuppliedNationalBoxers() {
       );
       if (existing.rows.length) {
         await pool.query(
-          "UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$1,ring_name=$3,career_type=$4,gender='Male',weight_division=$5,location=$6,wins=$7,losses=$8,draws=$9,no_contests=$10,ko_wins=COALESCE(ko_wins,$11),career_start_year=$12,career_end_year=$13,verification_status='in_review',source_url=COALESCE(NULLIF(source_url,''),''),source_name=COALESCE(NULLIF(source_name,''),'User-supplied details; verification pending'),source_checked_at=NOW(),private_notes=$14,updated_at=NOW() WHERE id=$15",
+          "UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$1,ring_name=$3,career_type=$4,gender='Male',weight_division=$5,location=$6,wins=$7,losses=$8,draws=$9,no_contests=$10,ko_wins=CASE WHEN $1='siseko teyisi' THEN $11 ELSE COALESCE(ko_wins,$11) END,career_start_year=$12,career_end_year=$13,verification_status='in_review',source_url=COALESCE(NULLIF(source_url,''),''),source_name=COALESCE(NULLIF(source_name,''),'User-supplied details; verification pending'),source_checked_at=NOW(),private_notes=$14,updated_at=NOW() WHERE id=$15",
           [normalized,name,ring,type,division,location,wins,losses,draws,nc,ko,start,end,notes,existing.rows[0].id]
         );
       } else {
