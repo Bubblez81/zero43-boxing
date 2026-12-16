@@ -1338,7 +1338,29 @@ async function ensureUserSuppliedNationalBoxers() {
       console.error("ZERO43 boxer recovery failed for "+name+":",error.message);
     }
   }
-  console.log("ZERO43 supplied boxer recovery complete:",{saved,failed,total:boxers.length});
+  // Re-apply the full Ngoxoza profile notes after the general seed refresh.
+  // The existing row ID is retained, so all fight-history links remain attached.
+  const sibabalweProfileVerified = await pool.query(`
+    UPDATE zero43_national_fighters
+    SET full_name='Sibabalwe Ngoxoza',
+        normalized_name='sibabalwe ngoxoza',
+        ring_name='The One',
+        weight_division='Bantamweight',
+        location='Mdantsane, Eastern Cape, South Africa',
+        stance='Southpaw',
+        trainer='Zolile "Gqo" Mahambi',
+        coach='Zolile "Gqo" Mahambi',
+        manager='Thembelani "Shakes" Hlombe',
+        gym='All Stars Boxing Academy',
+        promoter='Lakhe Promotions',
+        source_name='FightAnnex; Ink Sport; African Boxing Confederation; Boxing South Africa',
+        private_notes='Correct spelling: Sibabalwe Ngoxoza (not Nqoxoza). Ring name: The One. Began boxing at New Starts Boxing Club and developed at All Stars Boxing Academy. Coach: Zolile "Gqo" Mahambi. Manager: Thembelani "Shakes" Hlombe. Associated with Lakhe Promotions. Reported amateur record: 357 wins, 7 losses and 1 draw; two-time Eastern Cape and South African amateur champion; 2025 Africa Games bronze medallist in Angola. Professional debut: unanimous-decision victory over Vincent Madindo on 22 November 2026; professional record 1-0-0.',
+        updated_at=NOW()
+    WHERE normalized_name='sibabalwe ngoxoza'
+    RETURNING id,full_name,normalized_name,ring_name,weight_division,wins,losses,draws
+  `);
+  console.log("ZERO43 corrected Sibabalwe Ngoxoza profile:",sibabalweProfileVerified.rows);
+    console.log("ZERO43 supplied boxer recovery complete:",{saved,failed,total:boxers.length});
   // User-supplied female boxer record for the ZERO43 National Boxer Vault.
   // Keep this explicit correction after the general recovery seed (which defaults its entries to Male).
   const anamXuZa = await pool.query(
