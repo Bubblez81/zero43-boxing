@@ -4635,10 +4635,10 @@ initializeNetworkTables()
       await ensureSeventhTenDecember2026BoxerProfiles();
       await ensureKuGompoDecember2026TenProfiles();
       await ensureDecember2026BoxerProfiles();
+      await ensureBAlphabetProfiles();
       await ensureUserSuppliedNationalBoxers();
       await ensureAdditionalAAlphabetProfiles();
       await ensureAdditionalAFemaleProfiles();
-  await ensureBAlphabetProfiles();
       await ensureNationalFighterTeamFields();
       await removeHlomlaOkuhleMonaEverywhere();
     })().catch(error => {
