@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-features-fix-20261217";
+const CACHE_NAME = "zero43-features-fix-20261217-hlomla-search";
 
 const APP_FILES = [
   "./",
@@ -38,6 +38,13 @@ self.addEventListener("activate", event => {
 // Load saved files when offline
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
+
+  // Always fetch live API data; never serve or store old fighter-search results.
+  const requestUrl = new URL(event.request.url);
+  if (requestUrl.pathname.includes("/api/")) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)
