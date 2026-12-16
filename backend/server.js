@@ -2801,7 +2801,7 @@ app.get("/api/network/fighters", async (req, res) => {
     const query=String(req.query.q||"").trim().replace(/\\s+/g," ");
     if(query.length<2) return res.json({success:true,data:[]});
     const result=await pool.query(
-      "SELECT n.id,n.full_name,n.ring_name,n.location,'South African' AS nationality,n.weight_division,n.stance,n.career_type,n.wins,n.losses,n.draws,n.no_contests,n.ko_wins,n.career_start_year,n.career_end_year,n.source_url,n.source_name,n.profile_url,n.photo_url,"+
+      "SELECT n.id,n.full_name,n.ring_name,n.location,'South African' AS nationality,n.weight_division,n.stance,n.career_type,n.wins,n.losses,n.draws,n.no_contests,n.ko_wins,n.career_start_year,n.career_end_year,n.source_url,n.source_name,n.profile_url,CASE WHEN n.normalized_name='siyabulela hem' THEN COALESCE(NULLIF(n.photo_url,''),'https://www.dailydispatch.co.za/resizer/v2/3PPZTBFNC5F3ZJWH5YET37WQLQ.jpg?auth=1f432a84a9be27f04104f37abc3248d0333a84ab97cc68e2a1be158debbde755&focal=1675%2C1049&height=533&width=800') ELSE n.photo_url END AS photo_url,"+
       "COALESCE(NULLIF(h.total_fights,0),n.wins+n.losses+n.draws+n.no_contests)::int AS total_fights,COALESCE(h.total_fights,0)::int AS documented_fights,CASE WHEN h.total_fights>0 THEN h.ko_wins ELSE n.ko_wins END::int AS knockouts,"+
       "CASE WHEN h.total_fights>0 THEN h.history_wins ELSE n.wins END::int AS record_wins,CASE WHEN h.total_fights>0 THEN h.history_losses ELSE n.losses END::int AS record_losses,CASE WHEN h.total_fights>0 THEN h.history_draws ELSE n.draws END::int AS record_draws,"+
       "COALESCE(n.linked_public_fighter_id::text,'') AS linked_public_fighter_id,"+
