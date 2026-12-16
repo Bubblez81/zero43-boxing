@@ -1303,7 +1303,7 @@ async function ensureUserSuppliedNationalBoxers() {
         gym='All Stars Boxing Academy',
         promoter='Lakhe Promotions',
         source_name='FightAnnex; Ink Sport; African Boxing Confederation; Boxing South Africa',
-        private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),'Correct spelling is Sibabalwe Ngoxoza, not Sibabalwe Nqoxoza. Ring name: The One. Began boxing at New Starts Boxing Club and developed at All Stars Boxing Academy. Coach: Zolile "Gqo" Mahambi. Manager: Thembelani "Shakes" Hlombe. Associated with Lakhe Promotions. Amateur record reported as 357-7-1; two-time Eastern Cape and South African amateur champion; 2025 Africa Games bronze medallist in Angola. Professional debut: unanimous-decision win over Vincent Madindo on 22 November 2026; professional record 1-0-0.'),
+        private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),'Correct spelling is Sibabalwe Ngoxoza, not Sibabalwe Nqoxoza. Ring name: The One. Began boxing at New Stars Boxing Club and developed at All Stars Boxing Academy. Coach: Zolile "Gqo" Mahambi. Manager: Thembelani "Shakes" Hlombe. Associated with Lakhe Promotions. Amateur record reported as 357-7-1; two-time Eastern Cape and South African amateur champion; 2025 Africa Games bronze medallist in Angola. Professional debut: unanimous-decision win over Vincent Madindo on 22 November 2026; professional record 1-0-0.'),
         updated_at=NOW()
     WHERE normalized_name='sibabalwe nqoxoza'
        OR LOWER(TRIM(full_name))='sibabalwe nqoxoza'
@@ -1354,7 +1354,7 @@ async function ensureUserSuppliedNationalBoxers() {
         gym='All Stars Boxing Academy',
         promoter='Lakhe Promotions',
         source_name='FightAnnex; Ink Sport; African Boxing Confederation; Boxing South Africa',
-        private_notes='Correct spelling: Sibabalwe Ngoxoza (not Nqoxoza). Ring name: The One. Began boxing at New Starts Boxing Club and developed at All Stars Boxing Academy. Coach: Zolile "Gqo" Mahambi. Manager: Thembelani "Shakes" Hlombe. Associated with Lakhe Promotions. Reported amateur record: 357 wins, 7 losses and 1 draw; two-time Eastern Cape and South African amateur champion; 2025 Africa Games bronze medallist in Angola. Professional debut: unanimous-decision victory over Vincent Madindo on 22 November 2026; professional record 1-0-0.',
+        private_notes='Correct spelling: Sibabalwe Ngoxoza (not Nqoxoza). Ring name: The One. Began boxing at New Stars Boxing Club and developed at All Stars Boxing Academy. Coach: Zolile "Gqo" Mahambi. Manager: Thembelani "Shakes" Hlombe. Associated with Lakhe Promotions. Reported amateur record: 357 wins, 7 losses and 1 draw; two-time Eastern Cape and South African amateur champion; 2025 Africa Games bronze medallist in Angola. Professional debut: unanimous-decision victory over Vincent Madindo on 22 November 2026; professional record 1-0-0.',
         updated_at=NOW()
     WHERE normalized_name='sibabalwe ngoxoza'
     RETURNING id,full_name,normalized_name,ring_name,weight_division,wins,losses,draws
