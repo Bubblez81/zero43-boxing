@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-boxing-v118-qhamani-biography";
+const CACHE_NAME = "zero43-qhamani-title-record";
 
 const APP_FILES = [
   "./",
