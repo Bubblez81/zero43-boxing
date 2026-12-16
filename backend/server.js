@@ -2097,8 +2097,8 @@ async function ensureUserSuppliedNationalBoxers() {
          (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,stance,
           wins,losses,draws,no_contests,ko_wins,career_start_year,biography,verification_status,
           source_url,source_name,source_checked_at,profile_url,trainer,coach,gym,private_notes)
-         VALUES(gen_random_uuid(),$1,$2,$3,'professional',$4,$5,$6,$7,$8,$9,$10,0,$11,$12,$13,$14,$15,NOW(),$16,
-          NULLIF($17,''),NULLIF($17,''),NULLIF($18,''),$19)`,
+         VALUES(gen_random_uuid(),$1,$2,$3,'professional',$4,$5,$6,$7,$8,$9,$10,0,$11,$12,$13,$14,$15,$16,NOW(),$17,
+          NULLIF($18,''),NULLIF($18,''),NULLIF($19,''),$20)`,
         [boxer.name,boxer.normalized,boxer.ring,boxer.gender,boxer.division,boxer.location,boxer.stance,
          boxer.wins,boxer.losses,boxer.draws,boxer.ko,boxer.start,boxer.bio,boxer.verify,
          boxer.source,boxer.sourceName,boxer.profile,boxer.trainer,boxer.gym,boxer.notes]
