@@ -106,6 +106,28 @@ async function ensureSeventhTenDecember2026BoxerProfiles() {
  console.log("ZERO43 seventh ten boxer profiles ensured:",results);
 }
 
+
+// Additional A-alphabet active South African professional boxers researched for ZERO43.
+async function ensureAdditionalAAlphabetProfiles() {
+  const profiles = [
+    {name:"Amos Mphande",ring:"Not publicly confirmed",division:"Lightweight",location:"Boksburg, Gauteng, South Africa",wins:7,losses:1,draws:0,kos:3,trainer:"Danny De Oliveira",manager:"Colin Nathan",gym:"The Real Boxing & Fitness Gym, Boksburg",source:"https://fightannex.com/en/fighters/amos-mphande",sourceName:"FightAnnex; The Real Boxing & Fitness Gym; Boxing South Africa",bio:"Amos Mphande is a South African professional lightweight from Boksburg, Gauteng. FightAnnex listed him at 6-1 before his August 2026 unanimous-decision win over Lindokuhle Dlamini. The Real Boxing & Fitness Gym later reported that Mphande moved to 7-1 after stopping Prince Dlomo on a November 2026 card. The gym identifies Danny De Oliveira as his trainer and Colin Nathan as his manager. His gym association is The Real Boxing & Fitness Gym in Boksburg."},
+    {name:"Avuyile Lumkwana",ring:"Not publicly confirmed",division:"Super Flyweight",location:"Mthatha, Eastern Cape, South Africa",wins:6,losses:0,draws:0,kos:2,trainer:"Not publicly confirmed",manager:"Not publicly confirmed",gym:"Not publicly confirmed",source:"https://fightannex.com/en/fighters/avuyile-lumkwana",sourceName:"FightAnnex; Boxing South Africa",bio:"Avuyile Lumkwana is an unbeaten South African professional super-flyweight from Mthatha in the Eastern Cape. FightAnnex lists him at six wins, no defeats and two knockouts. His latest listed result is a unanimous-decision victory over Zimbongwe Nocele on 25 July 2026 in Cape Town. Public sources reviewed confirm his professional record and division but do not reliably identify his current trainer, manager or home gym."},
+    {name:"Awonke Tini",ring:"Cobra",division:"Super Bantamweight",location:"Eastern Cape, South Africa",wins:6,losses:4,draws:2,kos:5,trainer:"Not publicly confirmed",manager:"Not publicly confirmed",gym:"Not publicly confirmed",source:"https://fightannex.com/en/fighters/awonke-tini",sourceName:"FightAnnex; Boxing South Africa",bio:"Awonke “Cobra” Tini is a South African professional super-bantamweight boxer from the Eastern Cape. FightAnnex lists him at six wins, four losses and two draws, with five knockouts. His latest listed contest was a points defeat to Likho Sigaba on 4 April 2026 at the Guild Theatre in KuGompo City. His current trainer, manager and home gym are not independently confirmed in the sources reviewed."},
+    {name:"Athi Klaas",ring:"Not publicly confirmed",division:"Super Flyweight",location:"Eastern Cape, South Africa",wins:4,losses:2,draws:0,kos:3,trainer:"Not publicly confirmed",manager:"Not publicly confirmed",gym:"Not publicly confirmed",source:"https://fightannex.com/en/fighters/athi-klaas",sourceName:"FightAnnex; Boxing South Africa",bio:"Athi Klaas is a South African professional super-flyweight boxer from the Eastern Cape. FightAnnex lists him at four wins and two defeats, with three knockouts. His latest listed contest was a fourth-round knockout defeat to Oyisa Gingxana on 22 February 2026 in Peddie. Earlier recorded wins include stoppage victories over Lelona Siyo, Abongile Tipa and Mzukisi Gxaleka. His current trainer, manager and home gym are not independently confirmed."},
+    {name:"Akani Sambu",ring:"Not publicly confirmed",division:"Bantamweight",location:"South Africa",wins:7,losses:2,draws:1,kos:3,trainer:"Not publicly confirmed",manager:"Not publicly confirmed",gym:"Not publicly confirmed",source:"https://fightannex.com/en/fighters/akani-sambu",sourceName:"FightAnnex; World Boxing Federation; Boxing South Africa",bio:"Akani Sambu is a South African professional bantamweight boxer and former WBF Intercontinental Bantamweight Champion. FightAnnex lists him at seven wins, two losses and one draw, with three knockouts. His latest listed bout was a third-round technical-knockout defeat to Alvin Camique in a WBF world-title contest on 31 July 2026 in Thohoyandou. The WBF records his earlier Intercontinental title wins over Joshua Studdard, John Chuwa and Sabelo Cebekhulu. His current trainer, manager and home gym are not independently confirmed in the sources reviewed."}
+  ];
+  for (const p of profiles) {
+    const normalized=p.name.toLowerCase().replace(/\\s+/g," ").trim();
+    const found=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at LIMIT 1",[normalized,p.name]);
+    if(found.rows.length){
+      await pool.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$1,ring_name=$3,gender='Male',career_type='professional',weight_division=$4,location=$5,wins=$6,losses=$7,draws=$8,ko_wins=$9,biography=$10,source_url=$11,source_name=$12,source_checked_at=NOW(),trainer=$13,manager=$14,gym=$15,verification_status='in_review',updated_at=NOW() WHERE id=$16",[normalized,p.name,p.ring,p.division,p.location,p.wins,p.losses,p.draws,p.kos,p.bio,p.source,p.sourceName,p.trainer,p.manager,p.gym,found.rows[0].id]);
+    } else {
+      await pool.query("INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,source_name,source_checked_at,trainer,manager,gym) VALUES(gen_random_uuid(),$1,$2,$3,'Male','professional',$4,$5,$6,$7,$8,0,$9,$10,'in_review',$11,$12,NOW(),$13,$14,$15)",[p.name,normalized,p.ring,p.division,p.location,p.wins,p.losses,p.draws,p.kos,p.bio,p.source,p.sourceName,p.trainer,p.manager,p.gym]);
+    }
+  }
+  console.log("ZERO43 additional A-alphabet profiles ensured:",profiles.map(p=>p.name));
+}
+
 async function initializeNetworkTables() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS zero43_fighters (
@@ -4558,6 +4580,7 @@ initializeNetworkTables()
       await ensureKuGompoDecember2026TenProfiles();
       await ensureDecember2026BoxerProfiles();
       await ensureUserSuppliedNationalBoxers();
+      await ensureAdditionalAAlphabetProfiles();
       await ensureNationalFighterTeamFields();
       await removeHlomlaOkuhleMonaEverywhere();
     })().catch(error => {
