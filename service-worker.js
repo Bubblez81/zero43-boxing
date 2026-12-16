@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-pwa-install-enabled";
+const CACHE_NAME = "zero43-sibabalwe-ngoxoza-biography";
 
 const APP_FILES = [
   "./",
