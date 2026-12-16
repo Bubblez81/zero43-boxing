@@ -668,7 +668,7 @@ async function initializeNetworkTables() {
   // Cross-referenced through FightAnnex and recent December 2026 boxing reports.
   await pool.query(`
     UPDATE zero43_national_fighters
-    SET full_name='Siyabulela Hem', career_type='professional', gender='Male',
+    SET full_name='Siyabulela Hem', ring_name='Showtime', career_type='professional', gender='Male',
         weight_division='Lightweight', photo_url='https://bubblez81.github.io/zero43-boxing/assets/fighters/siyabulela-hem.webp', location='Duncan Village, Eastern Cape, South Africa',
         wins=12, losses=2, draws=1, no_contests=0, ko_wins=7,
         career_start_year=2022, career_end_year=2026,
