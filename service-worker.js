@@ -1,11 +1,12 @@
-const CACHE_NAME = "zero43-boxing-v107-search-result-fighter-photos";
+const CACHE_NAME = "zero43-boxing-v108-hem-photo-hosted";
 
 const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.json",
   "./zero43-icon-192.png",
-  "./zero43-icon-512.png"
+  "./zero43-icon-512.png",
+  "./assets/fighters/siyabulela-hem.jpg"
 ];
 
 // Install and save the essential app files
