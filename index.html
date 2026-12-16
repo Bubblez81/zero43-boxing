@@ -2047,7 +2047,7 @@ function renderBsaLicenseLead(b){
 }
 function managerBoxerCard(f,label){
  const card=matchmakerEl("article","matchmaker-candidate"),info=matchmakerEl("div","");
- if(f.photo_url&&/^https?:\/\//i.test(f.photo_url)){const img=document.createElement("img");img.src=f.photo_url;img.alt=f.full_name;img.loading="lazy";img.style.cssText="width:82px;height:82px;object-fit:cover;border-radius:5px;float:left;margin:0 12px 8px 0";info.appendChild(img);}
+ const fighterPhoto=getZero43FighterPhoto(f);if(fighterPhoto&&/^https?:\/\//i.test(fighterPhoto)){const img=document.createElement("img");img.src=fighterPhoto;img.alt=f.full_name;img.loading="lazy";img.style.cssText="width:82px;height:82px;object-fit:cover;border-radius:5px;float:left;margin:0 12px 8px 0";info.appendChild(img);}
  const bouts=Array.isArray(f.fight_history)?f.fight_history:[];
  const koWins=bouts.filter(b=>String(b.result||"").toLowerCase()==="win"&&/\b(ko|tko|technical knockout|knockout)\b/i.test(String(b.method||""))).length;
  const koLosses=bouts.filter(b=>String(b.result||"").toLowerCase()==="loss"&&/\b(ko|tko|technical knockout|knockout)\b/i.test(String(b.method||""))).length;
@@ -2379,13 +2379,19 @@ async function loadNetworkFighters() {
     },220);
   });
 }
+function getZero43FighterPhoto(f){
+  const name=String(f&&f.full_name||"").trim().toLowerCase().replace(/\\s+/g," ");
+  const ring=String(f&&f.ring_name||"").trim().toLowerCase();
+  if(name==="siseko teyisi"||ring==="king panda") return f.photo_url||"https://bubblez81.github.io/zero43-boxing/assets/fighters/siseko-teyisi.webp";
+  return f&&f.photo_url||"";
+}
 function openFighterProfile(f){
   let overlay=document.getElementById("fighterProfileOverlay");
   if(!overlay){overlay=document.createElement('div');overlay.id='fighterProfileOverlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Fighter profile');overlay.addEventListener('click',event=>{if(event.target===overlay)closeFighterProfile();});document.body.appendChild(overlay);}
   const panel=document.createElement('div');panel.className='fighter-profile-panel';
   const close=document.createElement('button');close.type='button';close.className='fighter-profile-close';close.textContent='✕ CLOSE';close.addEventListener('click',closeFighterProfile);panel.appendChild(close);
   const top=document.createElement('div');top.className='fighter-profile-top';
-  if(f.photo_url&&/^https:\/\//i.test(f.photo_url)){const img=document.createElement('img');img.className='fighter-profile-photo';img.src=f.photo_url;img.alt=f.full_name||'Fighter';img.onerror=function(){this.replaceWith(makeFighterPhotoPlaceholder());};top.appendChild(img);}else{top.appendChild(makeFighterPhotoPlaceholder());}
+  const fighterPhoto=getZero43FighterPhoto(f);if(fighterPhoto&&/^https:\/\//i.test(fighterPhoto)){const img=document.createElement('img');img.className='fighter-profile-photo';img.src=fighterPhoto;img.alt=f.full_name||'Fighter';img.onerror=function(){this.replaceWith(makeFighterPhotoPlaceholder());};top.appendChild(img);}else{top.appendChild(makeFighterPhotoPlaceholder());}
   const intro=document.createElement('div');const kicker=document.createElement('div');kicker.className='fighter-profile-kicker';kicker.textContent='ZERO43 BOXING NETWORK · FIGHTER PROFILE';intro.appendChild(kicker);
   const name=document.createElement('h2');name.className='fighter-profile-name';name.textContent=f.full_name||'Fighter';intro.appendChild(name);
   if(f.ring_name){const ring=document.createElement('p');ring.className='fighter-profile-ringname';ring.textContent='“'+f.ring_name+'”';intro.appendChild(ring);}
