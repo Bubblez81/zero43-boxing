@@ -2742,6 +2742,16 @@ function openFighterProfile(f){
     [['WBA BOXER PROFILE','https://www.wbaboxing.com/wba-boxer-profile?id=20481'],['GROUND UP PROMOTIONS REPORT','https://inksport.co.za/2026/01/12/teyisi-joins-ground-up-promotions/'],['TRAINER REPORT','https://inksport.co.za/2026/01/12/award-winning-trainer-for-teyisi/'],['BOXER PROFILE & FIGHT RECORD','https://rtfight.com/boxing-profiles/boxer-professional-Siseko-Teyise-53tee']].forEach(([label,url])=>{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label+' ↗';sources.appendChild(a);});
     panel.appendChild(sources);
   }
+  const teamSection=document.createElement('section');teamSection.className='fighter-profile-section';
+  const teamHeading=document.createElement('h3');teamHeading.textContent='MANAGEMENT & TRAINING TEAM';teamSection.appendChild(teamHeading);
+  const teamGrid=document.createElement('div');teamGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px';
+  [['MANAGER',f.manager],['TRAINER / COACH',f.trainer],['BOXING GYM / CLUB',f.gym]].forEach(([label,value])=>{
+    const item=document.createElement('div');item.style.cssText='padding:12px;border:1px solid #493b20;border-radius:8px;background:#111';
+    const caption=document.createElement('div');caption.style.cssText='color:#d6ad55;font-size:10px;font-weight:900;letter-spacing:1px;margin-bottom:6px';caption.textContent=label;
+    const person=document.createElement('div');person.style.cssText='color:#f2f2f2;font-size:13px;font-weight:700;line-height:1.5';person.textContent=String(value||'Not publicly confirmed');
+    item.append(caption,person);teamGrid.appendChild(item);
+  });
+  teamSection.appendChild(teamGrid);panel.appendChild(teamSection);
   const matchedVideos=(videos||[]).filter(v=>{
     const haystack=[v.title,v.description,v.boxer_name,v.fighter_name].filter(Boolean).join(" ").toLowerCase();
     const names=[f.full_name,f.ring_name].filter(Boolean).map(x=>String(x).toLowerCase());
