@@ -1,7 +1,7 @@
 {
-  "name": "ZERO43 BOXING",
-  "short_name": "ZERO43",
-  "description": "ZERO43 Boxing Network",
+  "name": "ZERO43 Boxing Network",
+  "short_name": "ZERO43 Boxing",
+  "description": "ZERO43 Boxing Network — South African boxing news, fighters, highlights, videos and live action.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "browser",
