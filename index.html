@@ -1080,6 +1080,21 @@ footer{
   }
 }
 </style>
+<style id="zero43-panda-home-background-fix">
+/* Dedicated image layer avoids background-layer clashes in the hero */
+#hero.hero{position:relative!important;isolation:isolate!important;overflow:hidden!important;background-color:#050505!important}
+#hero.hero::after{
+  content:"";position:absolute;z-index:0;pointer-events:none;
+  top:0;right:0;bottom:0;width:min(58%,650px);
+  background-image:url("/zero43-boxing/assets/panda-home.webp");
+  background-repeat:no-repeat;background-position:right center;background-size:contain;
+  opacity:.43;
+}
+#hero.hero .hero-content{position:relative!important;z-index:2!important}
+@media(max-width:700px){
+ #hero.hero::after{width:78%;right:-4%;background-position:right bottom;background-size:contain;opacity:.34}
+}
+</style>
 </head>
 
 <body>
