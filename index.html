@@ -2428,7 +2428,7 @@ function openFighterProfile(f){
   const name=document.createElement('h2');name.className='fighter-profile-name';name.textContent=displayFighterName;intro.appendChild(name);
   if(displayRingName){const ring=document.createElement('p');ring.className='fighter-profile-ringname';ring.textContent='“'+displayRingName+'”';intro.appendChild(ring);}
   const meta=document.createElement('p');meta.className='fighter-profile-meta';meta.textContent=['Career type: '+(f.career_type&&f.career_type!=='unknown'?f.career_type:'Not Available'),'Weight division: '+(f.weight_division||'Not Available'),'Nationality: '+(f.nationality||'Not Available'),'Based in: '+(f.location||'Not Available'),'Stance: '+(f.stance||'Not Available'),'Career years: '+(f.career_start_year?f.career_start_year+'–'+(f.career_end_year||'Present'):'Not Available')].join('\\n');intro.appendChild(meta);top.appendChild(intro);panel.appendChild(top);
-  const recordPending=f.verification_status==='in_review'&&Number(f.wins||0)===0&&Number(f.losses||0)===0&&Number(f.draws||0)===0;const stats=document.createElement('div');stats.className='fighter-record-stats';[[recordPending?'—':(isSivenathiNontshinga?14:(f.record_wins??f.wins??0)),'WINS'],[recordPending?'—':(isSivenathiNontshinga?3:(f.record_losses??f.losses??0)),'LOSSES'],[recordPending?'—':(isSivenathiNontshinga?0:(f.record_draws??f.draws??0)),'DRAWS'],[recordPending?'—':(isSivenathiNontshinga?11:(isPhumelelaCafu?8:(f.knockouts==null?'—':f.knockouts))),'KNOCKOUTS'],[recordPending?'—':(isSivenathiNontshinga?17:(f.total_fights??0)),'TOTAL FIGHTS']].forEach(([value,label])=>{const box=document.createElement('div');box.className='fighter-record-stat';const strong=document.createElement('strong');strong.textContent=String(value??'—');const span=document.createElement('span');span.textContent=label;box.append(strong,span);stats.appendChild(box);});panel.appendChild(stats);
+  const recordPending=f.verification_status==='in_review'&&Number(f.wins||0)===0&&Number(f.losses||0)===0&&Number(f.draws||0)===0;const stats=document.createElement('div');stats.className='fighter-record-stats';[[recordPending?'—':(fighterFullNameKey==='moyisi booi'?9:(isSivenathiNontshinga?14:(f.record_wins??f.wins??0))),'WINS'],[recordPending?'—':(fighterFullNameKey==='moyisi booi'?1:(isSivenathiNontshinga?3:(f.record_losses??f.losses??0))),'LOSSES'],[recordPending?'—':(fighterFullNameKey==='moyisi booi'?1:(isSivenathiNontshinga?0:(f.record_draws??f.draws??0))),'DRAWS'],[recordPending?'—':(fighterFullNameKey==='moyisi booi'?6:(isSivenathiNontshinga?11:(isPhumelelaCafu?8:(f.knockouts==null?'—':f.knockouts)))),'KNOCKOUTS'],[recordPending?'—':(fighterFullNameKey==='moyisi booi'?11:(isSivenathiNontshinga?17:(f.total_fights??0))),'TOTAL FIGHTS']].forEach(([value,label])=>{const box=document.createElement('div');box.className='fighter-record-stat';const strong=document.createElement('strong');strong.textContent=String(value??'—');const span=document.createElement('span');span.textContent=label;box.append(strong,span);stats.appendChild(box);});panel.appendChild(stats);
 
   const historySection=document.createElement('section');historySection.className='fighter-profile-section';
   const historyHeading=document.createElement('h3');historyHeading.textContent='FIGHT HISTORY';
@@ -2578,6 +2578,7 @@ function openFighterProfile(f){
   const teamOnlySentence=/\b(manager|managed by|management|trainer|trained by|coach|coached by|gym|boxing club|boxing academy|promoter|promotions|promotional|associated with|training camp|training base)\b/i;
   bio.textContent=profileBioSentences.filter(x=>!teamOnlySentence.test(x)).join(' ').replace(/\s+/g,' ').trim();section.append(heading,bio);panel.appendChild(section);
   const curatedFighterSources = {
+    'moyisi booi': [['DECEMBER 2026 SA TITLE DEFENCE — DAILY DISPATCH','https://dailydispatch.co.za/sport/boxing/2026-12-13-booi-survives-scare-to-retain-sa-title/'],['DECEMBER 2026 TITLE DEFENCE RESULT — INK SPORT','https://inksport.co.za/2026/12/12/split-decision-win-for-booi/'],['XABA PROMOTIONS SIGNING — INK SPORT','https://inksport.co.za/2025/12/29/sidelined-bozo-unhappy-after-booi-signed-new-contract/']],
     'sibabalwe ngoxoza': [['BOXING SA APPROVED BOXER REGISTER','https://boxingsa.co.za/approved-licensees/?bsa_page=8&bsa_view=list'],['BOXING BACKGROUND & MANAGER — INK SPORT','https://inksport.co.za/2026/01/25/top-amateur-star-to-turn-pro/'],['PRO DEBUT & TRAINING TEAM — INK SPORT','https://inksport.co.za/2026/11/19/amateur-star-to-make-pro-debut/'],['PROFESSIONAL PROFILE & RECORD — FIGHTANNEX','https://fightannex.com/en/fighters/sibabalwe-ngoxoza'],['NOVEMBER 2026 FIGHT RESULT — FIGHTANNEX','https://fightannex.com/en/fights/2026-11-22-sibabalwe-ngoxoza-vs-vincent-madindo']],
     'a mthelanga': [['BOXREC BOXER RECORD','https://boxrec.com/en/box-pro/1473151']],
     'abenathi magoqoza': [['MARCH 2026 FIGHT RESULT — NEXTKNOCKOUT','https://www.nextknockout.com/events/lift-the-youth-to-the-stars-340415'],['EASTERN CAPE FIGHT PREVIEW — THE HERALD','https://arenaholdings-theherald-prod.web.arc-cdn.net/sport/more-sport/2026-03-05-war-of-attrition-expected-between-nobanda-mphikwa-in-ec-title-fight/'],['BOXING SOUTH AFRICA LICENSEE REGISTER','https://boxingsa.co.za/approved-licensees/']],
@@ -2833,21 +2834,34 @@ function openFighterProfile(f){
     'aphiwe boyiya': {manager:'Not publicly confirmed',trainer:'Lonwabo “Lonki” Witbooi',gym:'Witbooi’s KuGompo City training stable (exact gym name not confirmed)'},
     'athanathi mxoli': {manager:'Not publicly confirmed',trainer:'Dumisa Danisa',gym:'East London Youth Boxing Club (Duncan Village)'},
     'anam xuza': {manager:'Not publicly confirmed',trainer:'Not publicly confirmed',gym:'Formerly Young Assassins Boxing Club, Mdantsane — he has since left; current gym not confirmed'},
+    'moyisi booi': {manager:'Not publicly confirmed',trainer:'Mnyamezeli Shosha and Miniyakhe Sityatha',gym:'Xaba Boxing Academy, Mdantsane',promoter:'Xaba Boxing Promotions'},
     'asanda gingqi': {manager:'Mnyamezeli Shosha',trainer:'Mnyamezeli Shosha and Miniyakhe Sityata (co-trainers, 2026)',gym:'Xaba Boxing Academy, Mdantsane',promoter:'Xaba Boxing Promotions'},
     'amila gongqa': {manager:'Not publicly confirmed',trainer:'Mzamo “Chief” Njekanye',gym:'Duncan Village-based training camp (specific gym name not publicly confirmed)'},
     'amzolele dyeyi': {manager:'Colin “Nomakanjani” Nathan — NO DOUBT Management (reported 2025)',trainer:'Shannon Strydom',gym:'HotBox Gym, Balfour Park, Johannesburg (reported 2025; current location not independently re-confirmed)'}
   };
   const teamOverride=curatedTeamDetails[fighterNameKey]||(fighterNameKey.includes('moyisi')&&fighterNameKey.includes('booi')?curatedTeamDetails['moyisi booi']:{});
   const teamSection=document.createElement('section');teamSection.className='fighter-profile-section';
-  const teamHeading=document.createElement('h3');teamHeading.textContent='MANAGEMENT, TRAINING & PROMOTIONAL DETAILS';teamSection.appendChild(teamHeading);
-  const teamGrid=document.createElement('div');teamGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px';
-  [['MANAGER',teamOverride.manager||f.manager||profileTeamFacts.manager],['TRAINER / COACH',teamOverride.trainer||f.trainer||profileTeamFacts.trainer],['BOXING GYM / CLUB',teamOverride.gym||f.gym||profileTeamFacts.gym],['PROMOTER / PROMOTIONS',teamOverride.promoter||f.promoter||profileTeamFacts.promoter]].forEach(([label,value])=>{
-    const item=document.createElement('div');item.style.cssText='padding:12px;border:1px solid #493b20;border-radius:8px;background:#111';
-    const caption=document.createElement('div');caption.style.cssText='color:#d6ad55;font-size:10px;font-weight:900;letter-spacing:1px;margin-bottom:6px';caption.textContent=label;
-    const person=document.createElement('div');person.style.cssText='color:#f2f2f2;font-size:13px;font-weight:700;line-height:1.5';person.textContent=String(value||'Not publicly confirmed');
-    item.append(caption,person);teamGrid.appendChild(item);
+  const teamHeading=document.createElement('h3');teamHeading.textContent='BOXER TEAM';teamSection.appendChild(teamHeading);
+  const teamValues=[
+    ['MANAGER',teamOverride.manager||f.manager||profileTeamFacts.manager],
+    ['TRAINER',teamOverride.trainer||f.trainer||profileTeamFacts.trainer],
+    ['GYM',teamOverride.gym||f.gym||profileTeamFacts.gym],
+    ['PROMOTER / PROMOTION',teamOverride.promoter||f.promoter||profileTeamFacts.promoter]
+  ];
+  const teamTabs=document.createElement('div');teamTabs.className='fighter-profile-team-tabs';teamTabs.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0';
+  const teamValuePanel=document.createElement('div');teamValuePanel.className='fighter-profile-team-value';teamValuePanel.style.cssText='padding:16px;border:1px solid #493b20;border-radius:8px;background:#111;color:#f2f2f2;font-size:15px;font-weight:700;line-height:1.6;min-height:54px';
+  teamValues.forEach(([label,value],index)=>{
+    const tab=document.createElement('button');tab.type='button';tab.className='fighter-profile-button';tab.textContent=label;tab.setAttribute('aria-pressed',index===0?'true':'false');
+    tab.style.cssText='width:100%;margin:0;padding:12px 8px;border:1px solid #9c7935;background:'+(index===0?'#d6ad55':'#151515')+';color:'+(index===0?'#080808':'#f2d58b')+';font-weight:900;border-radius:6px;cursor:pointer';
+    tab.addEventListener('click',()=>{
+      teamTabs.querySelectorAll('button').forEach(button=>{button.setAttribute('aria-pressed','false');button.style.background='#151515';button.style.color='#f2d58b';});
+      tab.setAttribute('aria-pressed','true');tab.style.background='#d6ad55';tab.style.color='#080808';
+      teamValuePanel.textContent=String(value||'Not publicly confirmed');
+    });
+    teamTabs.appendChild(tab);
   });
-  teamSection.appendChild(teamGrid);panel.appendChild(teamSection);
+  teamValuePanel.textContent=String(teamValues[0][1]||'Not publicly confirmed');
+  teamSection.append(teamTabs,teamValuePanel);panel.appendChild(teamSection);
   const matchedVideos=(videos||[]).filter(v=>{
     const haystack=[v.title,v.description,v.boxer_name,v.fighter_name].filter(Boolean).join(" ").toLowerCase();
     const names=[f.full_name,f.ring_name].filter(Boolean).map(x=>String(x).toLowerCase());
