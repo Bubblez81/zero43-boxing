@@ -4661,45 +4661,73 @@ async function removeAthanathiMxoliMxoliEverywhere() {
 }
 
 async function removeRequestedSibabalweEntriesEverywhere() {
-  const names = ["sibabalwe gwebityala gwebityala","sibabalwe ngoxoza","sibabalwe nqoxoza"];
-  const removedVault = await pool.query(
+  // Remove the unrelated malformed Gwebityala entry as requested.
+  // For Ngoxoza, preserve the properly populated "The One" profile and remove
+  // only a second duplicate that has no manager, trainer, gym or promoter,
+  // and only when a populated Ngoxoza record also exists.
+  const gwebityala = ["sibabalwe gwebityala gwebityala"];
+  const removedGwebityalaVault = await pool.query(
     `DELETE FROM zero43_national_fighters
      WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
         OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
      RETURNING id,full_name`,
-    [names]
+    [gwebityala]
   );
-  const removedPublic = await pool.query(
+  const removedEmptyNgoxoza = await pool.query(
+    `DELETE FROM zero43_national_fighters AS duplicate
+     WHERE LOWER(TRIM(duplicate.normalized_name)) = 'sibabalwe ngoxoza'
+       AND COALESCE(NULLIF(LOWER(BTRIM(duplicate.manager)),''),'not publicly confirmed') IN ('not publicly confirmed','not independently confirmed')
+       AND COALESCE(NULLIF(LOWER(BTRIM(duplicate.trainer)),''),'not publicly confirmed') IN ('not publicly confirmed','not independently confirmed')
+       AND COALESCE(NULLIF(LOWER(BTRIM(duplicate.gym)),''),'not publicly confirmed') IN ('not publicly confirmed','not independently confirmed')
+       AND COALESCE(NULLIF(LOWER(BTRIM(duplicate.promoter)),''),'not publicly confirmed') IN ('not publicly confirmed','not independently confirmed')
+       AND EXISTS (
+         SELECT 1 FROM zero43_national_fighters AS keep
+         WHERE LOWER(TRIM(keep.normalized_name)) = 'sibabalwe ngoxoza'
+           AND keep.id <> duplicate.id
+           AND NULLIF(BTRIM(keep.manager),'') IS NOT NULL
+           AND NULLIF(BTRIM(keep.trainer),'') IS NOT NULL
+           AND NULLIF(BTRIM(keep.gym),'') IS NOT NULL
+           AND NULLIF(BTRIM(keep.promoter),'') IS NOT NULL
+           AND LOWER(BTRIM(keep.manager)) NOT IN ('not publicly confirmed','not independently confirmed')
+           AND LOWER(BTRIM(keep.trainer)) NOT IN ('not publicly confirmed','not independently confirmed')
+           AND LOWER(BTRIM(keep.gym)) NOT IN ('not publicly confirmed','not independently confirmed')
+           AND LOWER(BTRIM(keep.promoter)) NOT IN ('not publicly confirmed','not independently confirmed')
+       )
+     RETURNING duplicate.id,duplicate.full_name`
+  );
+  const removedGwebityalaPublic = await pool.query(
     `DELETE FROM zero43_fighters
-     WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
-        OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
+     WHERE LOWER(TRIM(full_name)) = ANY($1::text[])
      RETURNING id,full_name`,
-    [names]
+    [gwebityala]
   );
-  const removedLicensees = await pool.query(
+  const removedGwebityalaLicensees = await pool.query(
     `DELETE FROM zero43_bsa_licensees
-     WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
+     WHERE LOWER(TRIM(full_name)) = ANY($1::text[])
         OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
      RETURNING id,full_name`,
-    [names]
+    [gwebityala]
   );
-  const removedRankings = await pool.query(
+  const removedGwebityalaRankings = await pool.query(
     `DELETE FROM zero43_bsa_rankings
-     WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
+     WHERE LOWER(TRIM(full_name)) = ANY($1::text[])
         OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
      RETURNING id,full_name`,
-    [names]
+    [gwebityala]
   );
-  const removedShortlist = await pool.query(
+  const removedGwebityalaShortlist = await pool.query(
     `DELETE FROM zero43_matchmaker_shortlist
-     WHERE LOWER(REGEXP_REPLACE(TRIM(candidate_name),'\\s+',' ','g')) = ANY($1::text[])
+     WHERE LOWER(TRIM(candidate_name)) = ANY($1::text[])
      RETURNING id,candidate_name`,
-    [names]
+    [gwebityala]
   );
-  console.log("ZERO43 requested Sibabalwe removals:", {
-    vault: removedVault.rows, publicProfiles: removedPublic.rows,
-    licensees: removedLicensees.rows, rankings: removedRankings.rows,
-    shortlist: removedShortlist.rows
+  console.log("ZERO43 Sibabalwe cleanup (preserving populated Ngoxoza profile):", {
+    removedGwebityalaVault: removedGwebityalaVault.rows,
+    removedEmptyNgoxozaDuplicates: removedEmptyNgoxoza.rows,
+    removedGwebityalaPublic: removedGwebityalaPublic.rows,
+    removedGwebityalaLicensees: removedGwebityalaLicensees.rows,
+    removedGwebityalaRankings: removedGwebityalaRankings.rows,
+    removedGwebityalaShortlist: removedGwebityalaShortlist.rows
   });
 }
 
