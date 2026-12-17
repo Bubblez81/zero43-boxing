@@ -4829,6 +4829,8 @@ initializeNetworkTables()
     // Seed and refresh Vault biographies after the API starts accepting requests.
     // This keeps Render's health check responsive while the larger import pass runs.
     void (async () => {
+      // Keep profile refresh failures from preventing the requested duplicate cleanup.
+      try {
       // Save the requested curated batch first; the large recovery import can take longer.
 
       await ensureNextTenDecember2026BoxerProfiles();
@@ -4848,10 +4850,17 @@ initializeNetworkTables()
       await forceRefreshAsandaGingqiProfile();
       await removeHlomlaOkuhleMonaEverywhere();
       await removeAthanathiMxoliMxoliEverywhere();
-      await removeRequestedSibabalweEntriesEverywhere();
-    })().catch(error => {
-      console.error("ZERO43 boxer biography refresh failed:", error.message);
-    });
+      } catch (error) {
+        console.error("ZERO43 boxer biography refresh failed:", error.message);
+      } finally {
+        // This cleanup must run even if an unrelated boxer import/update fails.
+        try {
+          await removeRequestedSibabalweEntriesEverywhere();
+        } catch (cleanupError) {
+          console.error("ZERO43 Sibabalwe cleanup failed:", cleanupError.stack || cleanupError.message);
+        }
+      }
+    })();
   })
   .catch(error => {
     console.error("ZERO43 network database setup failed:", error.message);
