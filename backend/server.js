@@ -4821,7 +4821,14 @@ async function ensureNationalFighterTeamFields() {
 }
 
 initializeNetworkTables()
-  .then(() => {
+  .then(async () => {
+    // Clean existing unwanted Sibabalwe rows immediately after tables are ready,
+    // before optional profile imports can encounter unrelated update errors.
+    try {
+      await removeRequestedSibabalweEntriesEverywhere();
+    } catch (cleanupError) {
+      console.error("ZERO43 initial Sibabalwe cleanup failed:", cleanupError.stack || cleanupError.message);
+    }
     app.listen(PORT, () => {
       console.log(`ZERO43 Boxing API running on port ${PORT}`);
       console.log("ZERO43 boxing network tables are ready.");
