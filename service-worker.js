@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-promoter-field-all-profiles-20261217";
+const CACHE_NAME = "zero43-remove-sibabalwe-records-20261217";
 
 const APP_FILES = [
   "./",
