@@ -2431,11 +2431,11 @@ function openFighterProfile(f){
   const isMoyisiProfile=fighterFullNameKey==='moyisi booi';const isSisekoProfile=fighterFullNameKey==='siseko teyisi';const recordPending=!isMoyisiProfile&&!isSisekoProfile&&f.verification_status==='in_review'&&Number(f.wins||0)===0&&Number(f.losses||0)===0&&Number(f.draws||0)===0;
   const stats=document.createElement('div');stats.className='fighter-record-stats';
   const statsValues=[
-    [recordPending?'—':(isShowtimeHem?12:(isMoyisiProfile?9:(isSisekoProfile?10:(isSivenathiNontshinga?14:(f.record_wins??f.wins??0))))),'WINS'],
-    [recordPending?'—':(isShowtimeHem?2:(isMoyisiProfile?1:(isSisekoProfile?0:(isSivenathiNontshinga?3:(f.record_losses??f.losses??0))))),'LOSSES'],
-    [recordPending?'—':(isShowtimeHem?1:(isMoyisiProfile?1:(isSisekoProfile?0:(isSivenathiNontshinga?0:(f.record_draws??f.draws??0))))),'DRAWS'],
-    [recordPending?'—':(isShowtimeHem?7:(isMoyisiProfile?6:(isSisekoProfile?7:(isSivenathiNontshinga?11:(isPhumelelaCafu?8:(f.knockouts==null?'—':f.knockouts)))))),'KNOCKOUTS'],
-    [recordPending?'—':(isShowtimeHem?15:(isMoyisiProfile?11:(isSisekoProfile?10:(isSivenathiNontshinga?17:(f.total_fights??0))))),'TOTAL FIGHTS']
+    [recordPending?'—':(String(f.full_name||'').trim().toLowerCase()==='siyabulela hem'?12:(isMoyisiProfile?9:(isSisekoProfile?10:(isSivenathiNontshinga?14:(f.record_wins??f.wins??0))))),'WINS'],
+    [recordPending?'—':(String(f.full_name||'').trim().toLowerCase()==='siyabulela hem'?2:(isMoyisiProfile?1:(isSisekoProfile?0:(isSivenathiNontshinga?3:(f.record_losses??f.losses??0))))),'LOSSES'],
+    [recordPending?'—':(String(f.full_name||'').trim().toLowerCase()==='siyabulela hem'?1:(isMoyisiProfile?1:(isSisekoProfile?0:(isSivenathiNontshinga?0:(f.record_draws??f.draws??0))))),'DRAWS'],
+    [recordPending?'—':(String(f.full_name||'').trim().toLowerCase()==='siyabulela hem'?7:(isMoyisiProfile?6:(isSisekoProfile?7:(isSivenathiNontshinga?11:(isPhumelelaCafu?8:(f.knockouts==null?'—':f.knockouts)))))),'KNOCKOUTS'],
+    [recordPending?'—':(String(f.full_name||'').trim().toLowerCase()==='siyabulela hem'?15:(isMoyisiProfile?11:(isSisekoProfile?10:(isSivenathiNontshinga?17:(f.total_fights??0))))),'TOTAL FIGHTS']
   ];
   statsValues.forEach(([value,label])=>{const box=document.createElement('div');box.className='fighter-record-stat';const strong=document.createElement('strong');strong.textContent=String(value??'—');const span=document.createElement('span');span.textContent=label;box.append(strong,span);stats.appendChild(box);});panel.appendChild(stats);
 
