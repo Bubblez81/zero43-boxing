@@ -4702,12 +4702,10 @@ async function removeRequestedSibabalweEntriesEverywhere() {
     RETURNING f.id,f.full_name
   `);
 
-  // Remove both spellings and both one-/two-surname forms everywhere.
+  // User instruction: delete ONLY the double-surname profile.
+  // Preserve Sibabalwe Gwebityala (single surname) and all other spellings.
   const unwantedNames = [
-    'sibabalwe gwebityala',
-    'sibabalwe gwebityala gwebityala',
-    'sibabalwe gwebitya',
-    'sibabalwe gwebitya gwebityala'
+    'sibabalwe gwebityala gwebityala'
   ];
   const removedGwebityalaVault = await pool.query(`
     DELETE FROM zero43_national_fighters
