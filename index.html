@@ -2832,9 +2832,9 @@ function openFighterProfile(f){
   };
   const teamOverride=curatedTeamDetails[fighterNameKey]||{};
   const teamSection=document.createElement('section');teamSection.className='fighter-profile-section';
-  const teamHeading=document.createElement('h3');teamHeading.textContent='MANAGEMENT & TRAINING TEAM';teamSection.appendChild(teamHeading);
+  const teamHeading=document.createElement('h3');teamHeading.textContent='MANAGEMENT, TRAINING & PROMOTIONAL DETAILS';teamSection.appendChild(teamHeading);
   const teamGrid=document.createElement('div');teamGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px';
-  [['MANAGER',teamOverride.manager||f.manager],['TRAINER / COACH',teamOverride.trainer||f.trainer],['BOXING GYM / CLUB',teamOverride.gym||f.gym],...(teamOverride.promoter?[['PROMOTER / PROMOTIONS',teamOverride.promoter]]:[])].forEach(([label,value])=>{
+  [['MANAGER',teamOverride.manager||f.manager],['TRAINER / COACH',teamOverride.trainer||f.trainer],['BOXING GYM / CLUB',teamOverride.gym||f.gym],['PROMOTER / PROMOTIONS',teamOverride.promoter||f.promoter]].forEach(([label,value])=>{
     const item=document.createElement('div');item.style.cssText='padding:12px;border:1px solid #493b20;border-radius:8px;background:#111';
     const caption=document.createElement('div');caption.style.cssText='color:#d6ad55;font-size:10px;font-weight:900;letter-spacing:1px;margin-bottom:6px';caption.textContent=label;
     const person=document.createElement('div');person.style.cssText='color:#f2f2f2;font-size:13px;font-weight:700;line-height:1.5';person.textContent=String(value||'Not publicly confirmed');
