@@ -1563,6 +1563,21 @@ async function ensureUserSuppliedNationalBoxers() {
     console.log("ZERO43 removed malformed Asekho Nocele Nocele duplicate:", removedAsekhoDuplicate.rowCount);
   }
 
+  // Remove only the malformed Athanathi Mxoli Mxoli duplicate from the app and Vault.
+  // Preserve the correctly named Athanathi Mxoli profile.
+  const removedAthanathiDuplicate = await pool.query(
+    "DELETE FROM zero43_national_fighters WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = 'athanathi mxoli mxoli' OR LOWER(REGEXP_REPLACE(TRIM(normalized_name),'\\s+',' ','g')) = 'athanathi mxoli mxoli' RETURNING id"
+  );
+  const removedAthanathiPublicDuplicate = await pool.query(
+    "DELETE FROM zero43_fighters WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = 'athanathi mxoli mxoli' RETURNING id"
+  );
+  if (removedAthanathiDuplicate.rowCount || removedAthanathiPublicDuplicate.rowCount) {
+    console.log("ZERO43 removed malformed Athanathi Mxoli Mxoli duplicate from app/Vault:", {
+      vault: removedAthanathiDuplicate.rowCount,
+      publicProfiles: removedAthanathiPublicDuplicate.rowCount
+    });
+  }
+
   // Re-apply the full Ngoxoza profile notes after the general seed refresh.
   // The existing row ID is retained, so all fight-history links remain attached.
   const sibabalweProfileVerified = await pool.query(`
