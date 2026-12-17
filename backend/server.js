@@ -4659,91 +4659,104 @@ async function removeAthanathiMxoliMxoliEverywhere() {
 }
 
 async function removeRequestedSibabalweEntriesEverywhere() {
-  // Remove the unrelated malformed Gwebityala entry as requested.
-  // For Ngoxoza, preserve the properly populated "The One" profile and remove
-  // only a second duplicate that has no manager, trainer, gym or promoter,
-  // and only when a populated Ngoxoza record also exists.
-  const gwebityala = ["sibabalwe gwebityala", "sibabalwe gwebityala gwebityala"];
-  const removedGwebityalaVault = await pool.query(
-    `DELETE FROM zero43_national_fighters
-     WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
-        OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
-     RETURNING id,full_name`,
-    [gwebityala]
-  );
-  const removedEmptyNgoxoza = await pool.query(
-    `DELETE FROM zero43_national_fighters AS duplicate
-     WHERE LOWER(TRIM(duplicate.normalized_name)) = 'sibabalwe ngoxoza'
-       AND EXISTS (
-         SELECT 1 FROM zero43_national_fighters AS keep
-         WHERE LOWER(TRIM(keep.normalized_name)) = 'sibabalwe ngoxoza'
-           AND keep.id <> duplicate.id
-           AND NULLIF(BTRIM(keep.manager),'') IS NOT NULL
-           AND NULLIF(BTRIM(keep.trainer),'') IS NOT NULL
-           AND NULLIF(BTRIM(keep.gym),'') IS NOT NULL
-           AND NULLIF(BTRIM(keep.promoter),'') IS NOT NULL
-           AND LOWER(BTRIM(keep.manager)) NOT IN ('not publicly confirmed','not independently confirmed')
-           AND LOWER(BTRIM(keep.trainer)) NOT IN ('not publicly confirmed','not independently confirmed')
-           AND LOWER(BTRIM(keep.gym)) NOT IN ('not publicly confirmed','not independently confirmed')
-           AND LOWER(BTRIM(keep.promoter)) NOT IN ('not publicly confirmed','not independently confirmed')
-       )
-     RETURNING duplicate.id,duplicate.full_name`
-  );
-  const removedEmptyNgoxozaPublic = await pool.query(
-    `DELETE FROM zero43_fighters AS duplicate
-     WHERE LOWER(TRIM(duplicate.full_name))='sibabalwe ngoxoza'
-       AND EXISTS (
-         SELECT 1 FROM zero43_national_fighters keep
-         WHERE LOWER(TRIM(keep.normalized_name))='sibabalwe ngoxoza'
-           AND NULLIF(BTRIM(keep.manager),'') IS NOT NULL
-           AND NULLIF(BTRIM(keep.trainer),'') IS NOT NULL
-           AND NULLIF(BTRIM(keep.gym),'') IS NOT NULL
-           AND NULLIF(BTRIM(keep.promoter),'') IS NOT NULL
-       )
-     RETURNING duplicate.id,duplicate.full_name`
-  );
-  const removedGwebityalaAllLicensees = await pool.query(
-    `DELETE FROM zero43_bsa_licensees
-     WHERE LOWER(TRIM(normalized_name)) = ANY($1::text[])
-        OR LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
-     RETURNING id,full_name`,
-    [gwebityala]
-  );
-  const removedGwebityalaPublic = await pool.query(
-    `DELETE FROM zero43_fighters
-     WHERE LOWER(TRIM(full_name)) = ANY($1::text[])
-     RETURNING id,full_name`,
-    [gwebityala]
-  );
-  const removedGwebityalaLicensees = await pool.query(
-    `DELETE FROM zero43_bsa_licensees
-     WHERE LOWER(TRIM(full_name)) = ANY($1::text[])
-        OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
-     RETURNING id,full_name`,
-    [gwebityala]
-  );
-  const removedGwebityalaRankings = await pool.query(
-    `DELETE FROM zero43_bsa_rankings
-     WHERE LOWER(TRIM(full_name)) = ANY($1::text[])
-        OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
-     RETURNING id,full_name`,
-    [gwebityala]
-  );
-  const removedGwebityalaShortlist = await pool.query(
-    `DELETE FROM zero43_matchmaker_shortlist
-     WHERE LOWER(TRIM(candidate_name)) = ANY($1::text[])
-     RETURNING id,candidate_name`,
-    [gwebityala]
-  );
-  console.log("ZERO43 Sibabalwe cleanup (preserving populated Ngoxoza profile):", {
+  // Run LAST in the startup refresh, after all profile imports and corrections.
+  // Keep exactly one Ngoxoza identity in each boxer table: prefer the row with
+  // the most real profile data, then the oldest row to preserve existing links.
+  const removedNgoxozaVault = await pool.query(`
+    WITH ranked AS (
+      SELECT id, ROW_NUMBER() OVER (
+        PARTITION BY LOWER(REGEXP_REPLACE(TRIM(COALESCE(normalized_name,full_name)),'[^a-z0-9]+',' ','g'))
+        ORDER BY
+          ((NULLIF(BTRIM(ring_name),'') IS NOT NULL)::int +
+           (NULLIF(BTRIM(manager),'') IS NOT NULL)::int +
+           (NULLIF(BTRIM(trainer),'') IS NOT NULL)::int +
+           (NULLIF(BTRIM(gym),'') IS NOT NULL)::int +
+           (NULLIF(BTRIM(promoter),'') IS NOT NULL)::int +
+           (NULLIF(BTRIM(biography),'') IS NOT NULL)::int +
+           (NULLIF(BTRIM(source_url),'') IS NOT NULL)::int) DESC,
+          created_at ASC, id ASC
+      ) AS rn
+      FROM zero43_national_fighters
+      WHERE LOWER(REGEXP_REPLACE(TRIM(COALESCE(normalized_name,full_name)),'[^a-z0-9]+',' ','g')) = 'sibabalwe ngoxoza'
+    )
+    DELETE FROM zero43_national_fighters f USING ranked r
+    WHERE f.id=r.id AND r.rn>1
+    RETURNING f.id,f.full_name
+  `);
+  const removedNgoxozaPublic = await pool.query(`
+    WITH ranked AS (
+      SELECT id, ROW_NUMBER() OVER (
+        PARTITION BY LOWER(REGEXP_REPLACE(TRIM(full_name),'[^a-z0-9]+',' ','g'))
+        ORDER BY
+          ((NULLIF(BTRIM(ring_name),'') IS NOT NULL)::int +
+           (NULLIF(BTRIM(bio),'') IS NOT NULL)::int +
+           (NULLIF(BTRIM(photo_url),'') IS NOT NULL)::int +
+           (NULLIF(BTRIM(social_url),'') IS NOT NULL)::int) DESC,
+          created_at ASC, id ASC
+      ) AS rn
+      FROM zero43_fighters
+      WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'[^a-z0-9]+',' ','g')) = 'sibabalwe ngoxoza'
+    )
+    DELETE FROM zero43_fighters f USING ranked r
+    WHERE f.id=r.id AND r.rn>1
+    RETURNING f.id,f.full_name
+  `);
+
+  // Remove both spellings and both one-/two-surname forms everywhere.
+  const unwantedNames = [
+    'sibabalwe gwebityala',
+    'sibabalwe gwebityala gwebityala',
+    'sibabalwe gwebitya',
+    'sibabalwe gwebitya gwebityala'
+  ];
+  const removedGwebityalaVault = await pool.query(`
+    DELETE FROM zero43_national_fighters
+    WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'[^a-z0-9]+',' ','g')) = ANY($1::text[])
+       OR LOWER(REGEXP_REPLACE(TRIM(normalized_name),'[^a-z0-9]+',' ','g')) = ANY($1::text[])
+    RETURNING id,full_name
+  `,[unwantedNames]);
+  const removedGwebityalaPublic = await pool.query(`
+    DELETE FROM zero43_fighters
+    WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'[^a-z0-9]+',' ','g')) = ANY($1::text[])
+    RETURNING id,full_name
+  `,[unwantedNames]);
+  const removedGwebityalaLicensees = await pool.query(`
+    DELETE FROM zero43_bsa_licensees
+    WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'[^a-z0-9]+',' ','g')) = ANY($1::text[])
+       OR LOWER(REGEXP_REPLACE(TRIM(normalized_name),'[^a-z0-9]+',' ','g')) = ANY($1::text[])
+    RETURNING id,full_name
+  `,[unwantedNames]);
+  const removedGwebityalaRankings = await pool.query(`
+    DELETE FROM zero43_bsa_rankings
+    WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'[^a-z0-9]+',' ','g')) = ANY($1::text[])
+       OR LOWER(REGEXP_REPLACE(TRIM(normalized_name),'[^a-z0-9]+',' ','g')) = ANY($1::text[])
+    RETURNING id,full_name
+  `,[unwantedNames]);
+  const removedGwebityalaShortlist = await pool.query(`
+    DELETE FROM zero43_matchmaker_shortlist
+    WHERE LOWER(REGEXP_REPLACE(TRIM(candidate_name),'[^a-z0-9]+',' ','g')) = ANY($1::text[])
+    RETURNING id,candidate_name
+  `,[unwantedNames]);
+
+  const remaining = await pool.query(`
+    SELECT 'vault' AS source,id::text,full_name,normalized_name,ring_name,manager,trainer,gym,promoter
+    FROM zero43_national_fighters
+    WHERE LOWER(REGEXP_REPLACE(TRIM(COALESCE(normalized_name,full_name)),'[^a-z0-9]+',' ','g')) LIKE 'sibabalwe %'
+    UNION ALL
+    SELECT 'public' AS source,id::text,full_name,LOWER(full_name),'','','','',''
+    FROM zero43_fighters
+    WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'[^a-z0-9]+',' ','g')) LIKE 'sibabalwe %'
+    ORDER BY source,full_name
+  `);
+  console.log("ZERO43 Sibabalwe cleanup complete:", {
+    removedNgoxozaVault: removedNgoxozaVault.rows,
+    removedNgoxozaPublic: removedNgoxozaPublic.rows,
     removedGwebityalaVault: removedGwebityalaVault.rows,
-    removedGwebityalaAllLicensees: removedGwebityalaAllLicensees.rows,
-    removedEmptyNgoxozaDuplicates: removedEmptyNgoxoza.rows,
-    removedEmptyNgoxozaPublic: removedEmptyNgoxozaPublic.rows,
     removedGwebityalaPublic: removedGwebityalaPublic.rows,
     removedGwebityalaLicensees: removedGwebityalaLicensees.rows,
     removedGwebityalaRankings: removedGwebityalaRankings.rows,
-    removedGwebityalaShortlist: removedGwebityalaShortlist.rows
+    removedGwebityalaShortlist: removedGwebityalaShortlist.rows,
+    remainingSibabalweRecords: remaining.rows
   });
 }
 
