@@ -155,6 +155,23 @@ async function ensureAdditionalAFemaleProfiles() {
  console.log("ZERO43 additional A-alphabet female profiles ensured:",profiles.map(p=>p.name));
 }
 
+
+async function ensureAdditionalAAmateurProfiles() {
+  const profiles = [
+    {name:"Asemahle Bayeni",ring:"Not publicly confirmed",division:"Welterweight (63–66 kg, 2024 elite women)",location:"Eastern Cape, South Africa",trainer:"Not publicly confirmed",manager:"Not publicly confirmed",gym:"Not publicly confirmed",source:"https://www.iba.sport/wp-content/uploads/2024/04/IBA-MANDELA-AFRICAN-CUP-2024-DRAWS-2.pdf",sourceName:"International Boxing Association; Boxing South Africa",bio:"Asemahle Bayeni is a South African amateur female boxer from the Eastern Cape. The International Boxing Association's official draw for the 2024 Mandela African Boxing Cup lists Bayeni in the elite women's 63–66 kg welterweight division, representing South Africa. The official Boxing South Africa 2026/2027 approved-licensee register also lists Asemahle Bayeni as a female boxer in the Eastern Cape. The competition record, current trainer, manager and home gym were not confirmed in the sources reviewed."}
+  ];
+  for (const p of profiles) {
+    const normalized=p.name.toLowerCase().replace(/\\s+/g," ").trim();
+    const found=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at LIMIT 1",[normalized,p.name]);
+    if(found.rows.length){
+      await pool.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$1,ring_name=$3,gender='Female',career_type='amateur',weight_division=$4,location=$5,biography=$6,source_url=$7,source_name=$8,source_checked_at=NOW(),trainer=$9,manager=$10,gym=$11,verification_status='in_review',updated_at=NOW() WHERE id=$12",[normalized,p.name,p.ring,p.division,p.location,p.bio,p.source,p.sourceName,p.trainer,p.manager,p.gym,found.rows[0].id]);
+    } else {
+      await pool.query("INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,source_name,source_checked_at,trainer,manager,gym) VALUES(gen_random_uuid(),$1,$2,$3,'Female','amateur',$4,$5,0,0,0,0,0,$6,'in_review',$7,$8,NOW(),$9,$10,$11)",[p.name,normalized,p.ring,p.division,p.location,p.bio,p.source,p.sourceName,p.trainer,p.manager,p.gym]);
+    }
+  }
+  console.log("ZERO43 A-alphabet amateur profiles ensured:",profiles.map(p=>p.name));
+}
+
 async function initializeNetworkTables() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS zero43_fighters (
@@ -4697,6 +4714,7 @@ initializeNetworkTables()
       await ensureUserSuppliedNationalBoxers();
       await ensureAdditionalAAlphabetProfiles();
       await ensureAdditionalAFemaleProfiles();
+      await ensureAdditionalAAmateurProfiles();
       await ensureNationalFighterTeamFields();
       await removeHlomlaOkuhleMonaEverywhere();
       await removeAthanathiMxoliMxoliEverywhere();
