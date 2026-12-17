@@ -1062,39 +1062,6 @@ footer{
 .manager-academy-embed{position:relative;width:100%;max-width:100%;aspect-ratio:16/9;height:auto;overflow:hidden;background:#000;}
 .manager-academy-embed iframe{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;border:0;}
 </style>
-<style id="zero43-panda-home-background">
-/* ZERO43 home hero: transparent Panda cut-out, layered behind readable content */
-#hero.hero{
-  background-color:#050505!important;
-  background-image:linear-gradient(90deg,#050505 0%,#050505e8 34%,#05050588 67%,#05050530 100%),url("assets/panda-home.webp")!important;
-  background-position:center,right 4% center!important;
-  background-repeat:no-repeat!important;
-  background-size:cover,auto 94%!important;
-}
-#hero .hero-content{position:relative;z-index:1}
-@media(max-width:700px){
-  #hero.hero{
-    background-image:linear-gradient(90deg,#050505f2 0%,#050505d9 42%,#05050570 100%),url("assets/panda-home.webp")!important;
-    background-position:center,right bottom!important;
-    background-size:cover,auto 68%!important;
-  }
-}
-</style>
-<style id="zero43-panda-home-background-fix">
-/* Dedicated image layer avoids background-layer clashes in the hero */
-#hero.hero{position:relative!important;isolation:isolate!important;overflow:hidden!important;background-color:#050505!important}
-#hero.hero::after{
-  content:"";position:absolute;z-index:0;pointer-events:none;
-  top:0;right:0;bottom:0;width:min(58%,650px);
-  background-image:url("/zero43-boxing/assets/panda-home.webp");
-  background-repeat:no-repeat;background-position:right center;background-size:contain;
-  opacity:.43;
-}
-#hero.hero .hero-content{position:relative!important;z-index:2!important}
-@media(max-width:700px){
- #hero.hero::after{width:78%;right:-4%;background-position:right bottom;background-size:contain;opacity:.34}
-}
-</style>
 </head>
 
 <body>
