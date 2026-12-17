@@ -4660,6 +4660,49 @@ async function removeAthanathiMxoliMxoliEverywhere() {
   });
 }
 
+async function removeRequestedSibabalweEntriesEverywhere() {
+  const names = ["sibabalwe gwebityala gwebityala","sibabalwe ngoxoza","sibabalwe nqoxoza"];
+  const removedVault = await pool.query(
+    `DELETE FROM zero43_national_fighters
+     WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
+        OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
+     RETURNING id,full_name`,
+    [names]
+  );
+  const removedPublic = await pool.query(
+    `DELETE FROM zero43_fighters
+     WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
+        OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
+     RETURNING id,full_name`,
+    [names]
+  );
+  const removedLicensees = await pool.query(
+    `DELETE FROM zero43_bsa_licensees
+     WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
+        OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
+     RETURNING id,full_name`,
+    [names]
+  );
+  const removedRankings = await pool.query(
+    `DELETE FROM zero43_bsa_rankings
+     WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
+        OR LOWER(TRIM(normalized_name)) = ANY($1::text[])
+     RETURNING id,full_name`,
+    [names]
+  );
+  const removedShortlist = await pool.query(
+    `DELETE FROM zero43_matchmaker_shortlist
+     WHERE LOWER(REGEXP_REPLACE(TRIM(candidate_name),'\\s+',' ','g')) = ANY($1::text[])
+     RETURNING id,candidate_name`,
+    [names]
+  );
+  console.log("ZERO43 requested Sibabalwe removals:", {
+    vault: removedVault.rows, publicProfiles: removedPublic.rows,
+    licensees: removedLicensees.rows, rankings: removedRankings.rows,
+    shortlist: removedShortlist.rows
+  });
+}
+
 async function forceRefreshAsandaGingqiProfile() {
   const bio = "Asanda “Dynamite” Gingqi is a South African professional boxer from Mdantsane, Eastern Cape. He is a two-time South African national champion, having won titles at featherweight and junior lightweight. He lost his South African junior-lightweight title to Katlego Khanyisa in September 2026 and moved up to junior welterweight. In December 2026 he defeated Gift Bholo by unanimous decision. His 2026 training team is Mnyamezeli Shosha and Miniyakhe Sityata. Mnyamezeli Shosha is also listed as his manager, and he is associated with Xaba Boxing Academy in Mdantsane. His reported professional record is 17 wins, 3 losses and 9 knockouts.";
   await pool.query(`
@@ -4748,6 +4791,7 @@ initializeNetworkTables()
       await forceRefreshAsandaGingqiProfile();
       await removeHlomlaOkuhleMonaEverywhere();
       await removeAthanathiMxoliMxoliEverywhere();
+      await removeRequestedSibabalweEntriesEverywhere();
     })().catch(error => {
       console.error("ZERO43 boxer biography refresh failed:", error.message);
     });
