@@ -2412,6 +2412,7 @@ function openFighterProfile(f){
   const isSaneleSogcwayi=(fighterFullNameKey==='sanele sogcwayi'||fighterRingNameKey==='v16');
   const isSiyamthandaWophela=(fighterFullNameKey.includes('wophela')||fighterRingNameKey.includes('wophela'));
   const isAmilaGongqa=(fighterFullNameKey.includes('amila gongqa')||fighterRingNameKey==='auditor general'||fighterRingNameKey==='auditor-general');
+  const isTheOneNgoxoza=(fighterFullNameKey==='sibabalwe ngoxoza'||fighterRingNameKey==='the one');
   const displayFighterName=f.full_name||'Fighter';
   const displayRingName=(fighterFullNameKey.includes('ayabulela xatyana')?'Black Messiah':(fighterFullNameKey.includes('akani phuzi')?'Prime':(fighterFullNameKey.includes('aubin betu ndala')?'Warrior Boyka':(fighterFullNameKey.includes('amila gongqa')?'Auditor General':(fighterFullNameKey.includes('awonke tini')?'Cobra':(fighterFullNameKey.includes('avuyile lumkwana')?'CJ':(fighterFullNameKey.includes('amzolele dyeyi')?'Globe':(fighterFullNameKey.includes('aphiwe boyiya')?'Swagger':(isTheOneNgoxoza?'The One':(f.ring_name||''))))))))));
   let overlay=document.getElementById("fighterProfileOverlay");
@@ -2799,6 +2800,7 @@ function openFighterProfile(f){
     'ayabulela xatyana': {manager:'Vuyisani Konzani',trainer:'Not publicly confirmed',gym:'International Boxing Academy'},
     'siseko teyisi': {manager:'Not publicly confirmed',trainer:'Not publicly confirmed',gym:'Not publicly confirmed',promoter:'GroundUp Promotions'},
     'kamva ngqotso': {manager:'Thembelani “Shakes” Hlombe',trainer:'Zolile “Gqo” Mahambi, assisted by Siyakholwa Tete',gym:'All Stars Boxing Academy, Mdantsane',promoter:'Lakhe Promotions'},
+    'sibabalwe ngoxoza': {manager:'Thembelani “Shakes” Hlombe',trainer:'Zolile “Gqo” Mahambi, assisted by Siyakholwa Tete',gym:'All Stars Boxing Academy, Mdantsane',promoter:'Lakhe Promotions'},
     'akani phuzi': {manager:'Not publicly confirmed',trainer:'Damien Durandt (reported 2025)',gym:'Durandt’s Boxing & Fitness Gym (reported 2023)'},
     'amos mphande': {manager:'Colin Nathan',trainer:'Danny De Oliveira',gym:'The Real Boxing & Fitness Gym, Boksburg'},
     'aphiwe magobiyane': {manager:'Not publicly confirmed',trainer:'Amanda Magatya (historical; current trainer not confirmed)',gym:'Mdantsane training background; exact current gym not confirmed'},
