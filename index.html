@@ -2825,7 +2825,7 @@ function openFighterProfile(f){
     'amila gongqa': {manager:'Not publicly confirmed',trainer:'Mzamo “Chief” Njekanye',gym:'Duncan Village-based training camp (specific gym name not publicly confirmed)'},
     'amzolele dyeyi': {manager:'Colin “Nomakanjani” Nathan — NO DOUBT Management (reported 2025)',trainer:'Shannon Strydom',gym:'HotBox Gym, Balfour Park, Johannesburg (reported 2025; current location not independently re-confirmed)'}
   };
-  const teamOverride=curatedTeamDetails[fighterNameKey]||{};
+  const teamOverride=curatedTeamDetails[fighterNameKey]||(fighterNameKey.includes('moyisi')&&fighterNameKey.includes('booi')?curatedTeamDetails['moyisi booi']:{});
   const teamSection=document.createElement('section');teamSection.className='fighter-profile-section';
   const teamHeading=document.createElement('h3');teamHeading.textContent='MANAGEMENT, TRAINING & PROMOTIONAL DETAILS';teamSection.appendChild(teamHeading);
   const teamGrid=document.createElement('div');teamGrid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px';
