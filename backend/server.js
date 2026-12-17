@@ -4660,6 +4660,32 @@ async function removeAthanathiMxoliMxoliEverywhere() {
   });
 }
 
+async function forceRefreshAsandaGingqiProfile() {
+  const bio = "Asanda “Dynamite” Gingqi is a South African professional boxer from Mdantsane, Eastern Cape. He is a two-time South African national champion, having won titles at featherweight and junior lightweight. He lost his South African junior-lightweight title to Katlego Khanyisa in September 2026 and moved up to junior welterweight. In December 2026 he defeated Gift Bholo by unanimous decision. His 2026 training team is Mnyamezeli Shosha and Miniyakhe Sityata. Mnyamezeli Shosha is also listed as his manager, and he is associated with Xaba Boxing Academy in Mdantsane. His reported professional record is 17 wins, 3 losses and 9 knockouts.";
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET full_name='Asanda Gingqi',
+        normalized_name='asanda gingqi',
+        ring_name='Dynamite',
+        gender='Male',
+        career_type='professional',
+        weight_division='Junior Welterweight',
+        location='Mdantsane, Eastern Cape, South Africa',
+        wins=17, losses=3, draws=0, no_contests=0, ko_wins=9,
+        biography=$1,
+        trainer='Mnyamezeli Shosha and Miniyakhe Sityata (co-trainers, 2026)',
+        manager='Mnyamezeli Shosha',
+        gym='Xaba Boxing Academy, Mdantsane',
+        source_url='https://theherald.co.za/sport/2026-11-18-gingqi-jumps-two-divisions-in-career-revival-mission/',
+        source_name='The Herald; TimesLIVE; Daily Dispatch; Ink Sport; FightAnnex; Boxing South Africa',
+        source_checked_at=NOW(),
+        verification_status='in_review',
+        updated_at=NOW()
+    WHERE normalized_name='asanda gingqi' OR LOWER(TRIM(full_name))='asanda gingqi'
+  `);
+  console.log("ZERO43 Asanda Gingqi profile force-refreshed with current 2026 team details and source.");
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -4719,6 +4745,7 @@ initializeNetworkTables()
       await ensureAdditionalAFemaleProfiles();
       await ensureAdditionalAAmateurProfiles();
       await ensureNationalFighterTeamFields();
+      await forceRefreshAsandaGingqiProfile();
       await removeHlomlaOkuhleMonaEverywhere();
       await removeAthanathiMxoliMxoliEverywhere();
     })().catch(error => {
