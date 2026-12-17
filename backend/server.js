@@ -1450,7 +1450,6 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Nkosingiphile Sibisi","nkosingiphile sibisi","Not publicly confirmed","professional","Flyweight","KwaZulu-Natal, South Africa",12,0,0,0,2022,2026,"Updated from user's BoxRec list: 12-0-0; verification pending."],
     ["Sibabalwe Ngoxoza","sibabalwe ngoxoza","The One","professional","Bantamweight","Mdantsane, Eastern Cape, South Africa",1,0,0,0,2026,2026,"Corrected spelling: Sibabalwe Ngoxoza (not Nqoxoza). Ring name: The One. Professional record 1-0-0; record and biography details cross-referenced with available boxing reports."],
     ["Sibusiso Zingange","sibusiso zingange","Mabhere","professional","Super Lightweight","Pretoria, Gauteng, South Africa",21,8,3,0,2013,2026,"Official Boxing South Africa report (14 Dec 2026) records 21-8-3 after the 11 Dec 2026 SA junior-welterweight title win over Mika-eel Jacobs. BoxRec profile currently displays 20-8-3, so the current BSA event report is preferred and the discrepancy is noted."],
-    ["Sibabalwe Gwebityala","sibabalwe gwebityala","Not publicly confirmed","professional","Light Flyweight","South Africa",4,0,0,0,2023,2025,"BoxRec record supplied by user: 4-0-0; verification pending."],
     ["Nkosinathi Sibiya","nkosinathi sibiya","Captain","professional","Super Flyweight","KwaZulu-Natal, South Africa",5,2,0,0,2022,2025,"BoxRec record supplied by user: 5-2-0; verification pending."],
     ["Siboniso Gonya","siboniso gonya","Not publicly confirmed","professional","Super Bantamweight","Mtubatuba, KwaZulu-Natal, South Africa",13,6,1,0,2011,2026,"Updated from user's BoxRec list: 13-6-1; verification pending."],
     ["Oumpie Sibeko","oumpie sibeko","Not publicly confirmed","professional","Lightweight","Qwa Qwa, Free State, South Africa",4,3,1,0,2012,2026,"BoxRec profile ID 615705; formerly Oumpie Stevens; record 4-3-1; verification pending."],
@@ -4664,7 +4663,7 @@ async function removeRequestedSibabalweEntriesEverywhere() {
   // For Ngoxoza, preserve the properly populated "The One" profile and remove
   // only a second duplicate that has no manager, trainer, gym or promoter,
   // and only when a populated Ngoxoza record also exists.
-  const gwebityala = ["sibabalwe gwebityala gwebityala"];
+  const gwebityala = ["sibabalwe gwebityala", "sibabalwe gwebityala gwebityala"];
   const removedGwebityalaVault = await pool.query(
     `DELETE FROM zero43_national_fighters
      WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
@@ -4703,6 +4702,13 @@ async function removeRequestedSibabalweEntriesEverywhere() {
        )
      RETURNING duplicate.id,duplicate.full_name`
   );
+  const removedGwebityalaAllLicensees = await pool.query(
+    `DELETE FROM zero43_bsa_licensees
+     WHERE LOWER(TRIM(normalized_name)) = ANY($1::text[])
+        OR LOWER(REGEXP_REPLACE(TRIM(full_name),'\\s+',' ','g')) = ANY($1::text[])
+     RETURNING id,full_name`,
+    [gwebityala]
+  );
   const removedGwebityalaPublic = await pool.query(
     `DELETE FROM zero43_fighters
      WHERE LOWER(TRIM(full_name)) = ANY($1::text[])
@@ -4730,7 +4736,7 @@ async function removeRequestedSibabalweEntriesEverywhere() {
     [gwebityala]
   );
   console.log("ZERO43 Sibabalwe cleanup (preserving populated Ngoxoza profile):", {
-    removedGwebityalaVault: removedGwebityalaVault.rows,
+    removedGwebityalaVault: removedGwebityalaVault.rows,\n    removedGwebityalaAllLicensees: removedGwebityalaAllLicensees.rows,
     removedEmptyNgoxozaDuplicates: removedEmptyNgoxoza.rows,\n    removedEmptyNgoxozaPublic: removedEmptyNgoxozaPublic.rows,
     removedGwebityalaPublic: removedGwebityalaPublic.rows,
     removedGwebityalaLicensees: removedGwebityalaLicensees.rows,
