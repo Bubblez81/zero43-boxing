@@ -4607,6 +4607,37 @@ async function ensureBAlphabetProfiles() {
   console.log("ZERO43 B-alphabet profiles ensured:",results);
 }
 
+async function removeAthanathiMxoliMxoliEverywhere() {
+  const removedVault = await pool.query(
+    "DELETE FROM zero43_national_fighters WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'[^a-z0-9]+',' ','g')) = 'athanathi mxoli mxoli' OR LOWER(REGEXP_REPLACE(TRIM(normalized_name),'[^a-z0-9]+',' ','g')) = 'athanathi mxoli mxoli' RETURNING id"
+  );
+  const removedPublic = await pool.query(
+    "DELETE FROM zero43_fighters WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'[^a-z0-9]+',' ','g')) = 'athanathi mxoli mxoli' RETURNING id"
+  );
+  const removedShortlist = await pool.query(
+    "DELETE FROM zero43_matchmaker_shortlist WHERE LOWER(REGEXP_REPLACE(TRIM(candidate_name),'[^a-z0-9]+',' ','g')) = 'athanathi mxoli mxoli' RETURNING id"
+  );
+  const removedRankings = await pool.query(
+    "DELETE FROM zero43_bsa_rankings WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'[^a-z0-9]+',' ','g')) = 'athanathi mxoli mxoli' OR LOWER(REGEXP_REPLACE(TRIM(normalized_name),'[^a-z0-9]+',' ','g')) = 'athanathi mxoli mxoli' RETURNING id"
+  );
+  const removedLicensees = await pool.query(
+    "DELETE FROM zero43_bsa_licensees WHERE LOWER(REGEXP_REPLACE(TRIM(full_name),'[^a-z0-9]+',' ','g')) = 'athanathi mxoli mxoli' OR LOWER(REGEXP_REPLACE(TRIM(normalized_name),'[^a-z0-9]+',' ','g')) = 'athanathi mxoli mxoli' RETURNING id"
+  );
+  const remaining = await pool.query(
+    "SELECT id,full_name,normalized_name,ring_name,verification_status,source_name FROM zero43_national_fighters WHERE full_name ILIKE '%athanathi%' OR normalized_name ILIKE '%athanathi%' ORDER BY full_name"
+  );
+  console.log("ZERO43 final Athanathi duplicate cleanup:", {
+    deleted: {
+      vault: removedVault.rowCount,
+      publicProfiles: removedPublic.rowCount,
+      matchmakerShortlist: removedShortlist.rowCount,
+      rankings: removedRankings.rowCount,
+      licensees: removedLicensees.rowCount
+    },
+    remainingAthanathiVaultRecords: remaining.rows
+  });
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -4666,6 +4697,7 @@ initializeNetworkTables()
       await ensureAdditionalAFemaleProfiles();
       await ensureNationalFighterTeamFields();
       await removeHlomlaOkuhleMonaEverywhere();
+      await removeAthanathiMxoliMxoliEverywhere();
     })().catch(error => {
       console.error("ZERO43 boxer biography refresh failed:", error.message);
     });
