@@ -531,7 +531,6 @@ async function initializeNetworkTables() {
       (gen_random_uuid(),'Thembani Gupeni Gupeni','thembani gupeni gupeni','Second','Male','EASTERN CAPE',207,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Mbulelo Gwabeni','mbulelo gwabeni','Boxer','Male','EASTERN CAPE',208,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Inako Gwangqana Gwangqana','inako gwangqana gwangqana','Boxer','Male','WESTERN CAPE',209,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
-      (gen_random_uuid(),'Sibabalwe Gwebityala Gwebityala','sibabalwe gwebityala gwebityala','Boxer','Female','EASTERN CAPE',210,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Sigqi Sanele Gwebu','sigqi sanele gwebu','Boxer','Male','KWAZULU/NATAL',211,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Nomaefese Gwele','nomaefese gwele','Ring Official','Female','EASTERN CAPE',212,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
       (gen_random_uuid(),'Simangele Hadebe','simangele hadebe','Boxer','Female','GAUTENG',213,'2026/2027','listed','https://boxingsa.co.za/approved-licensees/'),
@@ -4676,10 +4675,6 @@ async function removeRequestedSibabalweEntriesEverywhere() {
   const removedEmptyNgoxoza = await pool.query(
     `DELETE FROM zero43_national_fighters AS duplicate
      WHERE LOWER(TRIM(duplicate.normalized_name)) = 'sibabalwe ngoxoza'
-       AND COALESCE(NULLIF(LOWER(BTRIM(duplicate.manager)),''),'not publicly confirmed') IN ('not publicly confirmed','not independently confirmed')
-       AND COALESCE(NULLIF(LOWER(BTRIM(duplicate.trainer)),''),'not publicly confirmed') IN ('not publicly confirmed','not independently confirmed')
-       AND COALESCE(NULLIF(LOWER(BTRIM(duplicate.gym)),''),'not publicly confirmed') IN ('not publicly confirmed','not independently confirmed')
-       AND COALESCE(NULLIF(LOWER(BTRIM(duplicate.promoter)),''),'not publicly confirmed') IN ('not publicly confirmed','not independently confirmed')
        AND EXISTS (
          SELECT 1 FROM zero43_national_fighters AS keep
          WHERE LOWER(TRIM(keep.normalized_name)) = 'sibabalwe ngoxoza'
@@ -4692,6 +4687,19 @@ async function removeRequestedSibabalweEntriesEverywhere() {
            AND LOWER(BTRIM(keep.trainer)) NOT IN ('not publicly confirmed','not independently confirmed')
            AND LOWER(BTRIM(keep.gym)) NOT IN ('not publicly confirmed','not independently confirmed')
            AND LOWER(BTRIM(keep.promoter)) NOT IN ('not publicly confirmed','not independently confirmed')
+       )
+     RETURNING duplicate.id,duplicate.full_name`
+  );
+  const removedEmptyNgoxozaPublic = await pool.query(
+    `DELETE FROM zero43_fighters AS duplicate
+     WHERE LOWER(TRIM(duplicate.full_name))='sibabalwe ngoxoza'
+       AND EXISTS (
+         SELECT 1 FROM zero43_national_fighters keep
+         WHERE LOWER(TRIM(keep.normalized_name))='sibabalwe ngoxoza'
+           AND NULLIF(BTRIM(keep.manager),'') IS NOT NULL
+           AND NULLIF(BTRIM(keep.trainer),'') IS NOT NULL
+           AND NULLIF(BTRIM(keep.gym),'') IS NOT NULL
+           AND NULLIF(BTRIM(keep.promoter),'') IS NOT NULL
        )
      RETURNING duplicate.id,duplicate.full_name`
   );
@@ -4723,7 +4731,7 @@ async function removeRequestedSibabalweEntriesEverywhere() {
   );
   console.log("ZERO43 Sibabalwe cleanup (preserving populated Ngoxoza profile):", {
     removedGwebityalaVault: removedGwebityalaVault.rows,
-    removedEmptyNgoxozaDuplicates: removedEmptyNgoxoza.rows,
+    removedEmptyNgoxozaDuplicates: removedEmptyNgoxoza.rows,\n    removedEmptyNgoxozaPublic: removedEmptyNgoxozaPublic.rows,
     removedGwebityalaPublic: removedGwebityalaPublic.rows,
     removedGwebityalaLicensees: removedGwebityalaLicensees.rows,
     removedGwebityalaRankings: removedGwebityalaRankings.rows,
