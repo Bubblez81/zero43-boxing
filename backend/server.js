@@ -4738,7 +4738,8 @@ async function removeRequestedSibabalweEntriesEverywhere() {
   console.log("ZERO43 Sibabalwe cleanup (preserving populated Ngoxoza profile):", {
     removedGwebityalaVault: removedGwebityalaVault.rows,
     removedGwebityalaAllLicensees: removedGwebityalaAllLicensees.rows,
-    removedEmptyNgoxozaDuplicates: removedEmptyNgoxoza.rows,\n    removedEmptyNgoxozaPublic: removedEmptyNgoxozaPublic.rows,
+    removedEmptyNgoxozaDuplicates: removedEmptyNgoxoza.rows,
+    removedEmptyNgoxozaPublic: removedEmptyNgoxozaPublic.rows,
     removedGwebityalaPublic: removedGwebityalaPublic.rows,
     removedGwebityalaLicensees: removedGwebityalaLicensees.rows,
     removedGwebityalaRankings: removedGwebityalaRankings.rows,
