@@ -4785,6 +4785,83 @@ async function forceRefreshAsandaGingqiProfile() {
   console.log("ZERO43 Asanda Gingqi profile force-refreshed with current 2026 team details and source.");
 }
 
+async function ensureAyabulelaXatyanaProfile() {
+  const name = 'Ayabulela Xatyana';
+  const source = 'https://fightannex.com/en/fighters/ayabulela-xatyana';
+  const bio = 'Ayabulela “Black Messiah” Xatyana is an unbeaten South African professional boxer from Ncerha, near East London, Eastern Cape. FightAnnex lists him at 5 wins, no losses and no draws, with four knockout/stoppage victories. He competes at super bantamweight, also known as junior featherweight, at the 122 lb / 55.3 kg limit. His professional debut was on 13 October 2024 against Zenathi Qheya. His documented wins are over Zenathi Qheya (13 October 2024), Sibusiso Mkolo (21 March 2025), Carlos Mahlathi (3 August 2025), Sanele Magwaza (25 October 2025) and Uyathandwa Mtongana (4 April 2026). He won the Eastern Cape provincial junior-featherweight title by stopping Sanele Magwaza in October 2025. In October 2026, The Herald reported that he was prioritising his matric studies and would not defend the belt in the scheduled 1 November bout. The user-provided ZERO43 team record lists Vuyisani Konzani as manager and International Boxing Academy as his gym. Daily Dispatch reporting identifies Vuyisa Konzani as his trainer. Boxing South Africa lists him as a licensed male boxer in the Eastern Cape. His stance and professional promoter are not independently confirmed.';
+  const existing = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='ayabulela xatyana' OR LOWER(TRIM(full_name))='ayabulela xatyana' ORDER BY created_at LIMIT 1"
+  );
+  let fighterId;
+  if (existing.rows.length) {
+    fighterId = existing.rows[0].id;
+    await pool.query(`
+      UPDATE zero43_national_fighters
+      SET full_name=$2, normalized_name='ayabulela xatyana', ring_name='Black Messiah',
+          gender='Male', career_type='professional',
+          weight_division='Super Bantamweight (Junior Featherweight)',
+          location='Ncerha, near East London, Eastern Cape, South Africa',
+          stance='Not publicly confirmed',
+          wins=5, losses=0, draws=0, no_contests=0, ko_wins=4,
+          biography=$3, source_url=$4,
+          source_name='FightAnnex; Boxing South Africa; The Herald; Daily Dispatch; Grocott’s Mail',
+          source_checked_at=NOW(),
+          private_notes='Eastern Cape provincial junior-featherweight champion, won by stopping Sanele Magwaza on 25 October 2025. The Herald reported on 13 October 2026 that he prioritised matric studies and would not defend the belt in the scheduled 1 November 2026 bout. Manager and gym are user-provided ZERO43 team details. Daily Dispatch identifies trainer Vuyisa Konzani. Stance and professional promoter not independently confirmed. Do not mark verified until source review is complete.',
+          promoter='Not publicly confirmed',
+          trainer='Vuyisa Konzani',
+          manager='Vuyisani Konzani',
+          coach='Vuyisa Konzani',
+          gym='International Boxing Academy',
+          federation='Boxing South Africa (BSA)',
+          profile_url=$4, verification_status='in_review', updated_at=NOW()
+      WHERE id=$1
+    `, [fighterId, name, bio, source]);
+  } else {
+    const inserted = await pool.query(`
+      INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,stance,
+       wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,source_name,
+       source_checked_at,private_notes,photo_url,promoter,trainer,manager,coach,gym,federation,profile_url)
+      VALUES
+      (gen_random_uuid(),$1,'ayabulela xatyana','Black Messiah','Male','professional',
+       'Super Bantamweight (Junior Featherweight)','Ncerha, near East London, Eastern Cape, South Africa',
+       'Not publicly confirmed',5,0,0,0,4,$2,'in_review',$3,
+       'FightAnnex; Boxing South Africa; The Herald; Daily Dispatch; Grocott’s Mail',NOW(),
+       'Eastern Cape provincial junior-featherweight champion, won by stopping Sanele Magwaza on 25 October 2025. The Herald reported on 13 October 2026 that he prioritised matric studies and would not defend the belt in the scheduled 1 November 2026 bout. Manager and gym are user-provided ZERO43 team details. Daily Dispatch identifies trainer Vuyisa Konzani. Stance and professional promoter not independently confirmed. Do not mark verified until source review is complete.',
+       '', 'Not publicly confirmed','Vuyisa Konzani','Vuyisani Konzani','Vuyisa Konzani',
+       'International Boxing Academy','Boxing South Africa (BSA)',$3)
+      RETURNING id
+    `, [name, bio, source]);
+    fighterId = inserted.rows[0].id;
+  }
+
+  const bouts = [
+    ['Zenathi Qheya','2024-10-13','Professional debut','win','Unanimous Decision','4'],
+    ['Sibusiso Mkolo','2025-03-21','Professional bout','win','TKO','3 (6)'],
+    ['Carlos Mahlathi','2025-08-03','Professional bout','win','KO','4'],
+    ['Sanele Magwaza','2025-10-25','Eastern Cape Provincial Junior Featherweight title bout','win','TKO','9 (10)'],
+    ['Uyathandwa Mtongana','2026-04-04','Professional bout','win','KO','2 (6)']
+  ];
+  let added = 0;
+  for (const bout of bouts) {
+    const result = await pool.query(`
+      INSERT INTO zero43_national_fight_history
+      (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+      SELECT gen_random_uuid(),$1::uuid,$2::text,$3::date,$4::text,$5::text,$6::text,$7::text,'professional',
+             'Fight history cross-checked against FightAnnex fighter record; title bout corroborated by Eastern Cape boxing press.',
+             $8::text
+      WHERE NOT EXISTS (
+        SELECT 1 FROM zero43_national_fight_history
+        WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+          AND fight_date=$3::date
+      )
+      RETURNING id
+    `, [fighterId, bout[0], bout[1], bout[2], bout[3], bout[4], bout[5], source]);
+    if (result.rows.length) added++;
+  }
+  console.log('ZERO43 Ayabulela Xatyana existing profile refreshed; fight-history rows added:', added);
+}
+
 async function ensureLonwaboSizaniProfile() {
   const name = 'Lonwabo Sizani';
   const source = 'https://fightannex.com/en/fighters/lonwabo-sizani';
@@ -4922,6 +4999,7 @@ initializeNetworkTables()
 
       await ensureNextTenDecember2026BoxerProfiles();
       await ensureLonwaboSizaniProfile();
+      await ensureAyabulelaXatyanaProfile();
       await ensureThirdTenDecember2026BoxerProfiles();
       await ensureFourthTenDecember2026BoxerProfiles();
       await ensureFifthTenDecember2026BoxerProfiles();
