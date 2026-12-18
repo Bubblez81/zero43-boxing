@@ -5284,8 +5284,8 @@ async function ensureAbenathiMagoqozaProfile() {
     return;
   }
   const fighterId = matches.rows[0].id;
-  const biography = 'Abenathi Magoqoza is a South African professional boxer from the Eastern Cape who competes in the light-flyweight division. His BoxRec professional profile (ID 1433922) lists two bouts in 2026, with two victories, no defeats and no draws. Both wins came by knockout or technical knockout in the first round: against Likho Msheshwe in Komani on 7 February 2026, and against Siphosethu Qakamfana in Port Alfred on 7 March 2026. His current manager, trainer and gym have not yet been confirmed for this profile.';
-  const notes = 'BoxRec profile #1433922 supplied by the user on 18 December 2026. BoxRec listing: #310; Light Fly; 2-0-0; 2 KOs; career 2026–2026; male; South African; residence Eastern Cape. Manager, trainer and gym not yet confirmed.';
+  const biography = 'Abenathi Magoqoza is a South African professional boxer from the Eastern Cape who competes in the light-flyweight division. His BoxRec professional profile (ID 1433922) lists two bouts in 2026, with two victories, no defeats and no draws. Both wins came by knockout or technical knockout in the first round: against Likho Msheshwe in Komani on 7 February 2026, and against Siphosethu Qakamfana in Port Alfred on 7 March 2026. Public reporting identifies the late former world champion Zolani Tete as his trainer and All Winners Boxing Club in NU1, Mdantsane as his gym. His March 2026 appearance was on a card staged by Larenan Promotions in partnership with the Eastern Cape Department of Sport, Recreation, Arts & Culture; an exclusive promotional contract is not confirmed. A formal manager has not been publicly identified.';
+  const notes = 'BoxRec profile #1433922 supplied by the user on 18 December 2026: #310; Light Fly; 2-0-0; 2 KOs; career 2026–2026; male; South African; residence Eastern Cape. User supplied public-search findings identify late former world champion Zolani Tete as trainer and All Winners Boxing Club, NU1 Mdantsane as gym. March 2026 event promoted by Larenan Promotions in partnership with the Eastern Cape Department of Sport, Recreation, Arts & Culture; this does not establish an exclusive promotional contract. Formal manager not publicly disclosed.';
   await pool.query(`
     UPDATE zero43_national_fighters
     SET full_name='Abenathi Magoqoza',
@@ -5294,6 +5294,11 @@ async function ensureAbenathiMagoqozaProfile() {
         career_type='professional',
         weight_division='Light Flyweight',
         location='Eastern Cape, South Africa',
+        manager='Not publicly disclosed',
+        trainer='Zolani Tete (late; former trainer)',
+        coach='Zolani Tete (late; former trainer)',
+        gym='All Winners Boxing Club, NU1, Mdantsane, Eastern Cape',
+        promoter='Larenan Promotions (March 2026 event; exclusive promotional agreement unconfirmed)',
         wins=2, losses=0, draws=0, no_contests=0, ko_wins=2,
         career_start_year=2026, career_end_year=2026,
         biography=$1,
