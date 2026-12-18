@@ -5274,6 +5274,57 @@ async function consolidateAnamXuzaProfiles() {
   console.log('ZERO43 Anam Xuza duplicate profiles consolidated; deleted:', matches.rows.length - 1, 'remaining: 1');
 }
 
+async function ensureAbeloTokweProfile() {
+  const source = 'https://boxrec.com/en/box-pro/841645';
+  const biography = 'Abelo Brunno Tokwe is a South African professional boxer from the Eastern Cape. ZERO43 records him in the junior lightweight division, following the division correction supplied by the user. FightAnnex lists a professional record of three wins, seven losses and no draws, including one knockout victory, with a career beginning in 2018. His recorded wins are over Andile Mlokoti, Simamkele Zikade and Ian Kachepa. His user-confirmed team is manager Lindile Vellem and trainer Siviwe “Dzudzu” Hasheni. His current gym and promotional affiliation have not been confirmed.';
+  const notes = 'BoxRec profile #841645 supplied by the user. The supplied BoxRec listing showed rank #370 and Eastern Cape, South Africa. Division corrected to Junior Lightweight by the user on 18 December 2026; an earlier listing showed Featherweight, so the user correction is used for the current ZERO43 profile. FightAnnex record: 3 wins, 7 losses, 0 draws, 1 KO; professional career 2018–2026. Manager Lindile Vellem and trainer Siviwe “Dzudzu” Hasheni confirmed by the user on 18 December 2026. Gym and current promoter not confirmed. Keep verification in_review; rank #370 is transcribed from the user-provided BoxRec listing and not independently rechecked.';
+  const matches = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE regexp_replace(lower(COALESCE(full_name,'')), '[^a-z]', '', 'g')='abelotokwe' OR regexp_replace(lower(COALESCE(normalized_name,'')), '[^a-z]', '', 'g')='abelotokwe' ORDER BY created_at NULLS LAST,id"
+  );
+  if (!matches.rows.length) {
+    console.log('ZERO43 Abelo Tokwe update skipped: existing Vault profile not found; no duplicate created.');
+    return;
+  }
+  const fighterId = matches.rows[0].id;
+  for (const duplicate of matches.rows.slice(1)) {
+    await pool.query(`
+      UPDATE zero43_national_fight_history
+      SET national_fighter_id=$1::uuid
+      WHERE national_fighter_id=$2::uuid
+        AND NOT EXISTS (
+          SELECT 1 FROM zero43_national_fight_history h
+          WHERE h.national_fighter_id=$1::uuid
+            AND LOWER(TRIM(h.opponent_name))=LOWER(TRIM(zero43_national_fight_history.opponent_name))
+            AND h.fight_date=zero43_national_fight_history.fight_date
+        )
+    `, [fighterId, duplicate.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid', [duplicate.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid', [duplicate.id]);
+  }
+  await pool.query(
+    `UPDATE zero43_national_fighters
+     SET full_name='Abelo Brunno Tokwe', normalized_name='abelo tokwe',
+         career_type='professional', gender='Male',
+         weight_division='Junior Lightweight',
+         location='Eastern Cape, South Africa',
+         wins=3, losses=7, draws=0, no_contests=0, ko_wins=1,
+         career_start_year=2018, career_end_year=2026,
+         biography=$1, source_url=$2, profile_url=$2,
+         source_name='BoxRec profile #841645 (user supplied); FightAnnex; Boxing South Africa',
+         source_checked_at=NOW(),
+         manager='Lindile Vellem',
+         trainer='Siviwe "Dzudzu" Hasheni',
+         coach='Siviwe "Dzudzu" Hasheni',
+         gym='Not publicly confirmed',
+         promoter='Not publicly confirmed',
+         verification_status='in_review',
+         private_notes=$3, updated_at=NOW()
+     WHERE id=$4::uuid`,
+    [biography, source, notes, fighterId]
+  );
+  console.log('ZERO43 Abelo Brunno Tokwe profile updated in place; Junior Lightweight; manager Lindile Vellem; trainer Siviwe "Dzudzu" Hasheni; duplicates consolidated:', Math.max(0, matches.rows.length - 1));
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -5353,6 +5404,12 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
+        // Always refresh Abelo Tokwe's existing profile with the latest user-confirmed team and division details.
+        try {
+          await ensureAbeloTokweProfile();
+        } catch (abeloError) {
+          console.error('ZERO43 Abelo Tokwe profile refresh failed:', abeloError.stack || abeloError.message);
+        }
         // Refresh Siyamthanda independently because another import may fail earlier.
         try {
           await ensureSiyamthandaMbaliProfile();
