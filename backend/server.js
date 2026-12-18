@@ -5042,7 +5042,7 @@ async function ensureSiyamthandaMbaliProfile() {
       await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid', [duplicate.id]);
     }
     await pool.query(
-      \`UPDATE zero43_national_fighters
+      `UPDATE zero43_national_fighters
        SET full_name='Siyamthanda Mbali', normalized_name='siyamthanda mbali',
            ring_name='Aggressive Assassin', career_type='professional', gender='Male',
            weight_division='Flyweight', location='Mdantsane, Eastern Cape, South Africa',
@@ -5056,12 +5056,12 @@ async function ensureSiyamthandaMbaliProfile() {
            promoter='Ground Up Sports Promotion (club partnership reported)',
            federation='Boxing South Africa (BSA)', verification_status='in_review',
            private_notes=$3, updated_at=NOW()
-       WHERE id=$4::uuid\`,
+       WHERE id=$4::uuid`,
       [biography, source, notes, fighterId]
     );
   } else {
     const inserted = await pool.query(
-      \`INSERT INTO zero43_national_fighters
+      `INSERT INTO zero43_national_fighters
        (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
         wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,
         biography,verification_status,source_url,profile_url,source_name,source_checked_at,
@@ -5074,7 +5074,7 @@ async function ensureSiyamthandaMbaliProfile() {
         'Young Assassins Boxing Club',
         'Ground Up Sports Promotion (club partnership reported)',
         'Boxing South Africa (BSA)',$3)
-       RETURNING id\`,
+       RETURNING id`,
       [biography, source, notes]
     );
     fighterId = inserted.rows[0].id;
@@ -5089,9 +5089,9 @@ async function ensureSiyamthandaMbaliProfile() {
   ];
   for (const bout of bouts) {
     await pool.query(
-      \`INSERT INTO zero43_national_fight_history
+      `INSERT INTO zero43_national_fight_history
        (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
-       VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)\`,
+       VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,
       [fighterId, bout[0], bout[1], bout[2], bout[3], bout[4], bout[5],
        bout[6] + '; BoxRec profile #1284262; supplied by user.', source]
     );
