@@ -5322,6 +5322,44 @@ async function ensureAbeloTokweProfile() {
      WHERE id=$4::uuid`,
     [biography, source, notes, fighterId]
   );
+
+  // Store the ten individually documented professional bouts as fight-history rows.
+  // Insert only missing opponent/date pairs so repeated Render startups do not duplicate bouts.
+  const bouts = [
+    ['Andile Mlokoti','2018-06-24','win','Points','4/4x2','Professional debut'],
+    ['Aphiwe Rasmeni','2019-03-17','loss','Points','4/4x2','Professional bout'],
+    ['Lucas Mbokazi','2019-04-28','loss','Majority decision','6/6x2','Professional bout'],
+    ['Simamkele Zikade','2019-07-06','win','Technical knockout','3/4x2','Professional bout'],
+    ['Yamkela Phalisa','2019-09-28','loss','Technical knockout','1/6x2','Professional bout'],
+    ['Sange Ngoza','2021-05-21','loss','Unanimous decision','6/6x2','Professional bout'],
+    ['Ian Kachepa','2022-09-25','win','Points','6/6x2','Professional bout'],
+    ['Sithembiso Maduna','2023-12-17','loss','Points','6/6x2','Professional bout'],
+    ['Bongani Fule','2024-10-20','loss','Technical knockout','4/8x2','Eastern Cape featherweight title contest'],
+    ['Lonwabo Sizani','2026-11-01','loss','Technical knockout','4/8x2','Professional bout at Guild Theatre']
+  ];
+  let boutsAdded = 0;
+  for (const bout of bouts) {
+    const inserted = await pool.query(`
+      INSERT INTO zero43_national_fight_history
+      (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+      SELECT gen_random_uuid(),$1::uuid,$2::text,$3::date,$4::text,$5::text,$6::text,$7::text,
+             'professional',$8::text,$9::text
+      WHERE NOT EXISTS (
+        SELECT 1 FROM zero43_national_fight_history
+        WHERE national_fighter_id=$1::uuid
+          AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+          AND fight_date=$3::date
+      )
+      RETURNING id
+    `, [
+      fighterId, bout[0], bout[1], 'Professional bout', bout[2], bout[3], bout[4],
+      bout[5] + '; Bout history compiled from FightAnnex and published bout reports; verify against BoxRec profile #841645.',
+      source
+    ]);
+    if (inserted.rows.length) boutsAdded++;
+  }
+  console.log('ZERO43 Abelo Tokwe fight history checked; documented bouts:', bouts.length, '; newly added:', boutsAdded);
+
   console.log('ZERO43 Abelo Tokwe profile updated in place; Junior Lightweight; manager Lindile Vellem; trainer Siviwe "Dzudzu" Hasheni; duplicates consolidated:', Math.max(0, matches.rows.length - 1));
 }
 
