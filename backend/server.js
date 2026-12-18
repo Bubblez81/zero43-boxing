@@ -4785,6 +4785,119 @@ async function forceRefreshAsandaGingqiProfile() {
   console.log("ZERO43 Asanda Gingqi profile force-refreshed with current 2026 team details and source.");
 }
 
+async function ensureSiphamandlaBaleniProfile() {
+  const name = 'Siphamandla Baleni';
+  const source = 'https://fightannex.com/en/fighters/siphamandla-baleni';
+  const bio = 'Siphamandla “Toytoy” Baleni is a South African professional boxer in the minimumweight division. ZERO43’s latest user-supplied record is 22 wins, 9 losses and 2 draws, across a career spanning 2011–2026. FightAnnex currently displays 21-9-2 and lists eight knockout wins, while its bout list includes a later 26 September 2026 majority-decision win over Gcobani Mdeliswa; this accounts for the additional win in the 22-9-2 record and is why the profile remains In Review. FightAnnex lists Baleni as an orthodox boxer, 5 ft 1 in (156 cm). Ink Sport identifies him as Mthatha-born. User-supplied ZERO43 ranking/location information records him at #54 and based in Bethlehem, Free State. He is a former South African mini-flyweight and junior-flyweight champion. FightAnnex records a June 2019 unanimous-decision win over Ayanda Ndulani for the WBO Africa Minimumweight title and a July 2016 win over Daluxolo Mangcotywa listed as an IBO Inter-Continental Minimumweight title bout; the WBA profile describes that 2016 contest as a WBA Pan African Minimumweight title bout, so the sanctioning label for that title is retained as a source discrepancy rather than resolved here. He challenged for the IBO world minimumweight title against Ayanda Ndulani in 2021 and 2022. Daily Dispatch reported in June 2024 that he was training in Mdantsane under former South African champion Ncedo Cecane. Sowetan reported in January 2023 that he had been released from Xaba Boxing Academy after a seven-year association. His current manager, gym and promoter are not confirmed by the sources reviewed. Boxing South Africa is his national federation.';
+  const existing = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='siphamandla baleni' OR LOWER(TRIM(full_name))='siphamandla baleni' ORDER BY created_at,id"
+  );
+  let fighterId;
+  if (existing.rows.length) {
+    fighterId = existing.rows[0].id;
+    // Keep one canonical profile and merge any duplicate profile's bout rows into it.
+    for (const duplicate of existing.rows.slice(1)) {
+      await pool.query(
+        "UPDATE zero43_national_fight_history SET national_fighter_id=$1::uuid WHERE national_fighter_id=$2::uuid",
+        [fighterId, duplicate.id]
+      );
+      await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid", [duplicate.id]);
+    }
+    await pool.query(`
+      UPDATE zero43_national_fighters
+      SET full_name=$2, normalized_name='siphamandla baleni', ring_name='Toytoy',
+          gender='Male', career_type='professional', weight_division='Minimumweight',
+          location='Bethlehem, Free State, South Africa', stance='Orthodox',
+          wins=22, losses=9, draws=2, no_contests=0, ko_wins=8,
+          career_start_year=2011, career_end_year=2026,
+          biography=$3, source_url=$4,
+          source_name='FightAnnex; WBA; Ink Sport; Daily Dispatch; Sowetan; user-supplied ZERO43 record and ranking details',
+          source_checked_at=NOW(),
+          private_notes='ZERO43 user-supplied latest record: 22-9-2; career 2011-2026; ranking position #54 and location Bethlehem, Free State. FightAnnex profile header currently shows 21-9-2 but its bout list includes the 26 September 2026 majority-decision win over Gcobani Mdeliswa; retained 22-9-2 as the user-supplied current figure. FightAnnex reports 8 KOs and orthodox stance. Ink Sport identifies Baleni as Mthatha-born. Daily Dispatch identified Ncedo Cecane as his trainer in June 2024; this is historical, not confirmed as current. Sowetan reported he left Xaba Boxing Academy in January 2023 after seven years. Current manager, gym and promoter are not publicly confirmed. The 2016 title is described as IBO Inter-Continental by FightAnnex and WBA Pan African by WBA; source discrepancy requires review. Keep In Review until record, rank and title sanctioning details are checked.',
+          promoter='Not publicly confirmed',
+          trainer='Ncedo Cecane (reported June 2024; current status unconfirmed)',
+          manager='Not publicly confirmed',
+          coach='Ncedo Cecane (reported June 2024; current status unconfirmed)',
+          gym='Not publicly confirmed',
+          federation='Boxing South Africa (BSA)',
+          profile_url=$4, verification_status='in_review', updated_at=NOW()
+      WHERE id=$1::uuid
+    `, [fighterId, name, bio, source]);
+  } else {
+    const inserted = await pool.query(`
+      INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,stance,
+       wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
+       verification_status,source_url,source_name,source_checked_at,private_notes,photo_url,
+       promoter,trainer,manager,coach,gym,federation,profile_url)
+      VALUES
+      (gen_random_uuid(),$1,'siphamandla baleni','Toytoy','Male','professional','Minimumweight',
+       'Bethlehem, Free State, South Africa','Orthodox',22,9,2,0,8,2011,2026,$2,'in_review',$3,
+       'FightAnnex; WBA; Ink Sport; Daily Dispatch; Sowetan; user-supplied ZERO43 record and ranking details',
+       NOW(),'ZERO43 user-supplied latest record: 22-9-2; career 2011-2026; ranking position #54 and location Bethlehem, Free State. FightAnnex profile header currently shows 21-9-2 but its bout list includes the 26 September 2026 majority-decision win over Gcobani Mdeliswa; retained 22-9-2 as the user-supplied current figure. FightAnnex reports 8 KOs and orthodox stance. Ink Sport identifies Baleni as Mthatha-born. Daily Dispatch identified Ncedo Cecane as his trainer in June 2024; this is historical, not confirmed as current. Sowetan reported he left Xaba Boxing Academy in January 2023 after seven years. Current manager, gym and promoter are not publicly confirmed. The 2016 title is described as IBO Inter-Continental by FightAnnex and WBA Pan African by WBA; source discrepancy requires review. Keep In Review until record, rank and title sanctioning details are checked.',
+       '','Not publicly confirmed','Ncedo Cecane (reported June 2024; current status unconfirmed)',
+       'Not publicly confirmed','Ncedo Cecane (reported June 2024; current status unconfirmed)',
+       'Not publicly confirmed','Boxing South Africa (BSA)',$3)
+      RETURNING id
+    `, [name, bio, source]);
+    fighterId = inserted.rows[0].id;
+  }
+
+  const bouts = [
+    ['Gcobani Mdeliswa','2026-09-26','Professional bout','win','Majority Decision','6'],
+    ['Regie Suganob','2026-02-28','Professional bout','loss','TKO','8 (10)'],
+    ['Abongile Jacobs','2025-12-16','Professional bout','loss','Split Decision','6'],
+    ['Beaven Sibanda','2024-06-15','Professional bout','loss','Unanimous Decision','8'],
+    ['Hasanboy Dusmatov','2023-11-06','Professional bout','loss','Unanimous Decision','10'],
+    ['Mzamo Makibeni','2022-12-23','Professional bout','win','KO','1 (4)'],
+    ['Ayanda Ndulani','2022-09-04','IBO World Minimumweight title bout','loss','Split Decision','12'],
+    ['George Kandulo','2022-07-29','Professional bout','win','Unanimous Decision','8'],
+    ['Akhona Msindeli','2022-05-28','Professional bout','win','TKO','3 (6)'],
+    ['Ayanda Ndulani','2021-11-27','IBO World Minimumweight title bout','loss','Split Decision','12'],
+    ['Mpumelelo Tshabalala','2021-10-01','Professional bout','win','Majority Decision','12'],
+    ['Nwabisile Cholani','2021-05-21','Professional bout','win','TKO','11 (12)'],
+    ['Muhsin Kizota','2019-12-16','WBO Global Light Flyweight title bout','win','Split Decision','10'],
+    ['Nkosinathi Joyi','2019-07-27','Professional bout','draw','Technical Decision','3 (12)'],
+    ['Ayanda Ndulani','2019-06-16','WBO Africa Minimumweight title bout','win','Unanimous Decision','12'],
+    ['Xolisa Magusha','2018-12-09','Professional bout','loss','Points','12'],
+    ['Loyiso Ngantweni','2018-06-17','Professional bout','win','Points','8'],
+    ['Xolisa Magusha','2017-12-08','Professional bout','loss','Unanimous Decision','12'],
+    ['Bangile Nyangani','2017-07-28','Professional bout','win','Unanimous Decision','12'],
+    ['Thembelani Okolo','2017-04-07','Professional bout','win','Points','12'],
+    ['Daluxolo Mangcotywa','2016-07-29','Inter-Continental/Pan African Minimumweight title bout (sanctioning label differs by source)','win','Unanimous Decision','12'],
+    ['Lonwabo Roboshi','2016-01-29','Professional bout','win','TKO','8 (10)'],
+    ['Luyanda Kwankwa','2015-11-06','Professional bout','win','Points','12'],
+    ['Iviwe Mgema','2015-07-12','Professional bout','win','TKO','4 (10)'],
+    ['Siyabonga Siyo','2014-12-12','Professional bout','loss','Unanimous Decision','12'],
+    ['Ndikho Magadaza','2014-11-01','Professional bout','win','KO','7 (10)'],
+    ['Malibongwe Mntusanto','2014-03-29','Professional bout','win','KO','7 (10)'],
+    ['Malibongwe Mntusanto','2013-07-28','Professional bout','win','Points',''],
+    ['Olwethu Ngamlana','2013-04-14','Professional bout','win','Points',''],
+    ['Daluxolo Mangcotywa','2012-12-14','Professional bout','win','Points','6'],
+    ['Ongezo Makhubalo','2012-07-28','Professional bout','draw','Points','6'],
+    ['Sithembile Mbande','2012-07-15','Professional bout','win','TKO','3 (4)'],
+    ['Thandikhaya Varhile','2011-12-03','Professional debut','win','Points','4']
+  ];
+  let added = 0;
+  for (const bout of bouts) {
+    const result = await pool.query(`
+      INSERT INTO zero43_national_fight_history
+      (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+      SELECT gen_random_uuid(),$1::uuid,$2::text,$3::date,$4::text,$5::text,$6::text,$7::text,'professional',
+             'FightAnnex bout listing; title descriptions cross-checked with WBA and contemporary boxing reports. Record remains In Review where source totals differ.',
+             $8::text
+      WHERE NOT EXISTS (
+        SELECT 1 FROM zero43_national_fight_history
+        WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+          AND fight_date=$3::date
+      )
+      RETURNING id
+    `, [fighterId, bout[0], bout[1], bout[2], bout[3], bout[4], bout[5], source]);
+    if (result.rows.length) added++;
+  }
+  console.log('ZERO43 Siphamandla Baleni existing profile refreshed; duplicate profiles consolidated; fight-history rows added:', added);
+}
+
 async function ensureAyabulelaXatyanaProfile() {
   const name = 'Ayabulela Xatyana';
   const source = 'https://fightannex.com/en/fighters/ayabulela-xatyana';
@@ -5013,6 +5126,7 @@ initializeNetworkTables()
       await ensureAdditionalAFemaleProfiles();
       await ensureAdditionalAAmateurProfiles();
       await ensureNationalFighterTeamFields();
+      await ensureSiphamandlaBaleniProfile();
       await forceRefreshAsandaGingqiProfile();
       await removeHlomlaOkuhleMonaEverywhere();
       await removeAthanathiMxoliMxoliEverywhere();
