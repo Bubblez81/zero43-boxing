@@ -5274,6 +5274,33 @@ async function consolidateAnamXuzaProfiles() {
   console.log('ZERO43 Anam Xuza duplicate profiles consolidated; deleted:', matches.rows.length - 1, 'remaining: 1');
 }
 
+async function ensureBamanyeYiwaniProfile() {
+  const source = 'https://boxingsa.co.za/approved-licensees/';
+  const matches = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE regexp_replace(lower(COALESCE(full_name,'')), '[^a-z]', '', 'g')='bamanyeyiwani' OR regexp_replace(lower(COALESCE(normalized_name,'')), '[^a-z]', '', 'g')='bamanyeyiwani' ORDER BY created_at NULLS LAST,id"
+  );
+  if (!matches.rows.length) {
+    console.log('ZERO43 Bamanye Yiwani update skipped: existing Vault profile not found; no duplicate created.');
+    return;
+  }
+  const fighterId = matches.rows[0].id;
+  const notes = 'ZERO43 user-confirmed team update (18 December 2026): manager Lindile Vellem; trainer Siviwe "Sweat Pear" Hasheni. Boxing South Africa 2026/2027 Approved Licensees lists Bamanye Yiwani as a male Eastern Cape boxer. Previously recorded provisional profile: Welterweight, 0 wins, 1 loss, 0 draws; career year 2025. A December 2025 report describes a loss to Lukhanyo Matiso, but the full bout ledger and any earlier opponent are not yet reconciled. Preserve the existing record pending bout-by-bout verification.';
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET manager='Lindile Vellem',
+        trainer='Siviwe "Sweat Pear" Hasheni',
+        coach='Siviwe "Sweat Pear" Hasheni',
+        source_url=COALESCE(NULLIF(source_url,''),$1),
+        private_notes=CASE
+          WHEN COALESCE(private_notes,'') ILIKE '%ZERO43 user-confirmed team update (18 December 2026)%' THEN private_notes
+          ELSE CONCAT_WS(E'\\n\\n',NULLIF(private_notes,''),$2)
+        END,
+        updated_at=NOW()
+    WHERE id=$3::uuid
+  `, [source, notes, fighterId]);
+  console.log('ZERO43 Bamanye Yiwani existing profile updated in place; manager Lindile Vellem; trainer Siviwe "Sweat Pear" Hasheni; duplicates consolidated:', Math.max(0, matches.rows.length - 1));
+}
+
 async function ensureAbeloTokweProfile() {
   const source = 'https://boxrec.com/en/box-pro/841645';
   const biography = 'Abelo Tokwe, known by the ring name Brunno, is a South African professional boxer from the Eastern Cape. ZERO43 records him in the junior lightweight division, following the division correction supplied by the user. FightAnnex lists a professional record of three wins, seven losses and no draws, including one knockout victory, with a career beginning in 2018. His recorded wins are over Andile Mlokoti, Simamkele Zikade and Ian Kachepa. His user-confirmed team is manager Lindile Vellem and trainer Siviwe “Dzudzu” Hasheni. His current gym and promotional affiliation have not been confirmed.';
@@ -5442,6 +5469,12 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
+        // Refresh Bamanye Yiwani's existing profile with the user-confirmed team details.
+        try {
+          await ensureBamanyeYiwaniProfile();
+        } catch (bamanyeError) {
+          console.error('ZERO43 Bamanye Yiwani profile refresh failed:', bamanyeError.stack || bamanyeError.message);
+        }
         // Always refresh Abelo Tokwe's existing profile with the latest user-confirmed team and division details.
         try {
           await ensureAbeloTokweProfile();
