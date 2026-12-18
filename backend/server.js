@@ -5293,7 +5293,7 @@ async function ensureBamanyeYiwaniProfile() {
         source_url=COALESCE(NULLIF(source_url,''),$1),
         private_notes=CASE
           WHEN COALESCE(private_notes,'') ILIKE '%ZERO43 user-confirmed team update (18 December 2026)%' THEN private_notes
-          ELSE CONCAT_WS(E'\\n\\n',NULLIF(private_notes,''),$2)
+          ELSE CONCAT_WS(E'\\n\\n',NULLIF(private_notes,''),$2::text)
         END,
         updated_at=NOW()
     WHERE id=$3::uuid
