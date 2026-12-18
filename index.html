@@ -2378,7 +2378,7 @@ async function loadNetworkFighters() {
 function getZero43FighterPhoto(f){
   const name=String(f&&f.full_name||"").trim().toLowerCase().replace(/\\s+/g," ");
   const ring=String(f&&f.ring_name||"").trim().toLowerCase();
-  if(name==="siseko teyisi"||ring==="king panda") return "";
+
   if(name==="moyisi booi") return "https://bubblez81.github.io/zero43-boxing/assets/moyisi-booi.jpg";
   return f&&f.photo_url||"";
 }
