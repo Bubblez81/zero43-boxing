@@ -5290,6 +5290,7 @@ async function ensureBamanyeYiwaniProfile() {
     SET manager='Lindile Vellem',
         trainer='Siviwe "Sweat Pear" Hasheni',
         coach='Siviwe "Sweat Pear" Hasheni',
+        gym='Rise & Shine Boxing Club',
         source_url=COALESCE(NULLIF(source_url,''),$1),
         private_notes=CASE
           WHEN COALESCE(private_notes,'') ILIKE '%ZERO43 user-confirmed team update (18 December 2026)%' THEN private_notes
@@ -5298,7 +5299,31 @@ async function ensureBamanyeYiwaniProfile() {
         updated_at=NOW()
     WHERE id=$3::uuid
   `, [source, notes, fighterId]);
-  console.log('ZERO43 Bamanye Yiwani existing profile updated in place; manager Lindile Vellem; trainer Siviwe "Sweat Pear" Hasheni; duplicates consolidated:', Math.max(0, matches.rows.length - 1));
+  const bout = await pool.query(`
+    INSERT INTO zero43_national_fight_history
+    (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+    SELECT gen_random_uuid(),$1::uuid,$2::text,$3::date,$4::text,$5::text,$6::text,$7::text,
+           'professional',$8::text,$9::text
+    WHERE NOT EXISTS (
+      SELECT 1 FROM zero43_national_fight_history
+      WHERE national_fighter_id=$1::uuid
+        AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+        AND fight_date=$3::date
+    )
+    RETURNING id
+  `, [
+    fighterId,
+    'Lukhanyo Matiso',
+    '2025-12-21',
+    'Game On — Ginsberg Hall, Qonce',
+    'loss',
+    'KO',
+    '1/4',
+    'Documented by Daily Dispatch and NextKnockout; first-round knockout loss.',
+    'https://www.dailydispatch.co.za/sport/2025-12-23-mhlana-retraces-steps-to-claim-eastern-cape-title/'
+  ]);
+  console.log('ZERO43 Bamanye Yiwani fight history checked; documented bouts: 1; newly added:', bout.rows.length);
+  console.log('ZERO43 Bamanye Yiwani existing profile updated in place; manager Lindile Vellem; trainer Siviwe "Sweat Pear" Hasheni; gym Rise & Shine Boxing Club; duplicates consolidated:', Math.max(0, matches.rows.length - 1));
 }
 
 async function ensureAbeloTokweProfile() {
