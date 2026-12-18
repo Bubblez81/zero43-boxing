@@ -4921,6 +4921,7 @@ initializeNetworkTables()
       // Save the requested curated batch first; the large recovery import can take longer.
 
       await ensureNextTenDecember2026BoxerProfiles();
+      await ensureLonwaboSizaniProfile();
       await ensureThirdTenDecember2026BoxerProfiles();
       await ensureFourthTenDecember2026BoxerProfiles();
       await ensureFifthTenDecember2026BoxerProfiles();
@@ -4934,7 +4935,6 @@ initializeNetworkTables()
       await ensureAdditionalAFemaleProfiles();
       await ensureAdditionalAAmateurProfiles();
       await ensureNationalFighterTeamFields();
-      await ensureLonwaboSizaniProfile();
       await forceRefreshAsandaGingqiProfile();
       await removeHlomlaOkuhleMonaEverywhere();
       await removeAthanathiMxoliMxoliEverywhere();
