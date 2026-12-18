@@ -1707,49 +1707,6 @@ async function ensureUserSuppliedNationalBoxers() {
   }
   console.log("ZERO43 shared Vault boxer profiles ensured:", sharedVaultResults);
 
-  // Refresh Siyamthanda Mbali's existing canonical profile with researched team,
-  // nickname, title and source details. Preserve the user-confirmed fight totals
-  // until the later Piliso result is reconciled against the complete bout list.
-  const siyamthandaMbaliBio = "Siyamthanda “Aggressive Assassin” Mbali is a South African professional flyweight boxer from Mdantsane in the Eastern Cape. He represents Young Assassins Boxing Club, where former South African champion Sikhulule Sidzumo is reported as his trainer. Mbali won the Eastern Cape flyweight title by defeating Sinovuyo Mthintelwa in April 2026 and defended it with an eighth-round stoppage of Masivuye Piliso at the Guild Theatre in KuGompo City on 1 November 2026. Young Assassins Boxing Club has a reported partnership with Ground Up Sports Promotion. Boxing South Africa lists Mbali as an Eastern Cape male boxer. His manager is not independently confirmed as an individual boxer representative. The existing ZERO43 record is retained pending reconciliation of the complete bout history with the November 2026 title defence.";
-  const siyamthandaMbaliSource = "https://dailydispatch.co.za/sport/boxing/2026-05-06-sidzumo-s-young-assassins-taking-boxing-by-storm/";
-  const siyamthandaMbaliSources = "Daily Dispatch (6 May 2026); Ink Sport (1 November 2026; 7 November 2026); Boxing South Africa 2026/2027 Approved Licensees";
-  const siyamthandaMbaliNotes = "Research: Daily Dispatch identifies ring name Aggressive Assassin, Young Assassins Boxing Club, trainer Sikhulule Sidzumo and the club's partnership with Ground Up Sports Promotion. Ink Sport reports the 1 November 2026 eighth-round stoppage win over Masivuye Piliso and confirms he remained Eastern Cape flyweight champion. BSA 2026/2027 approved licensees lists him as an Eastern Cape male boxer. Do not list Fezeka Mnyamana as his personal manager: the reporting describes her as handling the club's administrative/management side. Existing user-confirmed record (4-0-1, 2 KOs) retained until complete bout-history reconciliation because the November 2026 win post-dates that earlier total.";
-  const siyamthandaMbaliExisting = await pool.query(
-    "SELECT id FROM zero43_national_fighters WHERE normalized_name='siyamthanda mbali' OR LOWER(TRIM(full_name))='siyamthanda mbali' ORDER BY created_at LIMIT 1"
-  );
-  if (siyamthandaMbaliExisting.rows.length) {
-    await pool.query(
-      `UPDATE zero43_national_fighters
-       SET full_name='Siyamthanda Mbali', normalized_name='siyamthanda mbali',
-           ring_name='Aggressive Assassin', career_type='professional', gender='Male',
-           weight_division='Flyweight', location='Mdantsane, Eastern Cape, South Africa',
-           biography=$1, source_url=$2, source_name=$3, source_checked_at=NOW(),
-           trainer='Sikhulule Sidzumo', coach='Sikhulule Sidzumo',
-           gym='Young Assassins Boxing Club',
-           promoter='Ground Up Sports Promotion (club partnership reported)',
-           federation='Boxing South Africa (BSA)', verification_status='in_review',
-           private_notes=CONCAT_WS(E'\\\\n',NULLIF(private_notes,''),$4),
-           updated_at=NOW()
-       WHERE id=$5`,
-      [siyamthandaMbaliBio,siyamthandaMbaliSource,siyamthandaMbaliSources,siyamthandaMbaliNotes,siyamthandaMbaliExisting.rows[0].id]
-    );
-    console.log("ZERO43 Siyamthanda Mbali existing profile refreshed; user-confirmed record preserved.");
-  } else {
-    await pool.query(
-      `INSERT INTO zero43_national_fighters
-       (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
-        wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,
-        source_name,source_checked_at,trainer,coach,gym,promoter,federation,private_notes)
-       VALUES(gen_random_uuid(),'Siyamthanda Mbali','siyamthanda mbali','Aggressive Assassin',
-        'professional','Male','Flyweight','Mdantsane, Eastern Cape, South Africa',
-        4,0,1,0,2,$1,'in_review',$2,$3,NOW(),'Sikhulule Sidzumo','Sikhulule Sidzumo',
-        'Young Assassins Boxing Club','Ground Up Sports Promotion (club partnership reported)',
-        'Boxing South Africa (BSA)',$4)`,
-      [siyamthandaMbaliBio,siyamthandaMbaliSource,siyamthandaMbaliSources,siyamthandaMbaliNotes]
-    );
-    console.log("ZERO43 Siyamthanda Mbali profile added to the Intelligence Vault.");
-  }
-
   // Correct the five confirmed Mini Flyweight profiles in the live vault.
   // This runs after the seed refresh so older seed rows cannot overwrite the correction.
   const miniFlyweightCorrections = await pool.query(`
@@ -5069,6 +5026,49 @@ async function ensureLonwaboSizaniProfile() {
 }
 
 
+
+async function ensureSiyamthandaMbaliProfile() {
+  const biography = "Siyamthanda “Aggressive Assassin” Mbali is a South African professional flyweight boxer from Mdantsane in the Eastern Cape. He represents Young Assassins Boxing Club, where former South African champion Sikhulule Sidzumo is reported as his trainer. Mbali won the Eastern Cape flyweight title by defeating Sinovuyo Mthintelwa in April 2026 and defended it with an eighth-round stoppage of Masivuye Piliso at the Guild Theatre in KuGompo City on 1 November 2026. Young Assassins Boxing Club has a reported partnership with Ground Up Sports Promotion. Boxing South Africa lists Mbali as an Eastern Cape male boxer. His manager is not independently confirmed as an individual boxer representative. The existing ZERO43 record is retained pending reconciliation of the complete bout history with the November 2026 title defence.";
+  const source = "https://dailydispatch.co.za/sport/boxing/2026-05-06-sidzumo-s-young-assassins-taking-boxing-by-storm/";
+  const sources = "Daily Dispatch (6 May 2026); Ink Sport (1 November 2026; 7 November 2026); Boxing South Africa 2026/2027 Approved Licensees";
+  const notes = "Research: Daily Dispatch identifies ring name Aggressive Assassin, Young Assassins Boxing Club, trainer Sikhulule Sidzumo and the club's partnership with Ground Up Sports Promotion. Ink Sport reports the 1 November 2026 eighth-round stoppage win over Masivuye Piliso and confirms he remained Eastern Cape flyweight champion. BSA 2026/2027 approved licensees lists him as an Eastern Cape male boxer. Do not list Fezeka Mnyamana as his personal manager: the reporting describes her as handling the club's administrative/management side. Existing user-confirmed record (4-0-1, 2 KOs) retained until complete bout-history reconciliation because the November 2026 win post-dates that earlier total.";
+  const existing = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='siyamthanda mbali' OR LOWER(TRIM(full_name))='siyamthanda mbali' ORDER BY created_at LIMIT 1"
+  );
+  if (existing.rows.length) {
+    await pool.query(
+      \`UPDATE zero43_national_fighters
+       SET full_name='Siyamthanda Mbali', normalized_name='siyamthanda mbali',
+           ring_name='Aggressive Assassin', career_type='professional', gender='Male',
+           weight_division='Flyweight', location='Mdantsane, Eastern Cape, South Africa',
+           biography=$1, source_url=$2, source_name=$3, source_checked_at=NOW(),
+           trainer='Sikhulule Sidzumo', coach='Sikhulule Sidzumo',
+           gym='Young Assassins Boxing Club',
+           promoter='Ground Up Sports Promotion (club partnership reported)',
+           federation='Boxing South Africa (BSA)', verification_status='in_review',
+           private_notes=CONCAT_WS(E'\\\\n',NULLIF(private_notes,''),$4),
+           updated_at=NOW()
+       WHERE id=$5\`,
+      [biography,source,sources,notes,existing.rows[0].id]
+    );
+    console.log("ZERO43 Siyamthanda Mbali existing profile refreshed; user-confirmed record preserved.");
+  } else {
+    await pool.query(
+      \`INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,
+        source_name,source_checked_at,trainer,coach,gym,promoter,federation,private_notes)
+       VALUES(gen_random_uuid(),'Siyamthanda Mbali','siyamthanda mbali','Aggressive Assassin',
+        'professional','Male','Flyweight','Mdantsane, Eastern Cape, South Africa',
+        4,0,1,0,2,$1,'in_review',$2,$3,NOW(),'Sikhulule Sidzumo','Sikhulule Sidzumo',
+        'Young Assassins Boxing Club','Ground Up Sports Promotion (club partnership reported)',
+        'Boxing South Africa (BSA)',$4)\`,
+      [biography,source,sources,notes]
+    );
+    console.log("ZERO43 Siyamthanda Mbali profile added to the Intelligence Vault.");
+  }
+}
+
 async function ensureAnamXuzaProfile() {
   const name = 'Anam Xuza';
   const source = 'https://www.boxingsa.co.za/documents/Licensees2024-25.pdf';
@@ -5324,6 +5324,12 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
+        // Refresh Siyamthanda independently because another import may fail earlier.
+        try {
+          await ensureSiyamthandaMbaliProfile();
+        } catch (mbaliError) {
+          console.error('ZERO43 Siyamthanda Mbali profile refresh failed:', mbaliError.stack || mbaliError.message);
+        }
         // Run Anam's BoxRec refresh even if an unrelated boxer import fails.
         try {
           await ensureAnamXuzaBoxRecProfile();
