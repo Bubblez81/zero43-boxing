@@ -5128,6 +5128,46 @@ async function ensureAnamXuzaProfile() {
   console.log('ZERO43 Anam Xuza existing profile refreshed; duplicate profiles consolidated; fight-history rows added:', added);
 }
 
+async function consolidateAnamXuzaProfiles() {
+  // Keep one canonical Anam Xuza profile even if older imports used punctuation,
+  // duplicate spaces, or a slightly different normalized_name value.
+  const matches = await pool.query(`
+    SELECT id, full_name, normalized_name, created_at
+    FROM zero43_national_fighters
+    WHERE regexp_replace(lower(COALESCE(full_name,'')), '[^a-z]', '', 'g') = 'anamxuza'
+       OR regexp_replace(lower(COALESCE(normalized_name,'')), '[^a-z]', '', 'g') = 'anamxuza'
+    ORDER BY created_at NULLS LAST, id
+  `);
+  if (matches.rows.length <= 1) {
+    console.log('ZERO43 Anam Xuza duplicate check: one profile remains; matches:', matches.rows.length);
+    return;
+  }
+  const keepId = matches.rows[0].id;
+  for (const duplicate of matches.rows.slice(1)) {
+    await pool.query(`
+      UPDATE zero43_national_fight_history
+      SET national_fighter_id=$1::uuid
+      WHERE national_fighter_id=$2::uuid
+        AND NOT EXISTS (
+          SELECT 1 FROM zero43_national_fight_history h
+          WHERE h.national_fighter_id=$1::uuid
+            AND LOWER(TRIM(h.opponent_name))=LOWER(TRIM(zero43_national_fight_history.opponent_name))
+            AND h.fight_date=zero43_national_fight_history.fight_date
+        )
+    `, [keepId, duplicate.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid', [duplicate.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid', [duplicate.id]);
+  }
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET full_name='Anam Xuza', normalized_name='anam xuza',
+        ring_name='Angel', gender='Female', career_type='professional',
+        wins=3, losses=2, draws=0, updated_at=NOW()
+    WHERE id=$1::uuid
+  `, [keepId]);
+  console.log('ZERO43 Anam Xuza duplicate profiles consolidated; deleted:', matches.rows.length - 1, 'remaining: 1');
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -5206,6 +5246,12 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
+        // Always consolidate Anam Xuza duplicates after every profile importer has run.
+        try {
+          await consolidateAnamXuzaProfiles();
+        } catch (cleanupError) {
+          console.error("ZERO43 Anam Xuza duplicate cleanup failed:", cleanupError.stack || cleanupError.message);
+        }
         // This cleanup must run even if an unrelated boxer import/update fails.
         try {
           await removeRequestedSibabalweEntriesEverywhere();
