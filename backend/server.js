@@ -5337,6 +5337,74 @@ async function ensureAbenathiMagoqozaProfile() {
   console.log('ZERO43 Abenathi Magoqoza profile updated in place; record 2-0-0; 2 KOs; documented bouts:',bouts.length,'; newly added:',added,'; duplicates consolidated: 0');
 }
 
+
+async function ensureAbongileJacobsProfile() {
+  const source = 'https://fightannex.com/en/fighters/abongile-jacobs';
+  const matches = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE regexp_replace(lower(COALESCE(full_name,'')), '[^a-z]', '', 'g')='abongilejacobs' OR regexp_replace(lower(COALESCE(normalized_name,'')), '[^a-z]', '', 'g')='abongilejacobs' ORDER BY created_at NULLS LAST,id"
+  );
+  if (!matches.rows.length) {
+    console.log('ZERO43 Abongile Jacobs refresh skipped: existing Vault profile not found; no duplicate created.');
+    return;
+  }
+  const fighterId = matches.rows[0].id;
+  const biography = 'Abongile Jacobs is a South African professional boxer from Mdantsane in the Eastern Cape. FightAnnex records five wins, one loss and no draws, with one knockout victory, across six professional bouts from September 2022 to December 2025. His recorded victories include points wins over Nangomiso Saba, Athenkosi Thongwana and Luyanda Kwankwa, a first-round technical knockout of Simamkele Finini, and a split-decision win over Siphamandla Baleni. His only recorded defeat was a unanimous-decision loss to Siseko Teyisi in a South African junior-flyweight title contest in April 2025. The Daily Dispatch reported that Jacobs joined Sisonke Boxing Gym in Mdantsane in 2014 and that the group was trained by former WBO Africa champion Fikile Mlonyeni. The 2024 report does not establish whether Mlonyeni remains his current trainer. A personal manager and exclusive promoter are not independently confirmed.';
+  const notes = 'FightAnnex profile checked 19 December 2026: 5-1-0, 1 KO; professional bouts 17 Sep 2022 through 16 Dec 2025. Daily Dispatch, 17 April 2024, reports Jacobs joined Sisonke Boxing Gym in Mdantsane in 2014 and the group was trained by former WBO Africa champion Fikile Mlonyeni. The 2024 article does not confirm the current trainer arrangement. Boxing South Africa December 2024 male ratings list Abongile Jacobs #1 in Junior Flyweight; prior user-supplied BoxRec data has him as Minimumweight, retained in the profile pending reconciliation. Manager and exclusive promoter not publicly confirmed.';
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET full_name='Abongile Jacobs',
+        normalized_name='abongile jacobs',
+        gender='Male',
+        career_type='professional',
+        weight_division='Minimumweight',
+        location='Mdantsane, Eastern Cape, South Africa',
+        wins=5, losses=1, draws=0, no_contests=0, ko_wins=1,
+        career_start_year=2022, career_end_year=2025,
+        manager='Not publicly confirmed',
+        trainer='Fikile Mlonyeni (reported 2024; current status unconfirmed)',
+        coach='Fikile Mlonyeni (reported 2024; current status unconfirmed)',
+        gym='Sisonke Boxing Gym, Mdantsane, Eastern Cape',
+        promoter='Not publicly confirmed',
+        biography=$1,
+        source_url=$2,
+        source_name='FightAnnex; Daily Dispatch; Boxing South Africa',
+        source_checked_at=NOW(),
+        private_notes=$3,
+        verification_status='in_review',
+        updated_at=NOW()
+    WHERE id=$4::uuid
+  `, [biography, source, notes, fighterId]);
+
+  const bouts = [
+    ['Nangomiso Saba','2022-09-17','win','Points','4','Professional bout'],
+    ['Simamkele Finini','2023-02-18','win','TKO','1/4','Professional bout'],
+    ['Athenkosi Thongwana','2023-12-03','win','Points','6','Heroes Challenge — Community Hall, Whittlesea, Eastern Cape'],
+    ['Luyanda Kwankwa','2024-08-25','win','Points','6','Professional bout'],
+    ['Siseko Teyisi','2025-04-11','loss','Unanimous Decision','12','South African Junior Flyweight title contest'],
+    ['Siphamandla Baleni','2025-12-16','win','Split Decision','6','Professional bout']
+  ];
+  let added=0;
+  for (const bout of bouts) {
+    const inserted=await pool.query(`
+      INSERT INTO zero43_national_fight_history
+      (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+      SELECT gen_random_uuid(),$1::uuid,$2::text,$3::date,$4::text,$5::text,$6::text,$7::text,
+             'professional',$8::text,$9::text
+      WHERE NOT EXISTS (
+        SELECT 1 FROM zero43_national_fight_history
+        WHERE national_fighter_id=$1::uuid
+          AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+          AND fight_date=$3::date
+      )
+      RETURNING id
+    `, [fighterId,bout[0],bout[1],bout[5],bout[2],bout[3],bout[4],
+      'FightAnnex bout record; Daily Dispatch / Boxing South Africa corroboration where noted.',
+      source]);
+    if(inserted.rows.length) added++;
+  }
+  console.log('ZERO43 Abongile Jacobs profile updated in place; record 5-1-0; 1 KO; documented bouts:',bouts.length,'; newly added:',added,'; duplicates consolidated: 0');
+}
+
 async function ensureBamanyeYiwaniProfile() {
   const source = 'https://boxingsa.co.za/approved-licensees/';
   const matches = await pool.query(
@@ -5563,6 +5631,12 @@ initializeNetworkTables()
           await ensureAbenathiMagoqozaProfile();
         } catch (abenathiError) {
           console.error('ZERO43 Abenathi Magoqoza profile refresh failed:', abenathiError.stack || abenathiError.message);
+        }
+        // Refresh Abongile Jacobs' existing Vault profile and six-bout professional history.
+        try {
+          await ensureAbongileJacobsProfile();
+        } catch (abongileError) {
+          console.error('ZERO43 Abongile Jacobs profile refresh failed:', abongileError.stack || abongileError.message);
         }
         // Refresh Bamanye Yiwani's existing profile with the user-confirmed team details.
         try {
