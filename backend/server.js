@@ -1921,7 +1921,7 @@ async function ensureUserSuppliedNationalBoxers() {
            career_start_year=2026, career_end_year=NULL, biography=$1,
            verification_status='verified', source_url=$2, source_name=$3,
            source_checked_at=NOW(), profile_url=$4,
-           trainer='Sikhulule Sidzumo', coach='Sikhulule Sidzumo',
+           manager='Not publicly confirmed', trainer='Sikhulule Sidzumo', coach='Sikhulule Sidzumo',
            gym='Young Assassins Boxing Club',
            private_notes=$5, updated_at=NOW()
        WHERE id=$6`,
