@@ -5291,6 +5291,7 @@ async function ensureBamanyeYiwaniProfile() {
         trainer='Siviwe "Sweat Pear" Hasheni',
         coach='Siviwe "Sweat Pear" Hasheni',
         gym='Rise & Shine Boxing Club',
+        biography='Bamanye Yiwani is a South African professional welterweight boxer from the Eastern Cape. His ZERO43 profile records a professional record of zero wins, one loss and no draws. The documented bout in the available records is against Lukhanyo Matiso at the Game On event at Ginsberg Hall in Qonce on 21 December 2025, where Yiwani lost by first-round knockout. His team details, confirmed for ZERO43 on 18 December 2026, are manager Lindile Vellem, trainer Siviwe “Sweat Pear” Hasheni and Rise & Shine Boxing Club. Further career history and personal background have not yet been independently confirmed.',
         source_url=COALESCE(NULLIF(source_url,''),$1),
         private_notes=CASE
           WHEN COALESCE(private_notes,'') ILIKE '%ZERO43 user-confirmed team update (18 December 2026)%' THEN private_notes
