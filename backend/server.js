@@ -5261,7 +5261,7 @@ initializeNetworkTables()
       await ensureAyabulelaXatyanaProfile();
       await ensureSiphamandlaBaleniProfile();
       await ensureAnamXuzaProfile();
-      await ensureAnamXuzaBoxRecProfile();
+
       await ensureThirdTenDecember2026BoxerProfiles();
       await ensureFourthTenDecember2026BoxerProfiles();
       await ensureFifthTenDecember2026BoxerProfiles();
@@ -5281,6 +5281,12 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
+        // Run Anam's BoxRec refresh even if an unrelated boxer import fails.
+        try {
+          await ensureAnamXuzaBoxRecProfile();
+        } catch (anamError) {
+          console.error('ZERO43 Anam Xuza BoxRec refresh failed:', anamError.stack || anamError.message);
+        }
         // Always consolidate Anam Xuza duplicates after every profile importer has run.
         try {
           await consolidateAnamXuzaProfiles();
