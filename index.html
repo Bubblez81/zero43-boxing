@@ -2544,7 +2544,44 @@ function openFighterProfile(f){
       if(fight.source_url&&/^https:\/\//i.test(fight.source_url)){const source=document.createElement('a');source.href=fight.source_url;source.target='_blank';source.rel='noopener noreferrer';source.textContent='VIEW SOURCE ↗';source.style.cssText='display:inline-block;color:#d6ad55;font-size:10px;font-weight:900;margin-top:7px';item.appendChild(source);}
       historyList.appendChild(item);
     });
-  }).catch(()=>{historyList.textContent='Fight history is temporarily unavailable.';});
+  }).catch(()=>{
+    const fallbackName=String(f.full_name||'').trim().toLowerCase();
+    if(fallbackName==='siyakholwa kuse'){
+      const fallbackRows=[
+        ['WIN','Melvin Jerusalem','16 May 2026','WBC World Minimumweight title win','Unanimous decision','12 rounds'],
+        ['LOSS','Melvin Jerusalem','29 Oct 2025','WBC World Minimumweight title challenge — Quezon City, Philippines','Unanimous decision','12 rounds'],
+        ['WIN','Samuel Salva','31 May 2025','Professional bout — Emperors Palace, Kempton Park','Unanimous decision','10 rounds'],
+        ['WIN','Beaven Sibanda','6 Dec 2024','WBC Silver Minimumweight title win','Majority decision','12 rounds'],
+        ['WIN','Malakhi Sobolo','25 Aug 2024','South African Mini-Flyweight title defence','KO, round 5','12 rounds'],
+        ['WIN','Halid Kalama','3 Dec 2023','African Boxing Union Mini-Flyweight title win','TKO, round 8','12 rounds'],
+        ['WIN','Bangile Nyangani','2 Jul 2023','South African Mini-Flyweight title win','Unanimous decision','12 rounds'],
+        ['WIN','George Kandulo','25 Sep 2022','Professional bout','Unanimous decision','6 rounds'],
+        ['LOSS','Bangile Nyangani','10 Jul 2021','South African Mini-Flyweight title challenge','Majority decision','12 rounds'],
+        ['WIN','Sibusiso Bandla','16 Dec 2019','South African Mini-Flyweight title win','KO, round 5','12 rounds'],
+        ['LOSS','Xolisa Magusha','28 Jul 2019','South African Mini-Flyweight title challenge','Unanimous decision','12 rounds'],
+        ['DRAW','Athenkosi Thongwana','23 Jun 2019','Professional bout','Points draw','4 rounds'],
+        ['WIN','Phumlani Maloni','7 Apr 2019','Professional bout','Points decision','6 rounds'],
+        ['WIN','Samkelo Mejane','30 Jun 2018','Professional debut','TKO, round 3','6 rounds']
+      ];
+      historyList.replaceChildren();
+      fallbackRows.forEach(([result,opponent,date,event,method,rounds])=>{
+        const internationalEvent=/world|international|inter[- ]continental|intercontinental|african boxing union/i.test(event);
+        const internationalWin=result==='WIN'&&internationalEvent;
+        const internationalDraw=result==='DRAW'&&internationalEvent;
+        const item=document.createElement('div');
+        item.className='fighter-fight-card'+(internationalWin?' international-win':internationalDraw?' international-draw':result==='WIN'?' fight-win':result==='LOSS'?' fight-loss':'');
+        const title=document.createElement('strong');
+        if(result==='WIN'&&/\b(ko|tko|technical knockout|knockout)\b/i.test(method)){
+          const star=document.createElement('span');star.textContent='★ ';star.style.cssText='color:#f2c94c;font-size:16px;margin-right:3px';star.setAttribute('aria-label','Knockout victory');title.appendChild(star);
+        }
+        title.appendChild(document.createTextNode(result+' · '+opponent));
+        const detail=document.createElement('p');detail.textContent=[date,event,method,rounds].join(' · ');
+        item.append(title,detail);historyList.appendChild(item);
+      });
+    }else{
+      historyList.textContent='Fight history is temporarily unavailable.';
+    }
+  });
   const section=document.createElement('section');section.className='fighter-profile-section';const heading=document.createElement('h3');heading.textContent='FIGHTER BIOGRAPHY';const bio=document.createElement('p');bio.className='fighter-profile-bio';const fighterNameKey=String(f.full_name||'').trim().toLowerCase();
   const fighterRingKey=String(f.ring_name||'').trim().toLowerCase();
   const isQhamani=(fighterNameKey==='qhamani mhlana'||fighterRingKey==='master quee');
