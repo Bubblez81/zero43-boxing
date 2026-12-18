@@ -1719,7 +1719,7 @@ async function ensureUserSuppliedNationalBoxers() {
   );
   if (siyamthandaMbaliExisting.rows.length) {
     await pool.query(
-      \`UPDATE zero43_national_fighters
+      `UPDATE zero43_national_fighters
        SET full_name='Siyamthanda Mbali', normalized_name='siyamthanda mbali',
            ring_name='Aggressive Assassin', career_type='professional', gender='Male',
            weight_division='Flyweight', location='Mdantsane, Eastern Cape, South Africa',
@@ -1730,13 +1730,13 @@ async function ensureUserSuppliedNationalBoxers() {
            federation='Boxing South Africa (BSA)', verification_status='in_review',
            private_notes=CONCAT_WS(E'\\\\n',NULLIF(private_notes,''),$4),
            updated_at=NOW()
-       WHERE id=$5\`,
+       WHERE id=$5`,
       [siyamthandaMbaliBio,siyamthandaMbaliSource,siyamthandaMbaliSources,siyamthandaMbaliNotes,siyamthandaMbaliExisting.rows[0].id]
     );
     console.log("ZERO43 Siyamthanda Mbali existing profile refreshed; user-confirmed record preserved.");
   } else {
     await pool.query(
-      \`INSERT INTO zero43_national_fighters
+      `INSERT INTO zero43_national_fighters
        (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,
         wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,
         source_name,source_checked_at,trainer,coach,gym,promoter,federation,private_notes)
@@ -1744,7 +1744,7 @@ async function ensureUserSuppliedNationalBoxers() {
         'professional','Male','Flyweight','Mdantsane, Eastern Cape, South Africa',
         4,0,1,0,2,$1,'in_review',$2,$3,NOW(),'Sikhulule Sidzumo','Sikhulule Sidzumo',
         'Young Assassins Boxing Club','Ground Up Sports Promotion (club partnership reported)',
-        'Boxing South Africa (BSA)',$4)\`,
+        'Boxing South Africa (BSA)',$4)`,
       [siyamthandaMbaliBio,siyamthandaMbaliSource,siyamthandaMbaliSources,siyamthandaMbaliNotes]
     );
     console.log("ZERO43 Siyamthanda Mbali profile added to the Intelligence Vault.");
