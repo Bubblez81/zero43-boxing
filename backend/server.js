@@ -5289,7 +5289,7 @@ async function ensureAbenathiMagoqozaProfile() {
   await pool.query(`
     UPDATE zero43_national_fighters
     SET full_name='Abenathi Magoqoza',
-        normalized_name='abenathi mago qoza',
+        normalized_name='abenathi magoqoza',
         gender='Male',
         career_type='professional',
         weight_division='Light Flyweight',
