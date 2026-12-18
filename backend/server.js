@@ -5056,6 +5056,78 @@ async function ensureLonwaboSizaniProfile() {
   console.log('ZERO43 Lonwabo Sizani existing profile refreshed; fight-history rows added:', added);
 }
 
+
+async function ensureAnamXuzaProfile() {
+  const name = 'Anam Xuza';
+  const source = 'https://www.boxingsa.co.za/documents/Licensees2024-25.pdf';
+  const bio = 'Anam “Angel” Xuza is a South African professional female boxer from the Eastern Cape who competes in the featherweight division. Boxing South Africa’s 2024–2025 licensee register lists her as a female boxer from the Eastern Cape. Four publicly corroborated professional results are currently documented: a points defeat to Caleigh Swart on 17 June 2023, a split-decision victory over Pamela Matunga on 30 September 2023, a technical-knockout defeat to Simamkele Tuntsheni on 19 April 2024, and a TKO victory over Owam Dyani at a Makhanda tournament in March 2025. These four sourced bouts show a provisional 2–2 record, not a confirmed complete career record. A 2026 event listing included Xuza on the Ladies Fight Night card in Zambia, but the result has not been confirmed and is not counted. ZERO43 user-supplied current team details (18 December 2026): manager Lindile Vellem; trainer Siviwe “Dzudzu” Hasheni; gym Rise & Shine Boxing Club. Ink Sport reported in November 2026 that Xuza had previously been among the first professional boxers at Young Assassins Boxing Club in Mdantsane and had since left. Her stance and current promoter are not publicly confirmed.';
+  const existing = await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name='anam xuza' OR LOWER(TRIM(full_name))='anam xuza' ORDER BY created_at,id");
+  let fighterId;
+  if (existing.rows.length) {
+    fighterId = existing.rows[0].id;
+    for (const duplicate of existing.rows.slice(1)) {
+      await pool.query("UPDATE zero43_national_fight_history SET national_fighter_id=$1::uuid WHERE national_fighter_id=$2::uuid", [fighterId, duplicate.id]);
+      await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid", [duplicate.id]);
+    }
+    await pool.query(`
+      UPDATE zero43_national_fighters
+      SET full_name=$2, normalized_name='anam xuza', ring_name='Angel',
+          gender='Female', career_type='professional', weight_division='Featherweight',
+          location='Eastern Cape, South Africa', stance='Not publicly confirmed',
+          wins=2, losses=2, draws=0, no_contests=0, ko_wins=1,
+          biography=$3, source_url=$4,
+          source_name='Boxing South Africa; opponent records; Grocott’s Mail; Ink Sport; user-supplied ZERO43 team details',
+          source_checked_at=NOW(),
+          private_notes='PROVISIONAL RECORD: 2-2-0 from four publicly corroborated bouts only; not a complete official career ledger. Confirmed bouts: loss to Caleigh Swart (17 June 2023, points); win over Pamela Matunga (30 September 2023, split decision); loss to Simamkele Tuntsheni (19 April 2024, TKO R3); win over Owam Dyani (March 2025, TKO; event date not stated in Grocott’s Mail report dated 24 March, so 22 March is used as the event-weekend date). NextKnockout lists her for Ladies Fight Night in Zambia on 24 April 2026, but the result is unconfirmed and is not counted. Current team details user-supplied to ZERO43 on 18 December 2026: manager Lindile Vellem; trainer Siviwe "Dzudzu" Hasheni; gym Rise & Shine Boxing Club. Ink Sport reported she had left Young Assassins Boxing Club by November 2026; historical only. Current promoter and stance not publicly confirmed. Keep In Review until the complete record and current team are independently verified.',
+          promoter='Not publicly confirmed', trainer='Siviwe "Dzudzu" Hasheni',
+          manager='Lindile Vellem', coach='Siviwe "Dzudzu" Hasheni',
+          gym='Rise & Shine Boxing Club', federation='Boxing South Africa (BSA)',
+          profile_url=$4, verification_status='in_review', updated_at=NOW()
+      WHERE id=$1::uuid
+    `, [fighterId, name, bio, source]);
+  } else {
+    const inserted = await pool.query(`
+      INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,stance,
+       wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,source_name,
+       source_checked_at,private_notes,photo_url,promoter,trainer,manager,coach,gym,federation,profile_url)
+      VALUES
+      (gen_random_uuid(),$1,'anam xuza','Angel','Female','professional','Featherweight',
+       'Eastern Cape, South Africa','Not publicly confirmed',2,2,0,0,1,$2,'in_review',$3,
+       'Boxing South Africa; opponent records; Grocott’s Mail; Ink Sport; user-supplied ZERO43 team details',
+       NOW(),'PROVISIONAL RECORD: 2-2-0 from four publicly corroborated bouts only; not a complete official career ledger. Confirmed bouts: loss to Caleigh Swart (17 June 2023, points); win over Pamela Matunga (30 September 2023, split decision); loss to Simamkele Tuntsheni (19 April 2024, TKO R3); win over Owam Dyani (March 2025, TKO; event date not stated in Grocott’s Mail report dated 24 March, so 22 March is used as the event-weekend date). NextKnockout lists her for Ladies Fight Night in Zambia on 24 April 2026, but the result is unconfirmed and is not counted. Current team details user-supplied to ZERO43 on 18 December 2026: manager Lindile Vellem; trainer Siviwe "Dzudzu" Hasheni; gym Rise & Shine Boxing Club. Ink Sport reported she had left Young Assassins Boxing Club by November 2026; historical only. Current promoter and stance not publicly confirmed. Keep In Review until the complete record and current team are independently verified.',
+       '', 'Not publicly confirmed','Siviwe "Dzudzu" Hasheni','Lindile Vellem',
+       'Siviwe "Dzudzu" Hasheni','Rise & Shine Boxing Club','Boxing South Africa (BSA)',$3)
+      RETURNING id
+    `, [name, bio, source]);
+    fighterId = inserted.rows[0].id;
+  }
+  const bouts = [
+    ['Caleigh Swart','2023-06-17','Professional bout','loss','Points decision','4'],
+    ['Pamela Matunga','2023-09-30','Professional bout','win','Split decision','6'],
+    ['Simamkele Tuntsheni','2024-04-19','Professional bout','loss','TKO','3 (6)'],
+    ['Owam Dyani','2025-03-22','Featherweight professional bout; Makhanda tournament','win','TKO','Not reported']
+  ];
+  let added = 0;
+  for (const bout of bouts) {
+    const result = await pool.query(`
+      INSERT INTO zero43_national_fight_history
+      (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+      SELECT gen_random_uuid(),$1::uuid,$2::text,$3::date,$4::text,$5::text,$6::text,$7::text,'professional',
+             'Publicly reported result. March 22, 2025 is the event-weekend date inferred from Grocott’s Mail report dated March 24, 2025.',
+             $8::text
+      WHERE NOT EXISTS (
+        SELECT 1 FROM zero43_national_fight_history
+        WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+          AND fight_date=$3::date
+      )
+      RETURNING id
+    `, [fighterId, bout[0], bout[1], bout[2], bout[3], bout[4], bout[5], source]);
+    if (result.rows.length) added++;
+  }
+  console.log('ZERO43 Anam Xuza existing profile refreshed; duplicate profiles consolidated; fight-history rows added:', added);
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -5114,6 +5186,7 @@ initializeNetworkTables()
       await ensureLonwaboSizaniProfile();
       await ensureAyabulelaXatyanaProfile();
       await ensureSiphamandlaBaleniProfile();
+      await ensureAnamXuzaProfile();
       await ensureThirdTenDecember2026BoxerProfiles();
       await ensureFourthTenDecember2026BoxerProfiles();
       await ensureFifthTenDecember2026BoxerProfiles();
