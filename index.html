@@ -2990,10 +2990,10 @@ function openFighterProfile(f){
   const teamSection=document.createElement('section');teamSection.className='fighter-profile-section';
   const teamHeading=document.createElement('h3');teamHeading.textContent='BOXER TEAM';teamSection.appendChild(teamHeading);
   const teamValues=[
-    ['MANAGER',teamOverride.manager||f.manager||profileTeamFacts.manager],
-    ['TRAINER',teamOverride.trainer||f.trainer||profileTeamFacts.trainer],
-    ['GYM',teamOverride.gym||f.gym||profileTeamFacts.gym],
-    ['PROMOTER / PROMOTION',teamOverride.promoter||f.promoter||profileTeamFacts.promoter]
+    ['MANAGER',f.manager||teamOverride.manager||profileTeamFacts.manager],
+    ['TRAINER',f.trainer||teamOverride.trainer||profileTeamFacts.trainer],
+    ['GYM',f.gym||teamOverride.gym||profileTeamFacts.gym],
+    ['PROMOTER / PROMOTION',f.promoter||teamOverride.promoter||profileTeamFacts.promoter]
   ];
   const teamTabs=document.createElement('div');teamTabs.className='fighter-profile-team-tabs';teamTabs.style.cssText='display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0';
   const teamValuePanel=document.createElement('div');teamValuePanel.className='fighter-profile-team-value';teamValuePanel.style.cssText='padding:16px;border:1px solid #493b20;border-radius:8px;background:#111;color:#f2f2f2;font-size:15px;font-weight:700;line-height:1.6;min-height:54px';
@@ -5130,7 +5130,7 @@ function startEditNetworkRecord(kind,record) {
     editingNetworkFighterId=record.id; set("nfName",record.full_name); set("nfRingName",record.ring_name);
     set("nfLocation",record.location); set("nfNationality",record.nationality); set("nfWeight",record.weight_division);
     set("nfStance",record.stance); set("nfWins",record.wins); set("nfLosses",record.losses); set("nfDraws",record.draws);
-    set("nfBio",record.bio); set("nfPhoto",record.photo_url); set("nfSocial",record.social_url); set("nfStatus",record.status);
+    set("nfBio",record.bio); set("nfPhoto",record.photo_url); set("nfSocial",record.social_url); set("nfPromoter",record.promoter); set("nfTrainer",record.trainer); set("nfManager",record.manager); set("nfCoach",record.coach); set("nfGym",record.gym); set("nfFederation",record.federation); set("nfStatus",record.status);
     document.getElementById("nfSave").textContent="UPDATE FIGHTER PROFILE";
     document.getElementById("networkAdminStatus").textContent="Editing "+record.full_name+". Save your changes when ready.";
     document.getElementById("nfName").scrollIntoView({behavior:"smooth",block:"center"});
@@ -5143,7 +5143,7 @@ async function saveNetworkFighter() {
   const button=document.getElementById("nfSave"),status=document.getElementById("networkAdminStatus");
   const val=id=>document.getElementById(id).value.trim();
   const photoFile=document.getElementById("nfPublicPhotoFile")?.files?.[0]||null;
-  const payload={full_name:val("nfName"),ring_name:val("nfRingName"),location:val("nfLocation"),nationality:val("nfNationality"),weight_division:val("nfWeight"),stance:val("nfStance"),wins:Number(val("nfWins")||0),losses:Number(val("nfLosses")||0),draws:Number(val("nfDraws")||0),bio:val("nfBio"),photo_url:val("nfPhoto"),social_url:val("nfSocial"),status:val("nfStatus")};
+  const payload={full_name:val("nfName"),ring_name:val("nfRingName"),location:val("nfLocation"),nationality:val("nfNationality"),weight_division:val("nfWeight"),stance:val("nfStance"),wins:Number(val("nfWins")||0),losses:Number(val("nfLosses")||0),draws:Number(val("nfDraws")||0),bio:val("nfBio"),photo_url:val("nfPhoto"),social_url:val("nfSocial"),manager:val("nfManager"),trainer:val("nfTrainer"),gym:val("nfGym"),promoter:val("nfPromoter"),coach:val("nfCoach"),federation:val("nfFederation"),status:val("nfStatus")};
   if(payload.full_name.length<2){status.textContent="Please enter the fighter's full name.";return;}
   button.disabled=true;button.textContent="SAVING...";
   try {if(photoFile){if(!photoFile.type.startsWith("image/"))throw new Error("Choose a valid image file.");if(photoFile.size>5*1024*1024)throw new Error("Boxer photos must be 5 MB or smaller.");const ext=(photoFile.name.split(".").pop()||"png").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"png";const path="public-boxer-photos/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;const up=await supabaseClient.storage.from(STORAGE_BUCKET).upload(path,photoFile,{upsert:false,contentType:photoFile.type,cacheControl:"3600"});if(up.error)throw new Error("Photo upload failed: "+up.error.message);payload.photo_url=supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;}await networkAdminRequest(editingNetworkFighterId?"/api/admin/network/fighters/"+encodeURIComponent(editingNetworkFighterId):"/api/admin/network/fighters",{method:editingNetworkFighterId?"PUT":"POST",body:JSON.stringify(payload)});status.textContent=editingNetworkFighterId?"Fighter profile updated.":"Fighter profile saved.";editingNetworkFighterId=null;["nfName","nfRingName","nfLocation","nfWeight","nfStance","nfWins","nfLosses","nfDraws","nfBio","nfPhoto","nfSocial"].forEach(id=>document.getElementById(id).value="");document.getElementById("nfPublicPhotoFile").value="";document.getElementById("nfPublicPhotoPreview").style.display="none";document.getElementById("nfNationality").value="South African";document.getElementById("nfWins").value="0";document.getElementById("nfLosses").value="0";document.getElementById("nfDraws").value="0";await loadNetworkAdmin();}
