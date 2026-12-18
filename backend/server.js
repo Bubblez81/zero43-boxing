@@ -5274,6 +5274,64 @@ async function consolidateAnamXuzaProfiles() {
   console.log('ZERO43 Anam Xuza duplicate profiles consolidated; deleted:', matches.rows.length - 1, 'remaining: 1');
 }
 
+async function ensureAbenathiMagoqozaProfile() {
+  const source = 'https://boxrec.com/en/box-pro/1433922';
+  const matches = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE regexp_replace(lower(COALESCE(full_name,'')), '[^a-z]', '', 'g')='abenathimagoqoza' OR regexp_replace(lower(COALESCE(normalized_name,'')), '[^a-z]', '', 'g')='abenathimagoqoza' ORDER BY created_at NULLS LAST,id"
+  );
+  if (!matches.rows.length) {
+    console.log('ZERO43 Abenathi Magoqoza update skipped: existing Vault profile not found; no duplicate created.');
+    return;
+  }
+  const fighterId = matches.rows[0].id;
+  const biography = 'Abenathi Magoqoza is a South African professional boxer from the Eastern Cape who competes in the light-flyweight division. His BoxRec professional profile (ID 1433922) lists two bouts in 2026, with two victories, no defeats and no draws. Both wins came by knockout or technical knockout in the first round: against Likho Msheshwe in Komani on 7 February 2026, and against Siphosethu Qakamfana in Port Alfred on 7 March 2026. His current manager, trainer and gym have not yet been confirmed for this profile.';
+  const notes = 'BoxRec profile #1433922 supplied by the user on 18 December 2026. BoxRec listing: #310; Light Fly; 2-0-0; 2 KOs; career 2026–2026; male; South African; residence Eastern Cape. Manager, trainer and gym not yet confirmed.';
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET full_name='Abenathi Magoqoza',
+        normalized_name='abenathi mago qoza',
+        gender='Male',
+        career_type='professional',
+        weight_division='Light Flyweight',
+        location='Eastern Cape, South Africa',
+        wins=2, losses=0, draws=0, no_contests=0, ko_wins=2,
+        career_start_year=2026, career_end_year=2026,
+        biography=$1,
+        source_url=$2, profile_url=$2,
+        source_name='BoxRec professional profile #1433922',
+        source_checked_at=NOW(),
+        private_notes=$3,
+        verification_status='in_review',
+        updated_at=NOW()
+    WHERE id=$4::uuid
+  `, [biography, source, notes, fighterId]);
+
+  const bouts = [
+    ['Likho Msheshwe','2026-02-07','win','TKO','1/4','Komani, Eastern Cape — Indoor Sports Centre'],
+    ['Siphosethu Qakamfana','2026-03-07','win','KO','1/4','Port Alfred, Eastern Cape — Titi Jonas Community Hall']
+  ];
+  let added=0;
+  for (const bout of bouts) {
+    const inserted=await pool.query(`
+      INSERT INTO zero43_national_fight_history
+      (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+      SELECT gen_random_uuid(),$1::uuid,$2::text,$3::date,$4::text,$5::text,$6::text,$7::text,
+             'professional',$8::text,$9::text
+      WHERE NOT EXISTS (
+        SELECT 1 FROM zero43_national_fight_history
+        WHERE national_fighter_id=$1::uuid
+          AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+          AND fight_date=$3::date
+      )
+      RETURNING id
+    `, [fighterId,bout[0],bout[1],bout[5],bout[2],bout[3],bout[4],
+      'BoxRec profile #1433922 supplied by the user; result and venue transcribed from the supplied record.',
+      source]);
+    if(inserted.rows.length) added++;
+  }
+  console.log('ZERO43 Abenathi Magoqoza profile updated in place; record 2-0-0; 2 KOs; documented bouts:',bouts.length,'; newly added:',added,'; duplicates consolidated: 0');
+}
+
 async function ensureBamanyeYiwaniProfile() {
   const source = 'https://boxingsa.co.za/approved-licensees/';
   const matches = await pool.query(
@@ -5495,6 +5553,12 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
+        // Refresh Abenathi Magoqoza's existing profile, biography and BoxRec bout history.
+        try {
+          await ensureAbenathiMagoqozaProfile();
+        } catch (abenathiError) {
+          console.error('ZERO43 Abenathi Magoqoza profile refresh failed:', abenathiError.stack || abenathiError.message);
+        }
         // Refresh Bamanye Yiwani's existing profile with the user-confirmed team details.
         try {
           await ensureBamanyeYiwaniProfile();
