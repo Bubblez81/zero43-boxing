@@ -5113,6 +5113,7 @@ initializeNetworkTables()
       await ensureNextTenDecember2026BoxerProfiles();
       await ensureLonwaboSizaniProfile();
       await ensureAyabulelaXatyanaProfile();
+      await ensureSiphamandlaBaleniProfile();
       await ensureThirdTenDecember2026BoxerProfiles();
       await ensureFourthTenDecember2026BoxerProfiles();
       await ensureFifthTenDecember2026BoxerProfiles();
@@ -5126,7 +5127,6 @@ initializeNetworkTables()
       await ensureAdditionalAFemaleProfiles();
       await ensureAdditionalAAmateurProfiles();
       await ensureNationalFighterTeamFields();
-      await ensureSiphamandlaBaleniProfile();
       await forceRefreshAsandaGingqiProfile();
       await removeHlomlaOkuhleMonaEverywhere();
       await removeAthanathiMxoliMxoliEverywhere();
