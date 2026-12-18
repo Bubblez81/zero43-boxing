@@ -5276,7 +5276,7 @@ async function consolidateAnamXuzaProfiles() {
 
 async function ensureAbeloTokweProfile() {
   const source = 'https://boxrec.com/en/box-pro/841645';
-  const biography = 'Abelo Brunno Tokwe is a South African professional boxer from the Eastern Cape. ZERO43 records him in the junior lightweight division, following the division correction supplied by the user. FightAnnex lists a professional record of three wins, seven losses and no draws, including one knockout victory, with a career beginning in 2018. His recorded wins are over Andile Mlokoti, Simamkele Zikade and Ian Kachepa. His user-confirmed team is manager Lindile Vellem and trainer Siviwe “Dzudzu” Hasheni. His current gym and promotional affiliation have not been confirmed.';
+  const biography = 'Abelo Brunno Tokwe, known by the ring name Brunno, is a South African professional boxer from the Eastern Cape. ZERO43 records him in the junior lightweight division, following the division correction supplied by the user. FightAnnex lists a professional record of three wins, seven losses and no draws, including one knockout victory, with a career beginning in 2018. His recorded wins are over Andile Mlokoti, Simamkele Zikade and Ian Kachepa. His user-confirmed team is manager Lindile Vellem and trainer Siviwe “Dzudzu” Hasheni. His current gym and promotional affiliation have not been confirmed.';
   const notes = 'BoxRec profile #841645 supplied by the user. The supplied BoxRec listing showed rank #370 and Eastern Cape, South Africa. Division corrected to Junior Lightweight by the user on 18 December 2026; an earlier listing showed Featherweight, so the user correction is used for the current ZERO43 profile. FightAnnex record: 3 wins, 7 losses, 0 draws, 1 KO; professional career 2018–2026. Manager Lindile Vellem and trainer Siviwe “Dzudzu” Hasheni confirmed by the user on 18 December 2026. Gym and current promoter not confirmed. Keep verification in_review; rank #370 is transcribed from the user-provided BoxRec listing and not independently rechecked.';
   const matches = await pool.query(
     "SELECT id FROM zero43_national_fighters WHERE regexp_replace(lower(COALESCE(full_name,'')), '[^a-z]', '', 'g')='abelotokwe' OR regexp_replace(lower(COALESCE(normalized_name,'')), '[^a-z]', '', 'g')='abelotokwe' ORDER BY created_at NULLS LAST,id"
@@ -5304,7 +5304,7 @@ async function ensureAbeloTokweProfile() {
   await pool.query(
     `UPDATE zero43_national_fighters
      SET full_name='Abelo Brunno Tokwe', normalized_name='abelo tokwe',
-         career_type='professional', gender='Male',
+         ring_name='Brunno', career_type='professional', gender='Male',
          weight_division='Junior Lightweight',
          location='Eastern Cape, South Africa',
          wins=3, losses=7, draws=0, no_contests=0, ko_wins=1,
