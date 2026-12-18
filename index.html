@@ -1336,7 +1336,7 @@ footer{
       
       <div class="field"><label>FIGHTER / SOCIAL LINK (OPTIONAL)</label><input id="nfSocial" type="url" placeholder="Public profile or social link"></div>
       <div class="field"><label>PUBLICATION STATUS</label><select id="nfStatus"><option value="draft">Save as draft (private)</option><option value="published">Publish publicly</option></select></div>
-      <button class="admin-btn" id="nfSave" type="button" onclick="saveNetworkFighter()">SAVE FIGHTER PROFILE</button>
+      <button class="admin-btn" id="nfSave" type="button" onclick="saveNetworkFighter()">SAVE FIGHTER PROFILE</button><button class="admin-btn" type="button" onclick="resetNetworkFighterForm()">CLEAR FORM / ADD NEW BOXER</button>
       <button class="admin-btn" type="button" onclick="loadNetworkAdmin()">REFRESH NETWORK RECORDS</button>
       <div id="networkAdminFighters"></div>
       <hr style="border-color:#444;margin:28px 0">
@@ -5124,6 +5124,16 @@ async function saveMatchmakerShortlistEntry(){
   finally{button.disabled=false;button.textContent=editingMatchmakerShortlistId?"UPDATE SHORTLIST ENTRY":"SAVE TO PRIVATE SHORTLIST";}
 }
 
+function resetNetworkFighterForm(){
+  editingNetworkFighterId=null;
+  ["nfName","nfRingName","nfLocation","nfWeight","nfStance","nfWins","nfLosses","nfDraws","nfBio","nfPhoto","nfSocial","nfPromoter","nfTrainer","nfManager","nfCoach","nfGym","nfFederation"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+  document.getElementById("nfNationality").value="South African";
+  document.getElementById("nfWins").value="0";document.getElementById("nfLosses").value="0";document.getElementById("nfDraws").value="0";
+  document.getElementById("nfStatus").value="draft";document.getElementById("nfPublicPhotoFile").value="";
+  document.getElementById("nfPublicPhotoPreview").style.display="none";
+  document.getElementById("nfSave").textContent="SAVE FIGHTER PROFILE";
+  document.getElementById("networkAdminStatus").textContent="Ready to add a new public boxer profile.";
+}
 function startEditNetworkRecord(kind,record) {
   const set=(id,value)=>{const el=document.getElementById(id);if(el)el.value=value??"";};
   if(kind==="fighters") {
@@ -5146,7 +5156,7 @@ async function saveNetworkFighter() {
   const payload={full_name:val("nfName"),ring_name:val("nfRingName"),location:val("nfLocation"),nationality:val("nfNationality"),weight_division:val("nfWeight"),stance:val("nfStance"),wins:Number(val("nfWins")||0),losses:Number(val("nfLosses")||0),draws:Number(val("nfDraws")||0),bio:val("nfBio"),photo_url:val("nfPhoto"),social_url:val("nfSocial"),manager:val("nfManager"),trainer:val("nfTrainer"),gym:val("nfGym"),promoter:val("nfPromoter"),coach:val("nfCoach"),federation:val("nfFederation"),status:val("nfStatus")};
   if(payload.full_name.length<2){status.textContent="Please enter the fighter's full name.";return;}
   button.disabled=true;button.textContent="SAVING...";
-  try {if(photoFile){if(!photoFile.type.startsWith("image/"))throw new Error("Choose a valid image file.");if(photoFile.size>5*1024*1024)throw new Error("Boxer photos must be 5 MB or smaller.");const ext=(photoFile.name.split(".").pop()||"png").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"png";const path="public-boxer-photos/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;const up=await supabaseClient.storage.from(STORAGE_BUCKET).upload(path,photoFile,{upsert:false,contentType:photoFile.type,cacheControl:"3600"});if(up.error)throw new Error("Photo upload failed: "+up.error.message);payload.photo_url=supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;}await networkAdminRequest(editingNetworkFighterId?"/api/admin/network/fighters/"+encodeURIComponent(editingNetworkFighterId):"/api/admin/network/fighters",{method:editingNetworkFighterId?"PUT":"POST",body:JSON.stringify(payload)});status.textContent=editingNetworkFighterId?"Fighter profile updated.":"Fighter profile saved.";editingNetworkFighterId=null;["nfName","nfRingName","nfLocation","nfWeight","nfStance","nfWins","nfLosses","nfDraws","nfBio","nfPhoto","nfSocial"].forEach(id=>document.getElementById(id).value="");document.getElementById("nfPublicPhotoFile").value="";document.getElementById("nfPublicPhotoPreview").style.display="none";document.getElementById("nfNationality").value="South African";document.getElementById("nfWins").value="0";document.getElementById("nfLosses").value="0";document.getElementById("nfDraws").value="0";await loadNetworkAdmin();}
+  try {if(photoFile){if(!photoFile.type.startsWith("image/"))throw new Error("Choose a valid image file.");if(photoFile.size>5*1024*1024)throw new Error("Boxer photos must be 5 MB or smaller.");const ext=(photoFile.name.split(".").pop()||"png").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"png";const path="public-boxer-photos/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;const up=await supabaseClient.storage.from(STORAGE_BUCKET).upload(path,photoFile,{upsert:false,contentType:photoFile.type,cacheControl:"3600"});if(up.error)throw new Error("Photo upload failed: "+up.error.message);payload.photo_url=supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path).data.publicUrl;}await networkAdminRequest(editingNetworkFighterId?"/api/admin/network/fighters/"+encodeURIComponent(editingNetworkFighterId):"/api/admin/network/fighters",{method:editingNetworkFighterId?"PUT":"POST",body:JSON.stringify(payload)});status.textContent=editingNetworkFighterId?"Fighter profile updated.":"Fighter profile saved.";editingNetworkFighterId=null;["nfName","nfRingName","nfLocation","nfWeight","nfStance","nfWins","nfLosses","nfDraws","nfBio","nfPhoto","nfSocial","nfPromoter","nfTrainer","nfManager","nfCoach","nfGym","nfFederation"].forEach(id=>document.getElementById(id).value="");document.getElementById("nfPublicPhotoFile").value="";document.getElementById("nfPublicPhotoPreview").style.display="none";document.getElementById("nfNationality").value="South African";document.getElementById("nfWins").value="0";document.getElementById("nfLosses").value="0";document.getElementById("nfDraws").value="0";await loadNetworkAdmin();}
   catch(error){status.textContent=error.message;}
   finally{button.disabled=false;button.textContent="SAVE FIGHTER PROFILE";}
 }
