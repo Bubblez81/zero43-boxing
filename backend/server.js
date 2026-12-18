@@ -195,12 +195,6 @@ async function initializeNetworkTables() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-    ALTER TABLE zero43_fighters ADD COLUMN IF NOT EXISTS manager TEXT DEFAULT '';
-    ALTER TABLE zero43_fighters ADD COLUMN IF NOT EXISTS trainer TEXT DEFAULT '';
-    ALTER TABLE zero43_fighters ADD COLUMN IF NOT EXISTS gym TEXT DEFAULT '';
-    ALTER TABLE zero43_fighters ADD COLUMN IF NOT EXISTS promoter TEXT DEFAULT '';
-    ALTER TABLE zero43_fighters ADD COLUMN IF NOT EXISTS coach TEXT DEFAULT '';
-    ALTER TABLE zero43_fighters ADD COLUMN IF NOT EXISTS federation TEXT DEFAULT '';
     CREATE INDEX IF NOT EXISTS zero43_fighters_status_name_idx
       ON zero43_fighters(status, full_name);
 
@@ -4217,15 +4211,13 @@ app.post("/api/admin/network/fighters", verifySupabaseUser, requireAdmin, async 
     const number=(v)=>Number.isInteger(Number(v))&&Number(v)>=0?Number(v):0;
     const result=await pool.query(
       `INSERT INTO zero43_fighters
-       (id,full_name,ring_name,location,nationality,weight_division,stance,wins,losses,draws,bio,photo_url,social_url,status,manager,trainer,gym,promoter,coach,federation)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
+       (id,full_name,ring_name,location,nationality,weight_division,stance,wins,losses,draws,bio,photo_url,social_url,status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
       [randomUUID(),name,String(d.ring_name||"").slice(0,100),String(d.location||"").slice(0,160),
        String(d.nationality||"South African").slice(0,100),String(d.weight_division||"").slice(0,100),
        String(d.stance||"").slice(0,40),number(d.wins),number(d.losses),number(d.draws),
        String(d.bio||"").slice(0,5000),String(d.photo_url||"").slice(0,2000),
-       String(d.social_url||"").slice(0,2000),status,String(d.manager||"").slice(0,240),
-       String(d.trainer||"").slice(0,500),String(d.gym||"").slice(0,240),String(d.promoter||"").slice(0,240),
-       String(d.coach||"").slice(0,240),String(d.federation||"").slice(0,240)]
+       String(d.social_url||"").slice(0,2000),status]
     );
     res.status(201).json({success:true,data:result.rows[0]});
   } catch(error) {
@@ -4244,14 +4236,11 @@ app.put("/api/admin/network/fighters/:id", verifySupabaseUser, requireAdmin, asy
        weight_division=COALESCE($6,weight_division), stance=COALESCE($7,stance),
        wins=COALESCE($8,wins), losses=COALESCE($9,losses), draws=COALESCE($10,draws),
        bio=COALESCE($11,bio), photo_url=COALESCE($12,photo_url),
-       social_url=COALESCE($13,social_url), status=COALESCE($14,status),
-       manager=COALESCE($15,manager), trainer=COALESCE($16,trainer), gym=COALESCE($17,gym),
-       promoter=COALESCE($18,promoter), coach=COALESCE($19,coach), federation=COALESCE($20,federation), updated_at=NOW()
+       social_url=COALESCE($13,social_url), status=COALESCE($14,status), updated_at=NOW()
        WHERE id=$1 RETURNING *`,
       [req.params.id,d.full_name??null,d.ring_name??null,d.location??null,d.nationality??null,
        d.weight_division??null,d.stance??null,d.wins??null,d.losses??null,d.draws??null,
-       d.bio??null,d.photo_url??null,d.social_url??null,d.status??null,d.manager??null,
-       d.trainer??null,d.gym??null,d.promoter??null,d.coach??null,d.federation??null]
+       d.bio??null,d.photo_url??null,d.social_url??null,d.status??null]
     );
     if(!result.rows.length) return sendError(res,404,"Fighter profile not found.");
     res.json({success:true,data:result.rows[0]});
