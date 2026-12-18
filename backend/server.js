@@ -4785,6 +4785,87 @@ async function forceRefreshAsandaGingqiProfile() {
   console.log("ZERO43 Asanda Gingqi profile force-refreshed with current 2026 team details and source.");
 }
 
+async function ensureLonwaboSizaniProfile() {
+  const name = 'Lonwabo Sizani';
+  const source = 'https://fightannex.com/en/fighters/lonwabo-sizani';
+  const bio = 'Lonwabo “Monster” Sizani is a South African professional boxer from Mdantsane, Eastern Cape. FightAnnex lists him at 6 wins, 1 loss and 0 draws, with all six victories by knockout. He competes at super featherweight, also known as junior lightweight. His professional wins are over Loyiso Kewuti (26 October 2024), Sonke Komeni (23 November 2024), Aviwe Mpayipheli (25 May 2025), Malibongwe Balakisi (3 August 2025), Aphiwe Magobiyane (2 November 2025) and Abelo Tokwe (1 November 2026). His only recorded defeat was to Namibia’s Errikie Errikie on 4 April 2026 in a WBC Silver Youth junior-lightweight title bout; Errikie won the vacant title. His reported team includes lead trainer Mzi Dintsi, assistant trainer Bobbin Sityana and Vuyani Bungu, who joined the technical team in 2026. Mzi Booi of KayB Promotions is his promoter. His current manager, named gym and boxing stance have not been independently confirmed. Boxing South Africa lists him as a licensed Eastern Cape boxer.';
+  const existing = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='lonwabo sizani' OR LOWER(TRIM(full_name))='lonwabo sizani' ORDER BY created_at LIMIT 1"
+  );
+  let fighterId;
+  if (existing.rows.length) {
+    fighterId = existing.rows[0].id;
+    await pool.query(`
+      UPDATE zero43_national_fighters
+      SET full_name=$2, normalized_name='lonwabo sizani', ring_name='Monster',
+          gender='Male', career_type='professional',
+          weight_division='Super Featherweight (Junior Lightweight)',
+          location='Mdantsane, Eastern Cape, South Africa',
+          stance='Not publicly confirmed',
+          wins=6, losses=1, draws=0, no_contests=0, ko_wins=6,
+          biography=$3, source_url=$4,
+          source_name='FightAnnex; Boxing South Africa; The Herald; Daily Dispatch; Ink Sport',
+          source_checked_at=NOW(),
+          private_notes='Manager, named gym and stance not independently confirmed. Do not mark verified until checked. WBC Silver Youth junior-lightweight title challenge on 4 April 2026 was a loss; he did not win the title.',
+          promoter='Mzi Booi — KayB Promotions',
+          trainer='Mzi Dintsi (lead trainer); Bobbin Sityana (assistant trainer); Vuyani Bungu (technical team support, 2026)',
+          manager='Not publicly confirmed',
+          coach='Vuyani Bungu (technical team support, 2026)',
+          gym='Not publicly confirmed',
+          federation='Boxing South Africa (BSA)',
+          profile_url=$4, verification_status='in_review', updated_at=NOW()
+      WHERE id=$1
+    `, [fighterId, name, bio, source]);
+  } else {
+    const inserted = await pool.query(`
+      INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,stance,
+       wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,source_name,
+       source_checked_at,private_notes,photo_url,promoter,trainer,manager,coach,gym,federation,profile_url)
+      VALUES
+      (gen_random_uuid(),$1,'lonwabo sizani','Monster','Male','professional',
+       'Super Featherweight (Junior Lightweight)','Mdantsane, Eastern Cape, South Africa',
+       'Not publicly confirmed',6,1,0,0,6,$2,'in_review',$3,
+       'FightAnnex; Boxing South Africa; The Herald; Daily Dispatch; Ink Sport',NOW(),
+       'Manager, named gym and stance not independently confirmed. Do not mark verified until checked. WBC Silver Youth junior-lightweight title challenge on 4 April 2026 was a loss; he did not win the title.',
+       '', 'Mzi Booi — KayB Promotions',
+       'Mzi Dintsi (lead trainer); Bobbin Sityana (assistant trainer); Vuyani Bungu (technical team support, 2026)',
+       'Not publicly confirmed','Vuyani Bungu (technical team support, 2026)',
+       'Not publicly confirmed','Boxing South Africa (BSA)',$3)
+      RETURNING id
+    `, [name, bio, source]);
+    fighterId = inserted.rows[0].id;
+  }
+
+  const bouts = [
+    ['Loyiso Kewuti','2024-10-26','Professional bout','win','TKO','1 (4)'],
+    ['Sonke Komeni','2024-11-23','Professional bout','win','KO','1 (4)'],
+    ['Aviwe Mpayipheli','2025-05-25','Professional bout','win','TKO','2 (6)'],
+    ['Malibongwe Balakisi','2025-08-03','Professional bout','win','KO','1 (4)'],
+    ['Aphiwe Magobiyane','2025-11-02','Professional bout','win','KO','4 (8)'],
+    ['Errikie Errikie','2026-04-04','WBC Silver Youth junior-lightweight title bout','loss','KO','4 (8)'],
+    ['Abelo Tokwe','2026-11-01','Professional bout','win','TKO','4 (8)']
+  ];
+  let added = 0;
+  for (const bout of bouts) {
+    const result = await pool.query(`
+      INSERT INTO zero43_national_fight_history
+      (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+      SELECT gen_random_uuid(),$1,$2,$3::date,$4,$5,$6,$7,'professional',
+             'Fight history cross-checked against FightAnnex fighter record.',
+             $8
+      WHERE NOT EXISTS (
+        SELECT 1 FROM zero43_national_fight_history
+        WHERE national_fighter_id=$1 AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2))
+          AND fight_date=$3::date
+      )
+      RETURNING id
+    `, [fighterId, bout[0], bout[1], bout[2], bout[3], bout[4], bout[5], source]);
+    if (result.rows.length) added++;
+  }
+  console.log('ZERO43 Lonwabo Sizani existing profile refreshed; fight-history rows added:', added);
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -4853,6 +4934,7 @@ initializeNetworkTables()
       await ensureAdditionalAFemaleProfiles();
       await ensureAdditionalAAmateurProfiles();
       await ensureNationalFighterTeamFields();
+      await ensureLonwaboSizaniProfile();
       await forceRefreshAsandaGingqiProfile();
       await removeHlomlaOkuhleMonaEverywhere();
       await removeAthanathiMxoliMxoliEverywhere();
