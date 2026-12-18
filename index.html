@@ -1320,7 +1320,9 @@ footer{
       <p id="bsaCsvStatus" class="admin-note" role="status"></p><div id="bsaCsvPreview"></div>
       <div id="bsaLicenseeResults" class="admin-note">Official licence records will appear here.</div>
       <hr style="border-color:#444;margin:28px 0">
-      <h4 style="color:var(--gold);margin:22px 0 12px">ADD FIGHTER PROFILE</h4>
+      <h4 style="color:var(--gold);margin:22px 0 12px">FIND, ADD OR EDIT A PUBLIC BOXER PROFILE</h4>
+      <p class="admin-note">To change an existing boxer, search their name below and press EDIT. Save changes to update the visitor-facing profile. Only use ADD NEW BOXER when the boxer does not already exist.</p>
+      <div class="field"><label>SEARCH EXISTING BOXER BY NAME</label><input id="networkFighterSearch" type="search" placeholder="Start typing a boxer's name..." oninput="filterNetworkAdminFighters()"></div>
       <div class="field"><label>FIGHTER FULL NAME *</label><input id="nfName" maxlength="140" placeholder="Full name"></div>
       <div class="field"><label>RING NAME / NICKNAME</label><input id="nfRingName" maxlength="100" placeholder="Ring name (optional)"></div>
       <div class="field"><label>LOCATION</label><input id="nfLocation" maxlength="160" placeholder="City, province, country"></div>
@@ -4762,6 +4764,7 @@ async function networkAdminRequest(path,options={}) {
 
 function addAdminRecordLine(container,title,detail,id,kind,status,record) {
   const row=document.createElement("div");
+  if(kind==="fighters"){row.dataset.fighterName=String(title||"").toLowerCase();row.dataset.fighterDetail=String(detail||"").toLowerCase();}
   row.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #383838;border-radius:4px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap";
   const info=document.createElement("div");
   const strong=document.createElement("strong"); strong.textContent=title;
@@ -4857,6 +4860,22 @@ async function loadMatchmakerApplicationsAdmin(){
   if(!(r.data||[]).length)box.textContent="No applications received yet.";
  }catch(e){box.textContent="Could not load applications: "+e.message;}
 }
+function filterNetworkAdminFighters(){
+  const input=document.getElementById("networkFighterSearch");
+  const list=document.getElementById("networkAdminFighters");
+  if(!input||!list)return;
+  const query=input.value.trim().toLowerCase();
+  const rows=Array.from(list.children).filter(row=>!row.hasAttribute("data-search-empty"));
+  let shown=0;
+  rows.forEach(row=>{
+    const match=!query||((row.dataset.fighterName||"")+" "+(row.dataset.fighterDetail||"")).includes(query);
+    row.style.display=match?"flex":"none";
+    if(match)shown++;
+  });
+  let empty=list.querySelector("[data-search-empty]");
+  if(!empty){empty=document.createElement("p");empty.dataset.searchEmpty="1";empty.className="admin-note";list.appendChild(empty);}
+  empty.textContent=query?(shown?shown+" matching boxer profile(s).":"No boxer found with that name. Check the spelling or add a new profile only if no record exists."):"Type a boxer's name above to find the profile you want to edit.";
+}
 async function loadNetworkAdmin() {
   if(!isAdmin||!isPrivateAdminRoute()) return;
   loadBsaLicensees();
@@ -4907,6 +4926,7 @@ async function loadNetworkAdmin() {
       card.append(title,detail,select);enquiries.appendChild(card);
     });
     if(!(f.data||[]).length) fighters.textContent="No fighter profiles added yet.";
+    filterNetworkAdminFighters();
     if(!(q.data||[]).length) enquiries.textContent="No enquiries received yet.";
   } catch(error) {
     [fighters,enquiries].forEach(el=>el.textContent=error.message);
