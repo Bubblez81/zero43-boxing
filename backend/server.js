@@ -4851,12 +4851,12 @@ async function ensureLonwaboSizaniProfile() {
     const result = await pool.query(`
       INSERT INTO zero43_national_fight_history
       (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
-      SELECT gen_random_uuid(),$1,$2,$3::date,$4,$5,$6,$7,'professional',
+      SELECT gen_random_uuid(),$1::uuid,$2::text,$3::date,$4::text,$5::text,$6::text,$7::text,'professional',
              'Fight history cross-checked against FightAnnex fighter record.',
              $8
       WHERE NOT EXISTS (
         SELECT 1 FROM zero43_national_fight_history
-        WHERE national_fighter_id=$1 AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2))
+        WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
           AND fight_date=$3::date
       )
       RETURNING id
