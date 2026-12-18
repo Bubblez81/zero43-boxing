@@ -1658,37 +1658,69 @@ async function ensureUserSuppliedNationalBoxers() {
     );
   `);
     console.log("ZERO43 supplied boxer recovery complete:",{saved,failed,total:boxers.length});
-  // User-supplied female boxer record for the ZERO43 National Boxer Vault.
-  // Keep this explicit correction after the general recovery seed (which defaults its entries to Male).
+  // BoxRec profile supplied by the user: Anam Xuza, BoxRec ID 1160841.
+  // This authoritative profile data supersedes the earlier unverified Vault placeholder.
+  const anamBoxRecUrl = 'https://boxrec.com/en/box-pro/1160841';
   const anamXuZa = await pool.query(
     `UPDATE zero43_national_fighters
      SET full_name='Anam Xuza',
          normalized_name='anam xuza',
-         career_type='unknown',
+         ring_name='Angel',
+         career_type='professional',
          gender='Female',
-         weight_division='Junior Lightweight',
+         weight_division='Featherweight',
+         location='South Africa',
          wins=2,
          losses=3,
          draws=0,
          no_contests=0,
          ko_wins=2,
-         verification_status='unverified',
-         source_name='User-supplied details; verification pending',
-         private_notes='User supplied record: 5 fights, 2 wins, 3 losses, 2 KOs. BSA 2024-25 licensees list identifies Anam Xuza as a female boxer in Eastern Cape. Correct full name: Anam Xuza. User supplied record: 5 fights, 2 wins, 3 losses, 2 KOs. Fight record not independently verified.',
+         career_start_year=2023,
+         career_end_year=2025,
+         manager='Lindile Vellem',
+         source_url=$1,
+         profile_url=$1,
+         source_name='BoxRec — professional profile #1160841',
+         source_checked_at=NOW(),
+         verification_status='in_review',
+         private_notes='BoxRec ID #1160841. BoxRec profile lists 5 professional bouts, 2 wins, 3 losses, 0 draws and 2 knockout wins. BoxRec career dates: 17 June 2023 to 21 March 2025. BoxRec status: inactive. BoxRec profile also displays 1 KO loss. Manager: Lindile Vellem (user-confirmed). Ring name Angel (user-provided).',
+         biography='Anam “Angel” Xuza is a South African professional female boxer who competed from 2023 to 2025. Her BoxRec profile (ID 1160841) lists five professional bouts, with two wins, three losses and no draws. Both victories are recorded by technical knockout. BoxRec lists her in the featherweight division and currently marks her career status as inactive.',
          updated_at=NOW()
-     WHERE normalized_name IN ('anam xuza','anam xuza')
-        OR lower(full_name) LIKE '%anam xuza%'
-     RETURNING id`
+     WHERE normalized_name='anam xuza' OR LOWER(TRIM(full_name))='anam xuza'
+     RETURNING id`,
+    [anamBoxRecUrl]
   );
-  if (!anamXuZa.rows.length) {
-    await pool.query(
+  let anamFighterId = anamXuZa.rows[0]?.id;
+  if (!anamFighterId) {
+    const insertedAnam = await pool.query(
       `INSERT INTO zero43_national_fighters
-       (id,full_name,normalized_name,career_type,gender,weight_division,wins,losses,draws,no_contests,ko_wins,verification_status,source_url,source_name,source_checked_at,private_notes)
-       VALUES(gen_random_uuid(),'Anam Xuza','anam xuza','unknown','Female','Junior Lightweight',2,3,0,0,2,'unverified','https://www.boxingsa.co.za/documents/Licensees2024-25.pdf','BSA 2024-25 licensees list; user-supplied record details',NOW(),
-       'User supplied record: 5 fights, 2 wins, 3 losses, 2 KOs. Career type not supplied; left unknown.')`
+       (id,full_name,normalized_name,ring_name,career_type,gender,weight_division,location,wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,manager,verification_status,source_url,profile_url,source_name,source_checked_at,private_notes,biography)
+       VALUES(gen_random_uuid(),'Anam Xuza','anam xuza','Angel','professional','Female','Featherweight','South Africa',2,3,0,0,2,2023,2025,'Lindile Vellem','in_review',$1,$1,'BoxRec — professional profile #1160841',NOW(),
+       'BoxRec ID #1160841. Five professional bouts: 2 wins, 3 losses, 0 draws, 2 knockout wins and 1 knockout loss. Career: 17 June 2023 to 21 March 2025. Status: inactive. Manager: Lindile Vellem (user-confirmed).',
+       'Anam “Angel” Xuza is a South African professional female boxer. BoxRec profile #1160841 lists five bouts, two wins, three losses and no draws in the featherweight division; both victories were by technical knockout. BoxRec marks her career inactive.') RETURNING id`,
+      [anamBoxRecUrl]
+    );
+    anamFighterId = insertedAnam.rows[0].id;
+  }
+  // Replace any older/uncorroborated bout rows for this boxer with the five bouts
+  // transcribed from the supplied BoxRec profile. Re-run safely on each startup.
+  await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1',[anamFighterId]);
+  const anamBoxRecBouts = [
+    {opponent:'Caleigh Swart',date:'2023-06-17',result:'loss',method:'Points',rounds:'4/4x2',venue:'Goodwood Prison, Cape Town, Western Cape'},
+    {opponent:'Pamela Matunga',date:'2023-09-30',result:'loss',method:'Split decision',rounds:'6/6x2',venue:'Vodaworld, Midrand, Gauteng'},
+    {opponent:'Nomfundo Xaba',date:'2024-03-02',result:'win',method:'Technical knockout',rounds:'2/6x2',venue:'Scenery Park Hall, East London, Eastern Cape'},
+    {opponent:'Simamkele Tuntsheni',date:'2024-04-19',result:'loss',method:'Technical knockout',rounds:'3/6x2',venue:'Vibrant Sports Studio, Cape Town, Western Cape'},
+    {opponent:'Owam Dyani',date:'2025-03-21',result:'win',method:'Technical knockout',rounds:'1/6x2',venue:'Folley Hall, Makhanda, Eastern Cape'}
+  ];
+  for (const bout of anamBoxRecBouts) {
+    await pool.query(
+      `INSERT INTO zero43_national_fight_history
+       (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,source_url,notes,career_type)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'professional')`,
+      [randomUUID(),anamFighterId,bout.opponent,bout.date,'',bout.result,bout.method,bout.rounds,anamBoxRecUrl,bout.venue+'; BoxRec profile #1160841.']
     );
   }
-  console.log("ZERO43 female boxer record ensured:",{full_name:"Anam Xuza",gender:"Female",weight_division:"Junior Lightweight"});
+  console.log('ZERO43 Anam Xuza BoxRec profile and five bouts ensured:',{id:anamFighterId,boxrecId:'1160841',bouts:anamBoxRecBouts.length});
   // Ensure these four user-supplied boxer profiles exist in the shared ZERO43 Intelligence Vault.
   // Keep divisions and other profile details already on file; do not invent missing information.
   // User-supplied records remain unverified until independently checked.
