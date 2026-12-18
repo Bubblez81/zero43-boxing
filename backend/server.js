@@ -5046,7 +5046,7 @@ async function ensureSiyamthandaMbaliProfile() {
            gym='Young Assassins Boxing Club',
            promoter='Ground Up Sports Promotion (club partnership reported)',
            federation='Boxing South Africa (BSA)', verification_status='in_review',
-           private_notes=CONCAT_WS(E'\\\\n',NULLIF(private_notes,''),$4),
+           private_notes=CONCAT_WS(E'\\\\n',NULLIF(private_notes,''),$4::text),
            updated_at=NOW()
        WHERE id=$5`,
       [biography,source,sources,notes,existing.rows[0].id]
