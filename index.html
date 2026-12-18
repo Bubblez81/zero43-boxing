@@ -4868,7 +4868,7 @@ function filterNetworkAdminFighters(){
   const rows=Array.from(list.children).filter(row=>!row.hasAttribute("data-search-empty"));
   let shown=0;
   rows.forEach(row=>{
-    const match=!query||((row.dataset.fighterName||"")+" "+(row.dataset.fighterDetail||"")).includes(query);
+    const match=!!query&&((row.dataset.fighterName||"")+" "+(row.dataset.fighterDetail||"")).includes(query);
     row.style.display=match?"flex":"none";
     if(match)shown++;
   });
