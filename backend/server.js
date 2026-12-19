@@ -1161,8 +1161,8 @@ async function ensureAbongileMaxazaProfile() {
        SELECT gen_random_uuid(),$1,$2,$3::date,$4,'loss',$5,$6,$7,$8,'professional'
        WHERE NOT EXISTS (
          SELECT 1 FROM zero43_national_fight_history
-         WHERE national_fighter_id=$1 AND fight_date=$3::date
-           AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2))
+         WHERE national_fighter_id=$1::uuid AND fight_date=$3::date
+           AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
            AND career_type='professional'
        )`,
       [maxazaId,bout.opponent,bout.date,bout.event,bout.method,bout.rounds,maxazaProfileUrl,bout.venue]
