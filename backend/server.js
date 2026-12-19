@@ -1300,6 +1300,86 @@ async function ensureAyabongaKayvMalizaProfile() {
   console.log("ZERO43 Ayabonga Kayv Maliza profile and professional fight history refreshed:", fighterId);
 }
 
+
+async function ensureAlexKabanguProfile() {
+  // Refresh Alex Kabangu's existing Vault identity; BoxRec #818777 and the user's newer 2017-2026 record.
+  const boxrecUrl = "https://boxrec.com/en/box-pro/818777";
+  const greyballUrl = "https://greyball.com/fighters/alex-kabangu-96727";
+  const biography = "Alex Kabangu (birth name Alexandre Kabangu Tshiamuanda) is a Congolese professional boxer born in Kinshasa, Democratic Republic of the Congo, and based in Johannesburg, Gauteng, South Africa. He competes at Super Middleweight and made his professional debut on 4 November 2017. His career includes an IBO All-Africa Super Middleweight title challenge against Rowan Campbell in February 2019 and a UBO Africa Super Middleweight title bout against Twaha Kassimu (Kiduku) in Tanzania in March 2022. His latest recorded bout found in the sources checked was a disqualification loss to Don Juan Van Heerden at Bokke & Boxing on 29 August 2026. The current record is retained as 7 wins, 6 losses and 3 draws (7-6-3), using the newer 2017-2026 record supplied for this profile; the BoxRec page snapshot still shows an earlier 7-5-3 through 2023.";
+  const notes = "Profile checked 20 December 2026. Exact identity confirmed by user-supplied BoxRec profile ID 818777. BoxRec profile lists birth name Alexandre Kabangu Tshiamuanda, male, Congolese nationality, birthplace Kinshasa, residence Johannesburg, Super Middleweight, professional debut 2017-11-04, 2 KO wins, and 15 bouts in its page snapshot (career shown as 2017-2023). The newer profile details supplied by the user show career 2017-2026 and record 7-6-3; preserve that current record rather than reverting to the older BoxRec page snapshot of 7-5-3. Greyball records the 29 August 2026 loss by disqualification for excessive holding in round 6 against Don Juan Van Heerden. BoxRec's 2023-era history also records 15 bouts: wins over Masfil Ikuka, Fernando Silva, Frank Rodrigues (July 2018), Chris Bobo, Frank Rodrigues (October 2019), Jimmy Mabundji and Dillon Solomons; losses to Rowan Campbell, Luvuyo Sizani, Ryno Liebenberg, Twaha Kassimu and Asemahle Wellem; draws with Jackson Masamba, Xhek Paskali and Hussein Itaba. Manager, trainer, gym, current promoter and current federation are not confirmed by the sources checked. A 2019 bout page identifies Terris Ntutu as event promoter; this is not treated as a current promotional affiliation.";
+  const existing = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='alex kabangu' OR LOWER(TRIM(full_name))='alex kabangu' OR LOWER(TRIM(full_name))='alexandre kabangu tshiamuanda' ORDER BY created_at LIMIT 1"
+  );
+  let fighterId = existing.rows[0]?.id;
+  if (fighterId) {
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Alex Kabangu', normalized_name='alex kabangu', ring_name='',
+           gender='Male', career_type='professional', weight_division='Super Middleweight',
+           location='Johannesburg, Gauteng, South Africa',
+           wins=7, losses=6, draws=3, no_contests=0, ko_wins=2,
+           career_start_year=2017, career_end_year=2026,
+           biography=$1, verification_status='in_review', source_url=$2,
+           source_name='BoxRec #818777; Greyball; FightNews; The Citizen',
+           source_checked_at=NOW(), profile_url=$2, federation='Unconfirmed',
+           trainer='Unconfirmed', manager='Unconfirmed', gym='Unconfirmed',
+           promoter='Unconfirmed', private_notes=$3, updated_at=NOW()
+       WHERE id=$4`,
+      [biography, boxrecUrl, notes, fighterId]
+    );
+  } else {
+    const inserted = await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
+        verification_status,source_url,source_name,source_checked_at,profile_url,federation,
+        trainer,manager,gym,promoter,private_notes)
+       VALUES(gen_random_uuid(),'Alex Kabangu','alex kabangu','','Male','professional',
+        'Super Middleweight','Johannesburg, Gauteng, South Africa',
+        7,6,3,0,2,2017,2026,$1,'in_review',$2,
+        'BoxRec #818777; Greyball; FightNews; The Citizen',NOW(),$2,
+        'Unconfirmed','Unconfirmed','Unconfirmed','Unconfirmed','Unconfirmed',$3)
+       RETURNING id`,
+      [biography, boxrecUrl, notes]
+    );
+    fighterId = inserted.rows[0].id;
+  }
+  const bouts = [
+    ['Masfil Ikuka','2017-11-04','win',null,'BoxRec #818777'],
+    ['Jackson Masamba','2018-02-23','draw',null,'BoxRec #818777'],
+    ['Fernando Silva','2018-03-30','win',null,'BoxRec #818777'],
+    ['Frank Rodrigues','2018-07-28','win',null,'BoxRec #818777'],
+    ['Chris Bobo (Christian Bobo Mpia)','2018-12-28','win',null,'BoxRec #818777; Greyball'],
+    ['Rowan Campbell','2019-02-24','loss',null,'BoxRec #818777; FightNews'],
+    ['Xhek Paskali','2019-03-16','draw',null,'BoxRec #818777'],
+    ['Luvuyo Sizani','2019-06-23','loss',null,'BoxRec #818777'],
+    ['Frank Rodrigues','2019-10-20','win',null,'BoxRec #818777'],
+    ['Ryno Liebenberg','2020-03-15','loss',null,'BoxRec #818777; Greyball'],
+    ['Hussein Itaba','2020-11-13','draw',null,'BoxRec #818777'],
+    ['Twaha Kassimu (Kiduku)','2022-03-26','loss',null,'BoxRec #818777; The Citizen'],
+    ['Jimmy Mabundji','2023-03-24','win',null,'BoxRec #818777; Greyball'],
+    ['Asemahle Wellem','2023-07-02','loss',null,'BoxRec #818777; Greyball'],
+    ['Dillon Solomons','2023-08-25','win',null,'BoxRec #818777; Greyball'],
+    ['Don Juan Van Heerden','2026-08-29','loss','Disqualification - excessive holding, Round 6 of 6','Greyball']
+  ];
+  for (const [opponent,date,result,method,source] of bouts) {
+    const sourceUrl = source.includes('Greyball') && date === '2026-08-29' ? greyballUrl : boxrecUrl;
+    await pool.query(
+      `INSERT INTO zero43_national_fight_history
+       (id,national_fighter_id,opponent_name,fight_date,result,method,source_url,notes,career_type)
+       SELECT gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional'
+       WHERE NOT EXISTS (
+         SELECT 1 FROM zero43_national_fight_history
+         WHERE national_fighter_id=$1::uuid AND fight_date=$3::date
+           AND LOWER(TRIM(opponent_name::text))=LOWER(TRIM($2))
+           AND career_type='professional'
+       )`,
+      [fighterId,opponent,date,result,method,sourceUrl,source]
+    );
+  }
+  console.log("ZERO43 Alex Kabangu profile and 16 professional bouts refreshed:",fighterId);
+}
+
 // Idempotent recovery pass for boxer records supplied in this conversation.
 // Each boxer is saved independently so one imperfect row cannot stop the rest.
 async function ensureUserSuppliedNationalBoxers() {
@@ -6034,6 +6114,7 @@ initializeNetworkTables()
       await ensureAyabongaKayvMalizaProfile();
       // Run the user-supplied boxer recovery before the legacy Baleni refresh, which may fail on older SQL.
       await ensureUserSuppliedNationalBoxers();
+      await ensureAlexKabanguProfile();
       await ensureSiphamandlaBaleniProfile();
       await ensureAnamXuzaProfile();
 
