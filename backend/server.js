@@ -1156,14 +1156,14 @@ async function ensureAbongileMdlaziProfile() {
     `INSERT INTO zero43_national_fight_history
      (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,source_url,notes,career_type)
      SELECT gen_random_uuid(),$1::uuid,'Takalani Ramuedi',$2::date,'Fight Island 6: 3 Crowns',
-       'win','KO','Round 1 of 4',$3::text,'Makers Landing, Cape Town, Western Cape, South Africa',$4::text,'professional'
+       'win','KO','Round 1 of 4',$3::text,$4::text,'professional'
      WHERE NOT EXISTS (
        SELECT 1 FROM zero43_national_fight_history
        WHERE national_fighter_id=$1::uuid AND fight_date=$2::date
          AND LOWER(TRIM(opponent_name::text))=LOWER(TRIM('Takalani Ramuedi'::varchar))
          AND career_type='professional'
      )`,
-    [mdlaziId,"2026-09-05",mdlaziProfileUrl,mdlaziArticleUrl]
+    [mdlaziId,"2026-09-05",mdlaziProfileUrl,"Makers Landing, Cape Town, Western Cape, South Africa; Vukani News report: "+mdlaziArticleUrl]
   );
   console.log("ZERO43 Abongile Mdlazi profile and professional fight history refreshed:", mdlaziId);
 }
