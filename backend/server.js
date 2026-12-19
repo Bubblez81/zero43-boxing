@@ -2516,6 +2516,7 @@ app.get("/api/media", async (req, res) => {
       ...(range ? { Range: range } : {})
     }));
     res.status(range ? 206 : 200);
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     res.setHeader("Content-Type", result.ContentType || "application/octet-stream");
     if (result.ContentLength != null) res.setHeader("Content-Length", String(result.ContentLength));
     if (result.ContentRange) res.setHeader("Content-Range", result.ContentRange);
@@ -2548,6 +2549,7 @@ app.head("/api/media", async (req, res) => {
   if (!validZero43MediaKey(key)) return res.status(400).end();
   try {
     const result = await r2Client.send(new GetObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key }));
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     res.setHeader("Content-Type", result.ContentType || "application/octet-stream");
     if (result.ContentLength != null) res.setHeader("Content-Length", String(result.ContentLength));
     res.setHeader("Accept-Ranges", "bytes");
