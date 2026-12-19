@@ -1386,8 +1386,8 @@ async function ensureAneleGcwabazaProfile() {
   const profileUrl = "https://boxrec.com/en/box-pro/1375562";
   const debutBoutUrl = "https://www.tapology.com/fightcenter/bouts/1040508-the-final-bell-akshay-singh-vs-anele-gcwabaza";
   const mediaUrl = "https://www.timeslive.co.za/sport/2026-03-03-in-pics-new-kzn-champ-lights-up-fists-of-thunder-tournament/";
-  const biography = "Anele Gcwabaza is a South African male professional boxer based in Newlands East, Durban, KwaZulu-Natal. He competes at Super Bantamweight, also known as Junior Featherweight (122 lb / 55.3 kg). He turned professional on 30 August 2025 and has a professional record of 0 wins, 2 losses and 0 draws (0 KOs) across 6 total rounds. His professional bouts were against Akshay Singh and Lindani Duba, both in Durban. Public boxing databases checked do not currently identify an officially confirmed manager, trainer or gym affiliation.";
-  const notes = "Profile refreshed 20 December 2026 using BoxRec ID 1375562 and supplied corroborating sources. BoxRec and Tapology list 0-2-0 over 6 rounds since pro debut on 30 August 2025. Tapology identifies the division as 122 lb Super Bantamweight / Junior Featherweight and base as Newlands East, Durban, KwaZulu-Natal. Bout 1: 30 August 2025, loss to Akshay Singh by TKO in Round 2 of 4 at The Station Urban Space, Durban, event The Final Bell; Tapology bout listing. Bout 2: 28 February 2026, loss to Lindani Duba by unanimous decision over 4 rounds at AP Portuguese Hall, Glenmore, Durban, event Fists of Thunder; TimesLIVE photo report mentions the bout and congratulatory ring moment. FightFax and BoxRec do not list a confirmed manager, trainer or gym affiliation. Promoter and federation remain unconfirmed. Sources: BoxRec https://boxrec.com/en/box-pro/1375562; Tapology https://www.tapology.com/fightcenter/fighters/518098-anele-gcwabaza; Tapology debut bout https://www.tapology.com/fightcenter/bouts/1040508-the-final-bell-akshay-singh-vs-anele-gcwabaza; FightFax https://fightfax.com/profiles/anele-gcwabaza-1061550; TimesLIVE https://www.timeslive.co.za/sport/2026-03-03-in-pics-new-kzn-champ-lights-up-fists-of-thunder-tournament/.";
+  const biography = "Anele Gcwabaza is a South African male professional boxer based in Newlands East, Durban, KwaZulu-Natal. BoxRec profile #1375562 lists him at Super Bantamweight, with a record of 0 wins, 2 losses and 0 draws (0 KOs), 2 bouts and 6 rounds, from 2025 to 2026; his BoxRec ratings snapshot is #1,383 overall and #41 of 44 in the division. He made his professional debut on 30 August 2025. His two recorded bouts were losses to Akshay Singh (TKO, Round 2 of 4) and Lindani Duba (unanimous decision, 4 rounds). BoxRec lists his residence as KwaZulu-Natal, South Africa; his supplied home base is Newlands East, Durban. The Duba bout scorecards were Bulelwa Mthembu 38-39, Eric Khoza 36-39 and Sipho Zondo 37-39. Public boxing databases checked do not currently identify an officially confirmed manager, trainer, gym, promoter or federation.";
+  const notes = "Profile refreshed 20 December 2026 from the user-supplied BoxRec page and corroborating sources. BoxRec ID 1375562: #1,383 overall; #41 of 44 in Super Bantam; 2 bouts; 6 rounds; career 2025-2026; debut 2025-08-30; record 0-2-0, 0 KOs. BoxRec residence: KwaZulu-Natal, South Africa. User-supplied base: Newlands East, Durban. Bout 1: 30 August 2025, loss to Akshay Singh by TKO in Round 2 of 4; weights listed 121¾ lb (Singh) and 111 lb (Gcwabaza); The Station Urban Space, Durban; event The Final Bell; Tapology bout listing. Bout 2: 28 February 2026, loss to Lindani Duba by unanimous decision over 4 rounds; both listed at 119¼ lb; Portuguese Club / AP Portuguese Hall, Durban; event Fists of Thunder. Scorecards: Bulelwa Mthembu 38-39, Eric Khoza 36-39, Sipho Zondo 37-39. FightFax and BoxRec do not list a confirmed manager, trainer or gym affiliation. Promoter and federation remain unconfirmed. Sources: BoxRec https://boxrec.com/en/box-pro/1375562; Tapology https://www.tapology.com/fightcenter/fighters/518098-anele-gcwabaza; Tapology debut bout https://www.tapology.com/fightcenter/bouts/1040508-the-final-bell-akshay-singh-vs-anele-gcwabaza; FightFax https://fightfax.com/profiles/anele-gcwabaza-1061550; TimesLIVE https://www.timeslive.co.za/sport/2026-03-03-in-pics-new-kzn-champ-lights-up-fists-of-thunder-tournament/.";
   const existing = await pool.query(
     "SELECT id FROM zero43_national_fighters WHERE normalized_name='anele gcwabaza' OR LOWER(TRIM(full_name))='anele gcwabaza' ORDER BY created_at LIMIT 1"
   );
@@ -1426,8 +1426,8 @@ async function ensureAneleGcwabazaProfile() {
     fighterId = inserted.rows[0].id;
   }
   const bouts = [
-    { opponent: "Akshay Singh", date: "2025-08-30", event: "The Final Bell", result: "loss", method: "TKO", rounds: "Round 2 of 4", venue: "The Station Urban Space, Durban, KwaZulu-Natal, South Africa", source: debutBoutUrl },
-    { opponent: "Lindani Duba", date: "2026-02-28", event: "Fists of Thunder", result: "loss", method: "Unanimous Decision", rounds: "4 rounds", venue: "Portuguese Club / AP Portuguese Hall, Glenmore, Durban, KwaZulu-Natal, South Africa", source: mediaUrl }
+    { opponent: "Akshay Singh", date: "2025-08-30", event: "The Final Bell", result: "loss", method: "TKO", rounds: "Round 2 of 4", venue: "The Station Urban Space, Durban, KwaZulu-Natal, South Africa", source: debutBoutUrl, notes: "Weights: Akshay Singh 121¾ lb; Anele Gcwabaza 111 lb. BoxRec #1375562; Tapology bout listing." },
+    { opponent: "Lindani Duba", date: "2026-02-28", event: "Fists of Thunder", result: "loss", method: "Unanimous Decision", rounds: "4 rounds", venue: "Portuguese Club / AP Portuguese Hall, Glenmore, Durban, KwaZulu-Natal, South Africa", source: mediaUrl, notes: "Both boxers weighed 119¼ lb. Scorecards: Bulelwa Mthembu 38-39; Eric Khoza 36-39; Sipho Zondo 37-39. BoxRec #1375562; TimesLIVE report." }
   ];
   for (const bout of bouts) {
     await pool.query(
@@ -1444,6 +1444,16 @@ async function ensureAneleGcwabazaProfile() {
        )`,
       [fighterId,bout.opponent,bout.date,bout.event,bout.result,bout.method,bout.rounds,
        bout.source,bout.venue]
+    );
+    await pool.query(
+      `UPDATE zero43_national_fight_history
+       SET event_name=$4::varchar,result=$5::varchar,method=$6::varchar,rounds=$7::varchar,
+           source_url=$8::text,notes=$9::text
+       WHERE national_fighter_id=$1::uuid AND fight_date=$3::date
+         AND LOWER(TRIM(opponent_name::text))=LOWER(TRIM($2::varchar))
+         AND career_type='professional'`,
+      [fighterId,bout.opponent,bout.date,bout.event,bout.result,bout.method,bout.rounds,
+       bout.source,bout.notes + " Venue: " + bout.venue]
     );
   }
   console.log("ZERO43 Anele Gcwabaza profile and two professional bouts refreshed:",fighterId);
