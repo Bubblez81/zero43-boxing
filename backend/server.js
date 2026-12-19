@@ -1380,6 +1380,74 @@ async function ensureAlexKabanguProfile() {
   console.log("ZERO43 Alex Kabangu profile and 16 professional bouts refreshed:",fighterId);
 }
 
+
+async function ensureAneleGcwabazaProfile() {
+  // Update the existing user-supplied Anele Gcwabaza Vault entry; do not create a duplicate.
+  const profileUrl = "https://fightannex.com/en/fighters/anele-gcwabaza";
+  const readyToFightUrl = "https://rtfight.com/boxing-profiles/boxer-professional-Anele-Gcwabaza-74sro";
+  const biography = "Anele Gcwabaza is a South African male professional boxer who competes in the Super Bantamweight division (122 lb / 55.3 kg). His professional debut was on 30 August 2025. FightAnnex lists a professional record of 0 wins, 2 losses and 0 draws, with no recorded knockout wins. His two listed professional contests were against Akshay Singh and Lindani Duba, both in Durban, KwaZulu-Natal. His manager, trainer, home gym, promoter and exact hometown have not been independently confirmed.";
+  const notes = "Profile checked 20 December 2026. Existing ZERO43 Vault entry matched by normalized_name='anele gcwabaza'; existing user-supplied ranking row listed professional Super Bantamweight, KwaZulu-Natal, 0-2-0, career 2025-2026. FightAnnex profile confirms South African nationality, Super Bantamweight (122 lb / 55.3 kg), pro debut 30 August 2025 and record 0-2-0. Bout 1: loss to Akshay Singh by TKO in Round 2 of 4 on 30 August 2025 at The Station Urban Space, Durban. Bout 2: loss to Lindani Duba by unanimous decision over 4 rounds on 28 February 2026 at Portuguese Club, Durban; FightAnnex scorecards 38-39, 36-39, 37-39. Ready to Fight independently displays the same two opponents, dates, division and 0-2 record. TimesLIVE coverage of the 28 February 2026 Fists of Thunder tournament also mentions Duba's win over Gcwabaza at AP Portuguese Hall, Glenmore, Durban. The event listing identifies the card as Fists of Thunder. BSA 2026/2027 licensee listing for Anele Gcwabaza was not positively confirmed in the sources checked. Manager, trainer, gym, promoter, age, birthplace, height, reach and stance remain unconfirmed.";
+  const existing = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='anele gcwabaza' OR LOWER(TRIM(full_name))='anele gcwabaza' ORDER BY created_at LIMIT 1"
+  );
+  let fighterId = existing.rows[0]?.id;
+  if (fighterId) {
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Anele Gcwabaza', normalized_name='anele gcwabaza', ring_name='',
+           gender='Male', career_type='professional', weight_division='Super Bantamweight',
+           location='KwaZulu-Natal, South Africa',
+           wins=0, losses=2, draws=0, no_contests=0, ko_wins=0,
+           career_start_year=2025, career_end_year=2026,
+           biography=$1, verification_status='in_review', source_url=$2,
+           source_name='FightAnnex; Ready to Fight; TimesLIVE; NextKnockout',
+           source_checked_at=NOW(), profile_url=$2, federation='Unconfirmed',
+           trainer='Unconfirmed', manager='Unconfirmed', gym='Unconfirmed',
+           promoter='Unconfirmed', private_notes=$3, updated_at=NOW()
+       WHERE id=$4`,
+      [biography, profileUrl, notes, fighterId]
+    );
+  } else {
+    const inserted = await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
+        verification_status,source_url,source_name,source_checked_at,profile_url,federation,
+        trainer,manager,gym,promoter,private_notes)
+       VALUES(gen_random_uuid(),'Anele Gcwabaza','anele gcwabaza','','Male','professional',
+        'Super Bantamweight','KwaZulu-Natal, South Africa',
+        0,2,0,0,0,2025,2026,$1,'in_review',$2,
+        'FightAnnex; Ready to Fight; TimesLIVE; NextKnockout',NOW(),$2,
+        'Unconfirmed','Unconfirmed','Unconfirmed','Unconfirmed','Unconfirmed',$3)
+       RETURNING id`,
+      [biography, profileUrl, notes]
+    );
+    fighterId = inserted.rows[0].id;
+  }
+  const bouts = [
+    { opponent: "Akshay Singh", date: "2025-08-30", event: "Professional debut", result: "loss", method: "TKO", rounds: "Round 2 of 4", venue: "The Station Urban Space, Durban, KwaZulu-Natal, South Africa", source: profileUrl },
+    { opponent: "Lindani Duba", date: "2026-02-28", event: "Fists of Thunder", result: "loss", method: "Unanimous Decision", rounds: "4 rounds", venue: "Portuguese Club / AP Portuguese Hall, Glenmore, Durban, KwaZulu-Natal, South Africa", source: profileUrl }
+  ];
+  for (const bout of bouts) {
+    await pool.query(
+      `INSERT INTO zero43_national_fight_history
+       (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,
+        source_url,notes,career_type)
+       SELECT gen_random_uuid(),$1::uuid,$2::varchar,$3::date,$4::varchar,$5::varchar,
+         $6::varchar,$7::varchar,$8::text,$9::text,'professional'
+       WHERE NOT EXISTS (
+         SELECT 1 FROM zero43_national_fight_history
+         WHERE national_fighter_id=$1::uuid AND fight_date=$3::date
+           AND LOWER(TRIM(opponent_name::text))=LOWER(TRIM($2::varchar))
+           AND career_type='professional'
+       )`,
+      [fighterId,bout.opponent,bout.date,bout.event,bout.result,bout.method,bout.rounds,
+       bout.source,bout.venue]
+    );
+  }
+  console.log("ZERO43 Anele Gcwabaza profile and two professional bouts refreshed:",fighterId);
+}
+
 // Idempotent recovery pass for boxer records supplied in this conversation.
 // Each boxer is saved independently so one imperfect row cannot stop the rest.
 async function ensureUserSuppliedNationalBoxers() {
@@ -6115,6 +6183,7 @@ initializeNetworkTables()
       // Run the user-supplied boxer recovery before the legacy Baleni refresh, which may fail on older SQL.
       await ensureUserSuppliedNationalBoxers();
       await ensureAlexKabanguProfile();
+  await ensureAneleGcwabazaProfile();
       await ensureSiphamandlaBaleniProfile();
       await ensureAnamXuzaProfile();
 
