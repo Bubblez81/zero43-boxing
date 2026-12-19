@@ -5898,6 +5898,8 @@ initializeNetworkTables()
       await ensureNextTenDecember2026BoxerProfiles();
       await ensureLonwaboSizaniProfile();
       await ensureAyabulelaXatyanaProfile();
+      // Run the user-supplied boxer recovery before the legacy Baleni refresh, which may fail on older SQL.
+      await ensureUserSuppliedNationalBoxers();
       await ensureSiphamandlaBaleniProfile();
       await ensureAnamXuzaProfile();
 
@@ -5909,7 +5911,6 @@ initializeNetworkTables()
       await ensureKuGompoDecember2026TenProfiles();
       await ensureDecember2026BoxerProfiles();
       await ensureBAlphabetProfiles();
-      await ensureUserSuppliedNationalBoxers();
       await ensureAdditionalAAlphabetProfiles();
       await ensureAdditionalAFemaleProfiles();
       await ensureAdditionalAAmateurProfiles();
