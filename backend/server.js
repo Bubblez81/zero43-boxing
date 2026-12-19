@@ -1231,6 +1231,75 @@ async function ensureAbongileMaxazaProfile() {
 
 }
 
+
+async function ensureAyabongaKayvMalizaProfile() {
+  // Refresh the existing Ayabonga Maliza record; preserve one Vault identity and idempotently seed the verified bout.
+  const profileUrl = "https://sisonkeboxing.org/";
+  const teamUrl = "https://sisonkeboxing.org/our-team/";
+  const articleUrl = "https://sentinelnews.co.za/news/2025-04-09-boxing-club-takes-a-swing-at-changing-lives/";
+  const boutUrl = "https://www.howler.co.za/events/warriors-rise-iv-e24d/";
+  const opponentRecordUrl = "https://fightannex.com/en/fighters/sibulele-madolo";
+  const licenseUrl = "https://boxingsa.co.za/wp-content/uploads/2025/09/Licensees2024-25.pdf";
+  const biography = "Ayabonga \"Kayv\" Maliza is a South African professional boxer and personal fitness/boxing trainer based in Hout Bay, Cape Town. He is associated with Sisonke Boxing Club, where he has trained since the age of 10. Sisonke Boxing Club lists Maliza as a Personal Trainer and Boxing Coach. His manager and the trainer responsible for his professional boxing corner have not been independently confirmed.";
+  const notes = "Profile checked 20 December 2026. Ring name Kayv and description as a South African professional boxer and personal fitness/boxing trainer based in Hout Bay supplied by the user. Sentinel News (9 April 2025) quotes Ayabonga Maliza, then 23, saying he had spent 13 years with Sisonke Boxing Club and joined at age 10. Sisonke Boxing Club official website and Our Team page list MALIZA as Personal Trainer & Boxing Coach. Boxing South Africa 2024/2025 licensee register row 434 lists Ayabonga Maliza as a male boxer in Western Cape. Verified pro bout: loss to Sibulele Madolo by TKO in round 3 on 29 November 2024 at Salt River Circle Hall / Blackpool Hall, Cape Town; supported by Warriors' Rise IV event listing and Sibulele Madolo's FightAnnex record. Cape Clash event listing scheduled Ayabonga Maliza vs Ayabulela Mati for 28 June 2025 as a Junior Featherweight bout, but the result is not confirmed in the sources checked and is not included in the official record. Manager, professional head trainer/corner coach, promoter, height, reach and stance remain unconfirmed.";
+  const existing = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='ayabonga maliza' OR LOWER(TRIM(full_name))='ayabonga maliza' OR LOWER(TRIM(full_name))='ayabonga kayv maliza' ORDER BY created_at LIMIT 1"
+  );
+  let fighterId = existing.rows[0]?.id;
+  if (fighterId) {
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Ayabonga Maliza', normalized_name='ayabonga maliza',
+           ring_name='Kayv', gender='Male', career_type='professional',
+           weight_division='Super Bantamweight (also billed Junior Featherweight; confirm current division)',
+           location='Hout Bay, Cape Town, Western Cape, South Africa',
+           wins=0, losses=1, draws=0, no_contests=0, ko_wins=0,
+           career_start_year=2024, career_end_year=2025,
+           biography=$1, verification_status='in_review', source_url=$2,
+           source_name='Sisonke Boxing Club; Sentinel News; Boxing South Africa; Howler; FightAnnex',
+           source_checked_at=NOW(), profile_url=$2, federation='Boxing South Africa',
+           trainer='Unconfirmed', manager='Unconfirmed', gym='Sisonke Boxing Club, Hout Bay',
+           promoter='Unconfirmed', private_notes=$3, updated_at=NOW()
+       WHERE id=$4`,
+      [biography, profileUrl, notes, fighterId]
+    );
+  } else {
+    const inserted = await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
+        verification_status,source_url,source_name,source_checked_at,profile_url,federation,
+        trainer,manager,gym,promoter,private_notes)
+       VALUES(gen_random_uuid(),'Ayabonga Maliza','ayabonga maliza','Kayv','Male','professional',
+        'Super Bantamweight (also billed Junior Featherweight; confirm current division)',
+        'Hout Bay, Cape Town, Western Cape, South Africa',
+        0,1,0,0,0,2024,2025,$1,'in_review',$2,
+        'Sisonke Boxing Club; Sentinel News; Boxing South Africa; Howler; FightAnnex',
+        NOW(),$2,'Boxing South Africa','Unconfirmed','Unconfirmed',
+        'Sisonke Boxing Club, Hout Bay','Unconfirmed',$3)
+       RETURNING id`,
+      [biography, profileUrl, notes]
+    );
+    fighterId = inserted.rows[0].id;
+  }
+  await pool.query(
+    `INSERT INTO zero43_national_fight_history
+     (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,source_url,notes,career_type)
+     SELECT gen_random_uuid(),$1::uuid,'Sibulele Madolo','2024-11-29'::date,
+       'Warriors’ Rise IV','loss','TKO','Round 3',$2::text,
+       'Salt River Circle Hall / Blackpool Hall, Cape Town, Western Cape, South Africa. Event listing and opponent FightAnnex record: ' || $3::text,
+       'professional'
+     WHERE NOT EXISTS (
+       SELECT 1 FROM zero43_national_fight_history
+       WHERE national_fighter_id=$1::uuid AND fight_date='2024-11-29'::date
+         AND LOWER(TRIM(opponent_name::text))='sibulele madolo'
+         AND career_type='professional'
+     )`,
+    [fighterId,boutUrl,opponentRecordUrl]
+  );
+  console.log("ZERO43 Ayabonga Kayv Maliza profile and professional fight history refreshed:", fighterId);
+}
+
 // Idempotent recovery pass for boxer records supplied in this conversation.
 // Each boxer is saved independently so one imperfect row cannot stop the rest.
 async function ensureUserSuppliedNationalBoxers() {
@@ -5962,6 +6031,7 @@ initializeNetworkTables()
       await ensureAyabulelaXatyanaProfile();
       await ensureAbongileMdlaziProfile();
       await ensureAbongileMaxazaProfile();
+      await ensureAyabongaKayvMalizaProfile();
       // Run the user-supplied boxer recovery before the legacy Baleni refresh, which may fail on older SQL.
       await ensureUserSuppliedNationalBoxers();
       await ensureSiphamandlaBaleniProfile();
