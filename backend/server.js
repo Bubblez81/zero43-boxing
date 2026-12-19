@@ -1529,6 +1529,66 @@ async function ensureUserSuppliedNationalBoxers() {
       console.error("ZERO43 boxer recovery failed for "+name+":",error.message);
     }
   }
+  // Refresh Abongile Maxaza's existing Vault record and idempotently seed his verified professional bouts.
+  // Reuses the existing national-fighter UUID and never creates a duplicate.
+  const maxazaProfileUrl = "https://fightannex.com/en/fighters/abongile-maxaza";
+  const maxazaBiography = "Abongile Maxaza is a South African professional boxer from the Eastern Cape. The available fight record lists two professional contests in 2025, both ending in stoppage defeats, giving him a recorded professional record of 0 wins, 2 losses and 0 draws. FightAnnex categorizes him as a super-bantamweight, while a Daily Dispatch report described his December 2025 contest as a flyweight bout; the division therefore remains subject to confirmation. His manager, trainer, home gym and promotional affiliation have not been reliably identified in the sources reviewed.";
+  const maxazaNotes = "Profile checked 20 December 2026. FightAnnex boxer profile and bout records list two 2025 professional losses: Randari Oguttu (31 August 2025, TKO round 3) and Sinovuyo Velani (21 December 2025, TKO round 1). The December event took place at Ginsberg Hall, Qonce; the August event at the Orient Theatre, East London. Boxing South Africa's 2026/2027 approved-licensee register lists Abongile Maxaza in the Eastern Cape. Division discrepancy: FightAnnex lists Super Bantamweight, while the Daily Dispatch report describes the December bout as Flyweight. Do not infer manager, trainer, gym, promoter, stance, height or reach.";
+  const maxazaExisting = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='abongile maxaza' OR LOWER(TRIM(full_name))='abongile maxaza' ORDER BY created_at LIMIT 1"
+  );
+  let maxazaId = maxazaExisting.rows[0]?.id;
+  if (maxazaId) {
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Abongile Maxaza', normalized_name='abongile maxaza',
+           ring_name='', gender='Male', career_type='professional',
+           weight_division='Super Bantamweight (division discrepancy under review)',
+           location='Eastern Cape, South Africa', wins=0, losses=2, draws=0,
+           no_contests=0, ko_wins=0, career_start_year=2025, career_end_year=2025,
+           biography=$1, verification_status='in_review', source_url=$2,
+           source_name='FightAnnex; Boxing South Africa; Daily Dispatch',
+           source_checked_at=NOW(), profile_url=$2, federation='Boxing South Africa',
+           private_notes=$3, updated_at=NOW()
+       WHERE id=$4`,
+      [maxazaBiography, maxazaProfileUrl, maxazaNotes, maxazaId]
+    );
+  } else {
+    const inserted = await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
+        verification_status,source_url,source_name,source_checked_at,profile_url,federation,private_notes)
+       VALUES(gen_random_uuid(),'Abongile Maxaza','abongile maxaza','','Male','professional',
+        'Super Bantamweight (division discrepancy under review)','Eastern Cape, South Africa',
+        0,2,0,0,0,2025,2025,$1,'in_review',$2,
+        'FightAnnex; Boxing South Africa; Daily Dispatch',NOW(),$2,'Boxing South Africa',$3)
+       RETURNING id`,
+      [maxazaBiography, maxazaProfileUrl, maxazaNotes]
+    );
+    maxazaId = inserted.rows[0].id;
+  }
+  const maxazaBouts = [
+    { opponent: "Randari Oguttu", date: "2025-08-31", event: "Game On", method: "TKO", rounds: "Round 3", venue: "Orient Theatre, East London" },
+    { opponent: "Sinovuyo Velani", date: "2025-12-21", event: "The Grand Ascent", method: "TKO", rounds: "Round 1", venue: "Ginsberg Hall, Qonce" }
+  ];
+  for (const bout of maxazaBouts) {
+    await pool.query(
+      `INSERT INTO zero43_national_fight_history
+       (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,
+        source_url,notes,career_type)
+       SELECT gen_random_uuid(),$1,$2,$3::date,$4,'loss',$5,$6,$7,$8,'professional'
+       WHERE NOT EXISTS (
+         SELECT 1 FROM zero43_national_fight_history
+         WHERE national_fighter_id=$1 AND fight_date=$3::date
+           AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2))
+           AND career_type='professional'
+       )`,
+      [maxazaId,bout.opponent,bout.date,bout.event,bout.method,bout.rounds,maxazaProfileUrl,bout.venue]
+    );
+  }
+  console.log("ZERO43 Abongile Maxaza profile and professional fight history refreshed:", maxazaId);
+
   // Refresh Sibusiso Zingange's existing Intelligence Vault entry without creating a duplicate.
   const zingangeBio = "Sibusiso “Mabhere” Zingange is a South African professional boxer based in Pretoria, Gauteng. He made his professional debut on 1 June 2013 and competes in the super-lightweight (junior-welterweight) division. On 11 December 2026, Zingange defeated previously unbeaten Mika-eel “Silent Assassin” Jacobs by unanimous decision over 12 rounds at Knockout Chaos 4 in Sandton, winning the vacant South African junior-welterweight championship. Boxing South Africa reported his record after the victory as 21 wins, 8 losses and 3 draws.\n\nZingange previously held the South African junior-lightweight title, which he won in February 2022 by defeating Phila Mpontshane. His earlier career also included an African Boxing Union super-featherweight title and a WBA Pan African title. His long professional journey has included bouts across South Africa and international competition. He remains an active professional and has now won national titles in two weight divisions.";
   await pool.query(
