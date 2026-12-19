@@ -2584,7 +2584,7 @@ app.post(
         CacheControl: "public, max-age=3600",
         ...(upsert ? {} : { IfNoneMatch: "*" })
       }));
-      const publicUrl = `${req.protocol}://${req.get("host")}/api/media?key=${encodeURIComponent(key)}`;
+      const publicUrl = `https://${req.get("host")}/api/media?key=${encodeURIComponent(key)}`;
       return res.json({ success: true, key, public_url: publicUrl });
     } catch (error) {
       if (error.$metadata?.httpStatusCode === 412 || error.name === "PreconditionFailed") {
