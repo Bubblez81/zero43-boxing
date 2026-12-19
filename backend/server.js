@@ -1158,11 +1158,11 @@ async function ensureAbongileMaxazaProfile() {
       `INSERT INTO zero43_national_fight_history
        (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,
         source_url,notes,career_type)
-       SELECT gen_random_uuid(),$1,$2,$3::date,$4,'loss',$5,$6,$7,$8,'professional'
+       SELECT gen_random_uuid(),$1::uuid,$2::varchar,$3::date,$4::varchar,'loss',$5::varchar,$6::varchar,$7::text,$8::text,'professional'
        WHERE NOT EXISTS (
          SELECT 1 FROM zero43_national_fight_history
          WHERE national_fighter_id=$1::uuid AND fight_date=$3::date
-           AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+           AND LOWER(TRIM(opponent_name::text))=LOWER(TRIM($2::varchar))
            AND career_type='professional'
        )`,
       [maxazaId,bout.opponent,bout.date,bout.event,bout.method,bout.rounds,maxazaProfileUrl,bout.venue]
