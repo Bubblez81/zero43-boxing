@@ -5763,12 +5763,12 @@ async function ensureAbongileLubamboProfile() {
       INSERT INTO zero43_national_fight_history
       (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,
        career_type,notes,source_url)
-      SELECT gen_random_uuid(),$1::uuid,$2,$3::date,'Professional bout',$4,$5,$6,
+      SELECT gen_random_uuid(),$1::uuid,$2::text,$3::date,'Professional bout',$4,$5,$6,
              'professional',$7,$8
       WHERE NOT EXISTS (
         SELECT 1 FROM zero43_national_fight_history
         WHERE national_fighter_id=$1::uuid
-          AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2))
+          AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
           AND fight_date=$3::date
       )
       RETURNING id
