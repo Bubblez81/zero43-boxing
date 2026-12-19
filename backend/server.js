@@ -1109,6 +1109,65 @@ async function ensureSixthTenDecember2026BoxerProfiles(){
  console.log("ZERO43 sixth ten boxer biography profiles ensured:",results);
 }
 
+async function ensureAbongileMdlaziProfile() {
+  // Refresh the existing Abongile Mdlazi Vault record and idempotently seed his verified professional debut.
+  // Match by normalized name and reuse the existing UUID; do not create a duplicate.
+  const mdlaziProfileUrl = "https://fightannex.com/en/fighters/abongile-mdlazi";
+  const mdlaziArticleUrl = "https://vukaninews.co.za/sport/2026-09-08-abongile-mdlazi-announces-himself-with-first-round-win-at-fight-island/";
+  const mdlaziLicenseUrl = "https://boxingsa.co.za/approved-licensees/?bsa_page=6&bsa_view=list";
+  const mdlaziBiography = "Abongile Mdlazi is a South African professional welterweight boxer from Harare, Khayelitsha, in the Western Cape. He made his professional debut at Fight Island 6 at Makers Landing in Cape Town on 5 September 2026, stopping Takalani Ramuedi by knockout in the first round of a scheduled four-round bout. FightAnnex records him unbeaten at 1 win, 0 losses and 0 draws, with one knockout. A Vukani News report identifies Khayelitsha Boxing Club as his club and notes that he spars with Khaya Mlata. His manager, named head trainer and promoter have not been reliably confirmed in the sources reviewed.";
+  const mdlaziNotes = "Profile checked 20 December 2026. FightAnnex lists a 1-0-0 professional record, one KO, Welterweight, and a 5 September 2026 first-round KO win over Takalani Ramuedi at Makers Landing, Cape Town. Vukani News (8 September 2026) identifies Khayelitsha Boxing Club and Harare, Khayelitsha, and reports his account of the debut. Boxing South Africa's 2026/2027 approved-licensee register lists Abongile Mdlazi as a male boxer in the Western Cape (register row 544). Ink Sport's 17 June 2026 preview mentions his scheduled bout on the Fight Island bill but does not establish his manager or trainer. Do not infer a manager, named trainer, promoter, height, reach or stance. Khaya Mlata is identified as a sparring partner, not as his trainer.";
+  const mdlaziExisting = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='abongile mdlazi' OR LOWER(TRIM(full_name))='abongile mdlazi' ORDER BY created_at LIMIT 1"
+  );
+  let mdlaziId = mdlaziExisting.rows[0]?.id;
+  if (mdlaziId) {
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Abongile Mdlazi', normalized_name='abongile mdlazi',
+           ring_name='', gender='Male', career_type='professional',
+           weight_division='Welterweight', location='Harare, Khayelitsha, Western Cape, South Africa',
+           wins=1, losses=0, draws=0, no_contests=0, ko_wins=1,
+           career_start_year=2026, career_end_year=2026,
+           biography=$1, verification_status='in_review', source_url=$2,
+           source_name='FightAnnex; Vukani News; Boxing South Africa; Ink Sport',
+           source_checked_at=NOW(), profile_url=$2, federation='Boxing South Africa',
+           gym='Khayelitsha Boxing Club', private_notes=$3, updated_at=NOW()
+       WHERE id=$4`,
+      [mdlaziBiography, mdlaziProfileUrl, mdlaziNotes, mdlaziId]
+    );
+  } else {
+    const inserted = await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
+        verification_status,source_url,source_name,source_checked_at,profile_url,federation,gym,private_notes)
+       VALUES(gen_random_uuid(),'Abongile Mdlazi','abongile mdlazi','','Male','professional',
+        'Welterweight','Harare, Khayelitsha, Western Cape, South Africa',
+        1,0,0,0,1,2026,2026,$1,'in_review',$2,
+        'FightAnnex; Vukani News; Boxing South Africa; Ink Sport',NOW(),$2,
+        'Boxing South Africa','Khayelitsha Boxing Club',$3)
+       RETURNING id`,
+      [mdlaziBiography, mdlaziProfileUrl, mdlaziNotes]
+    );
+    mdlaziId = inserted.rows[0].id;
+  }
+  await pool.query(
+    `INSERT INTO zero43_national_fight_history
+     (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,source_url,notes,career_type)
+     SELECT gen_random_uuid(),$1::uuid,'Takalani Ramuedi',$2::date,'Fight Island 6: 3 Crowns',
+       'win','KO','Round 1 of 4',$3::text,'Makers Landing, Cape Town, Western Cape, South Africa',$4::text,'professional'
+     WHERE NOT EXISTS (
+       SELECT 1 FROM zero43_national_fight_history
+       WHERE national_fighter_id=$1::uuid AND fight_date=$2::date
+         AND LOWER(TRIM(opponent_name::text))=LOWER(TRIM('Takalani Ramuedi'::varchar))
+         AND career_type='professional'
+     )`,
+    [mdlaziId,"2026-09-05",mdlaziProfileUrl,mdlaziArticleUrl]
+  );
+  console.log("ZERO43 Abongile Mdlazi profile and professional fight history refreshed:", mdlaziId);
+}
+
 async function ensureAbongileMaxazaProfile() {
   // Refresh Abongile Maxaza's existing Vault record and idempotently seed his verified professional bouts.
   // Reuses the existing national-fighter UUID and never creates a duplicate.
@@ -5901,6 +5960,7 @@ initializeNetworkTables()
       await ensureNextTenDecember2026BoxerProfiles();
       await ensureLonwaboSizaniProfile();
       await ensureAyabulelaXatyanaProfile();
+      await ensureAbongileMdlaziProfile();
       await ensureAbongileMaxazaProfile();
       // Run the user-supplied boxer recovery before the legacy Baleni refresh, which may fail on older SQL.
       await ensureUserSuppliedNationalBoxers();
