@@ -2581,8 +2581,7 @@ app.post(
         Key: key,
         Body: req.body,
         ContentType: contentType,
-        CacheControl: "public, max-age=3600",
-        ...(upsert ? {} : { IfNoneMatch: "*" })
+        CacheControl: "public, max-age=3600"
       }));
       const publicUrl = `https://${req.get("host")}/api/media?key=${encodeURIComponent(key)}`;
       return res.json({ success: true, key, public_url: publicUrl });
@@ -2590,8 +2589,13 @@ app.post(
       if (error.$metadata?.httpStatusCode === 412 || error.name === "PreconditionFailed") {
         return sendError(res, 409, "A file already exists at this media destination.");
       }
-      console.error("R2 media upload failed:", error.message);
-      return sendError(res, 502, "Unable to save media to cloud storage.");
+      console.error("R2 media upload failed:", error.name, error.message, error.$metadata?.httpStatusCode || "");
+      const detail = error.$metadata?.httpStatusCode === 403
+        ? "Cloud storage rejected the credentials or bucket permission."
+        : error.$metadata?.httpStatusCode === 413
+          ? "The media file is too large."
+          : "Cloud storage could not accept this file. Please try again.";
+      return sendError(res, 502, detail);
     }
   }
 );
