@@ -5681,6 +5681,106 @@ async function ensureAbeloTokweProfile() {
   console.log('ZERO43 Abelo Tokwe profile updated in place; Junior Lightweight; manager Lindile Vellem; trainer Siviwe "Dzudzu" Hasheni; duplicates consolidated:', Math.max(0, matches.rows.length - 1));
 }
 
+
+async function ensureAbongileLubamboProfile() {
+  const name = 'Abongile Lubambo';
+  const normalized = 'abongile lubambo';
+  const boxrec = 'https://boxrec.com/en/box-pro/1112707';
+  const fightannex = 'https://fightannex.com/en/fighters/abongile-lubambo';
+  const bio = 'Abongile Lubambo is a South African female professional boxer from the Eastern Cape who competes at Lightweight. Her professional debut was recorded on 28 August 2022. A March 2025 Daily Dispatch report described her as based in Duncan Village and training under veteran trainer Mapetla Mzamo. Her professional record is recorded here as 4 wins, 4 losses and 1 draw across nine bouts, following the supplied BoxRec bout list. FightAnnex currently displays a conflicting 4-3-1 total, so the Vault profile remains in review pending reconciliation.';
+  const notes = 'Record and nine bout entries transcribed from the user-supplied BoxRec profile #1112707. FightAnnex currently displays 4-3-1 despite listing the November 2026 loss and historical bouts; retain the user-supplied BoxRec total 4-4-1 and mark IN REVIEW until the discrepancy is reconciled. Trainer Mapetla Mzamo was named in the Daily Dispatch report of 11 March 2025; a 2023 Daily Dispatch report refers to Phila Mzamo. Current trainer status unconfirmed. Duncan Village is a reported base, not a confirmed gym name. Manager and current promoter not publicly confirmed.';
+  const found = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at NULLS LAST,id",
+    [normalized, name]
+  );
+  let fighterId;
+  if (found.rows.length) {
+    fighterId = found.rows[0].id;
+    for (const duplicate of found.rows.slice(1)) {
+      await pool.query(`
+        UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid
+        WHERE h.national_fighter_id=$2::uuid
+          AND NOT EXISTS (
+            SELECT 1 FROM zero43_national_fight_history x
+            WHERE x.national_fighter_id=$1::uuid
+              AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name))
+              AND x.fight_date IS NOT DISTINCT FROM h.fight_date
+          )
+      `, [fighterId, duplicate.id]);
+      await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid', [duplicate.id]);
+      await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid', [duplicate.id]);
+    }
+    await pool.query(`
+      UPDATE zero43_national_fighters SET
+        full_name=$2, normalized_name=$3, ring_name='', gender='Female',
+        career_type='professional', weight_division='Lightweight',
+        location='Eastern Cape, South Africa', wins=4, losses=4, draws=1,
+        no_contests=0, ko_wins=0, career_start_year=2022, career_end_year=2026,
+        biography=$4, source_url=$5, profile_url=$5,
+        source_name='BoxRec profile #1112707; FightAnnex; Daily Dispatch; Boxing South Africa',
+        source_checked_at=NOW(), private_notes=$6,
+        promoter='Not publicly confirmed',
+        trainer='Mapetla Mzamo (reported March 2025; current status unconfirmed)',
+        manager='Not publicly confirmed', coach='Mapetla Mzamo (reported March 2025; current status unconfirmed)',
+        gym='Duncan Village, East London (reported training base; exact gym not confirmed)',
+        federation='Boxing South Africa (BSA)',
+        verification_status='in_review', updated_at=NOW()
+      WHERE id=$1::uuid
+    `, [fighterId, name, normalized, bio, boxrec, notes]);
+  } else {
+    const inserted = await pool.query(`
+      INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
+       wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
+       verification_status,source_url,profile_url,source_name,source_checked_at,private_notes,
+       promoter,trainer,manager,coach,gym,federation)
+      VALUES (gen_random_uuid(),$1,$2,'','Female','professional','Lightweight',
+       'Eastern Cape, South Africa',4,4,1,0,0,2022,2026,$3,'in_review',$4,$4,
+       'BoxRec profile #1112707; FightAnnex; Daily Dispatch; Boxing South Africa',NOW(),$5,
+       'Not publicly confirmed','Mapetla Mzamo (reported March 2025; current status unconfirmed)',
+       'Not publicly confirmed','Mapetla Mzamo (reported March 2025; current status unconfirmed)',
+       'Duncan Village, East London (reported training base; exact gym not confirmed)',
+       'Boxing South Africa (BSA)')
+      RETURNING id
+    `, [name, normalized, bio, boxrec, notes]);
+    fighterId = inserted.rows[0].id;
+  }
+
+  const bouts = [
+    ['Bukiwe Nonina','2026-11-15','loss','Unanimous decision','8','https://fightannex.com/en/fights/2026-11-15-bukiwe-nonina-vs-abongile-lubambo'],
+    ['Raider Muleba','2025-12-06','win','Unanimous decision','8',fightannex],
+    ['Nozipho Bell','2025-03-08','loss','Technical knockout','8','https://arenaholdings-dailydispatch-prod.web.arc-cdn.net/sport/boxing-mecca/2025-03-11-bell-ticks-boxes-in-ring-return-with-stoppage-win/'],
+    ['Sinesipho Mve','2024-03-02','win','Points decision','6',fightannex],
+    ['Azasakhe Jamani','2023-10-01','loss','Knockout','2 (4)',boxrec],
+    ['Azasakhe Jamani','2023-08-25','win','Points decision','6',boxrec],
+    ['Samantha Sneddon','2023-06-17','loss','Points decision','4',boxrec],
+    ['Sinesipho Mve','2023-03-26','win','Majority decision','6',boxrec],
+    ['Sinesipho Mve','2022-08-28','draw','Points decision','4',boxrec]
+  ];
+  let added = 0;
+  for (const bout of bouts) {
+    const result = await pool.query(`
+      INSERT INTO zero43_national_fight_history
+      (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,
+       career_type,notes,source_url)
+      SELECT gen_random_uuid(),$1::uuid,$2,$3::date,'Professional bout',$4,$5,$6,
+             'professional',$7,$8
+      WHERE NOT EXISTS (
+        SELECT 1 FROM zero43_national_fight_history
+        WHERE national_fighter_id=$1::uuid
+          AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2))
+          AND fight_date=$3::date
+      )
+      RETURNING id
+    `, [fighterId, bout[0], bout[1], bout[2], bout[3], bout[4],
+         'Bout detail transcribed from BoxRec profile #1112707; cross-check against FightAnnex where available.',
+         bout[5]]);
+    if (result.rows.length) added++;
+  }
+  console.log('ZERO43 Abongile Lubambo profile refreshed; 9 bout records checked; newly added:', added,
+    '; duplicate profiles consolidated:', Math.max(0, found.rows.length - 1));
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -5765,6 +5865,12 @@ initializeNetworkTables()
           await ensureAbenathiMagoqozaProfile();
         } catch (abenathiError) {
           console.error('ZERO43 Abenathi Magoqoza profile refresh failed:', abenathiError.stack || abenathiError.message);
+        }
+        // Refresh Abongile Lubambo's profile and nine sourced professional bouts.
+        try {
+          await ensureAbongileLubamboProfile();
+        } catch (lubamboError) {
+          console.error('ZERO43 Abongile Lubambo profile refresh failed:', lubamboError.stack || lubamboError.message);
         }
         // Refresh Abongile Jacobs' existing Vault profile and six-bout professional history.
         try {
