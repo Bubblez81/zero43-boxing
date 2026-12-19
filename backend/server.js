@@ -1115,8 +1115,8 @@ async function ensureAbongileMdlaziProfile() {
   const mdlaziProfileUrl = "https://fightannex.com/en/fighters/abongile-mdlazi";
   const mdlaziArticleUrl = "https://vukaninews.co.za/sport/2026-09-08-abongile-mdlazi-announces-himself-with-first-round-win-at-fight-island/";
   const mdlaziLicenseUrl = "https://boxingsa.co.za/approved-licensees/?bsa_page=6&bsa_view=list";
-  const mdlaziBiography = "Abongile Mdlazi is a South African professional welterweight boxer from Harare, Khayelitsha, in the Western Cape. He made his professional debut at Fight Island 6 at Makers Landing in Cape Town on 5 September 2026, stopping Takalani Ramuedi by knockout in the first round of a scheduled four-round bout. FightAnnex records him unbeaten at 1 win, 0 losses and 0 draws, with one knockout. A Vukani News report identifies Khayelitsha Boxing Club as his club and notes that he spars with Khaya Mlata. His manager, named head trainer and promoter have not been reliably confirmed in the sources reviewed.";
-  const mdlaziNotes = "Profile checked 20 December 2026. FightAnnex lists a 1-0-0 professional record, one KO, Welterweight, and a 5 September 2026 first-round KO win over Takalani Ramuedi at Makers Landing, Cape Town. Vukani News (8 September 2026) identifies Khayelitsha Boxing Club and Harare, Khayelitsha, and reports his account of the debut. Boxing South Africa's 2026/2027 approved-licensee register lists Abongile Mdlazi as a male boxer in the Western Cape (register row 544). Ink Sport's 17 June 2026 preview mentions his scheduled bout on the Fight Island bill but does not establish his manager or trainer. Do not infer a manager, named trainer, promoter, height, reach or stance. Khaya Mlata is identified as a sparring partner, not as his trainer.";
+  const mdlaziBiography = "Abongile \"Mean Machine\" Collet Mdlazi is a South African professional welterweight boxer from Harare, Khayelitsha, in the Western Cape. He made his professional debut at Fight Island 6 at Makers Landing in Cape Town on 5 September 2026, stopping Takalani Ramuedi by knockout in the first round of a scheduled four-round bout. His professional record is 1 win, 0 losses and 0 draws, with one knockout. His home gym is Khayelitsha Boxing Academy (KBA), with Strictly Fighters Inc. in Somerset West as a partner gym. His head trainer is Nelson Joyi, KBA Head Coach. His management and corner team includes Olivia Jade Williams, co-owner of Strictly Fighters Inc., and Coach Lunga Nkentsho.";
+  const mdlaziNotes = "Profile checked 20 December 2026. FightAnnex lists a 1-0-0 professional record, one KO, Welterweight, and a 5 September 2026 first-round KO win over Takalani Ramuedi at Makers Landing, Cape Town. Vukani News (8 September 2026) identifies Khayelitsha Boxing Club and Harare, Khayelitsha, and reports his account of the debut. Boxing South Africa's 2026/2027 approved-licensee register lists Abongile Mdlazi as a male boxer in the Western Cape (register row 544). Team details supplied by the user: home gym Khayelitsha Boxing Academy (KBA); partner gym Strictly Fighters Inc., Somerset West; head trainer Nelson Joyi (KBA Head Coach); management/corner team Olivia Jade Williams (co-owner, Strictly Fighters Inc.) and Coach Lunga Nkentsho. The earlier Vukani News reference to Khayelitsha Boxing Club is retained as a source description; the supplied KBA name is used for the current home-gym profile field. Promoter, height, reach and stance remain unconfirmed.";
   const mdlaziExisting = await pool.query(
     "SELECT id FROM zero43_national_fighters WHERE normalized_name='abongile mdlazi' OR LOWER(TRIM(full_name))='abongile mdlazi' ORDER BY created_at LIMIT 1"
   );
@@ -1125,14 +1125,14 @@ async function ensureAbongileMdlaziProfile() {
     await pool.query(
       `UPDATE zero43_national_fighters
        SET full_name='Abongile Mdlazi', normalized_name='abongile mdlazi',
-           ring_name='', gender='Male', career_type='professional',
+           ring_name='Mean Machine', gender='Male', career_type='professional',
            weight_division='Welterweight', location='Harare, Khayelitsha, Western Cape, South Africa',
            wins=1, losses=0, draws=0, no_contests=0, ko_wins=1,
            career_start_year=2026, career_end_year=2026,
            biography=$1, verification_status='in_review', source_url=$2,
            source_name='FightAnnex; Vukani News; Boxing South Africa; Ink Sport',
            source_checked_at=NOW(), profile_url=$2, federation='Boxing South Africa',
-           gym='Khayelitsha Boxing Club', private_notes=$3, updated_at=NOW()
+           trainer='Nelson Joyi (KBA Head Coach)', manager='Olivia Jade Williams (Co-owner, Strictly Fighters Inc.); Coach Lunga Nkentsho (corner team)', gym='Khayelitsha Boxing Academy (KBA); Partner gym: Strictly Fighters Inc. (Somerset West)', private_notes=$3, updated_at=NOW()
        WHERE id=$4`,
       [mdlaziBiography, mdlaziProfileUrl, mdlaziNotes, mdlaziId]
     );
@@ -1141,12 +1141,12 @@ async function ensureAbongileMdlaziProfile() {
       `INSERT INTO zero43_national_fighters
        (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
         wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
-        verification_status,source_url,source_name,source_checked_at,profile_url,federation,gym,private_notes)
-       VALUES(gen_random_uuid(),'Abongile Mdlazi','abongile mdlazi','','Male','professional',
+        verification_status,source_url,source_name,source_checked_at,profile_url,federation,gym,trainer,manager,private_notes)
+       VALUES(gen_random_uuid(),'Abongile Collet Mdlazi','abongile mdlazi','Mean Machine','Male','professional',
         'Welterweight','Harare, Khayelitsha, Western Cape, South Africa',
         1,0,0,0,1,2026,2026,$1,'in_review',$2,
         'FightAnnex; Vukani News; Boxing South Africa; Ink Sport',NOW(),$2,
-        'Boxing South Africa','Khayelitsha Boxing Club',$3)
+        'Boxing South Africa','Khayelitsha Boxing Academy (KBA); Partner gym: Strictly Fighters Inc. (Somerset West)','Nelson Joyi (KBA Head Coach)','Olivia Jade Williams (Co-owner, Strictly Fighters Inc.); Coach Lunga Nkentsho (corner team)',$3)
        RETURNING id`,
       [mdlaziBiography, mdlaziProfileUrl, mdlaziNotes]
     );
