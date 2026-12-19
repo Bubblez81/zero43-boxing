@@ -3,6 +3,7 @@ const express = require("express");
 const { Pool } = require("pg");
 const cors = require("cors");
 const helmet = require("helmet");
+const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
 const BSA_NOVEMBER_2026_RANKINGS = require("./data/bsa-rankings-2026-11");
 const {
   randomUUID,
@@ -53,6 +54,18 @@ pool.query = async (...args) => {
     throw error;
   }
 };
+
+const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID || "";
+const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME || "";
+const R2_ENDPOINT = process.env.R2_ENDPOINT || "";
+const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID || "";
+const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY || "";
+const r2Configured = Boolean(R2_ACCOUNT_ID && R2_BUCKET_NAME && R2_ENDPOINT && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY);
+const r2Client = r2Configured ? new S3Client({
+  region: "auto",
+  endpoint: R2_ENDPOINT,
+  credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY }
+}) : null;
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SUPABASE_PUBLISHABLE_KEY =
@@ -2467,6 +2480,121 @@ async function requireAdmin(req, res, next) {
     );
   }
 }
+
+// --------------------------------------------------
+// PRIVATE CLOUDFLARE R2 MEDIA STORAGE
+// --------------------------------------------------
+const ZERO43_MEDIA_PREFIXES = [
+  "videos/",
+  "national-boxer-photos/",
+  "public-boxer-photos/",
+  "industry-profiles/",
+  "sponsor-logos/",
+  "branding/"
+];
+
+function validZero43MediaKey(key) {
+  return typeof key === "string" &&
+    key.length > 0 &&
+    key.length <= 500 &&
+    !key.includes("\\") &&
+    !key.split("/").some(part => !part || part === "." || part === "..") &&
+    ZERO43_MEDIA_PREFIXES.some(prefix => key.startsWith(prefix));
+}
+
+// Public read proxy: the R2 bucket itself remains private.
+app.get("/api/media", async (req, res) => {
+  if (!r2Client) return sendError(res, 503, "Media storage is not configured.");
+  const key = String(req.query.key || "");
+  if (!validZero43MediaKey(key)) return sendError(res, 400, "Invalid media key.");
+
+  try {
+    const range = req.headers.range;
+    const result = await r2Client.send(new GetObjectCommand({
+      Bucket: R2_BUCKET_NAME,
+      Key: key,
+      ...(range ? { Range: range } : {})
+    }));
+    res.status(range ? 206 : 200);
+    res.setHeader("Content-Type", result.ContentType || "application/octet-stream");
+    if (result.ContentLength != null) res.setHeader("Content-Length", String(result.ContentLength));
+    if (result.ContentRange) res.setHeader("Content-Range", result.ContentRange);
+    res.setHeader("Accept-Ranges", "bytes");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    if (result.ETag) res.setHeader("ETag", result.ETag);
+    if (result.LastModified) res.setHeader("Last-Modified", result.LastModified.toUTCString());
+    if (req.method === "HEAD") {
+      result.Body?.destroy?.();
+      return res.end();
+    }
+    result.Body.on("error", error => {
+      console.error("R2 media stream failed:", error.message);
+      if (!res.headersSent) res.status(502);
+      res.end();
+    });
+    result.Body.pipe(res);
+  } catch (error) {
+    const status = error.name === "NoSuchKey" || error.$metadata?.httpStatusCode === 404 ? 404 :
+      error.$metadata?.httpStatusCode === 416 ? 416 : 502;
+    if (status === 404) return sendError(res, 404, "Media not found.");
+    console.error("R2 media read failed:", error.message);
+    return sendError(res, status, status === 416 ? "Requested media range is not available." : "Unable to load media.");
+  }
+});
+
+app.head("/api/media", async (req, res) => {
+  if (!r2Client) return res.status(503).end();
+  const key = String(req.query.key || "");
+  if (!validZero43MediaKey(key)) return res.status(400).end();
+  try {
+    const result = await r2Client.send(new GetObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key }));
+    res.setHeader("Content-Type", result.ContentType || "application/octet-stream");
+    if (result.ContentLength != null) res.setHeader("Content-Length", String(result.ContentLength));
+    res.setHeader("Accept-Ranges", "bytes");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    return res.status(200).end();
+  } catch (error) {
+    return res.status(error.$metadata?.httpStatusCode === 404 ? 404 : 502).end();
+  }
+});
+
+// Binary upload is restricted to verified ZERO43 administrators.
+app.post(
+  "/api/admin/media",
+  verifySupabaseUser,
+  requireAdmin,
+  express.raw({ type: "application/octet-stream", limit: "250mb" }),
+  async (req, res) => {
+    if (!r2Client) return sendError(res, 503, "Media storage is not configured.");
+    const key = String(req.query.key || "");
+    const contentType = String(req.query.contentType || "application/octet-stream").slice(0, 150);
+    const upsert = req.query.upsert === "true";
+    if (!validZero43MediaKey(key)) return sendError(res, 400, "Invalid media destination.");
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) return sendError(res, 400, "No media file was received.");
+    if (req.body.length > 250 * 1024 * 1024) return sendError(res, 413, "Media files must be 250 MB or smaller.");
+    if (key.startsWith("branding/") && key !== "branding/zero43-logo") {
+      return sendError(res, 400, "Invalid branding media destination.");
+    }
+    try {
+      await r2Client.send(new PutObjectCommand({
+        Bucket: R2_BUCKET_NAME,
+        Key: key,
+        Body: req.body,
+        ContentType: contentType,
+        CacheControl: "public, max-age=3600",
+        ...(upsert ? {} : { IfNoneMatch: "*" })
+      }));
+      const publicUrl = `${req.protocol}://${req.get("host")}/api/media?key=${encodeURIComponent(key)}`;
+      return res.json({ success: true, key, public_url: publicUrl });
+    } catch (error) {
+      if (error.$metadata?.httpStatusCode === 412 || error.name === "PreconditionFailed") {
+        return sendError(res, 409, "A file already exists at this media destination.");
+      }
+      console.error("R2 media upload failed:", error.message);
+      return sendError(res, 502, "Unable to save media to cloud storage.");
+    }
+  }
+);
 
 // --------------------------------------------------
 // GUEST COMMENT SESSION
