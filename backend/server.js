@@ -6578,6 +6578,12 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
+        // Refresh Asanda Gingqi independently so an unrelated boxer-import error cannot skip his BoxRec profile and bout history.
+        try {
+          await forceRefreshAsandaGingqiProfile();
+        } catch (asandaError) {
+          console.error('ZERO43 Asanda Gingqi profile refresh failed:', asandaError.stack || asandaError.message);
+        }
         // Refresh Amzolele “Globe” Dyeyi's existing Vault profile and six professional bouts.
         try {
           await ensureAmzoleleDyeyiProfile();
