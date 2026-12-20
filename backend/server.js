@@ -1128,6 +1128,28 @@ async function initializeNetworkTables() {
     licensees: removedAthanathiLicenseeDuplicate.rowCount
   });
 
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS zero43_live_broadcasts (
+      id UUID PRIMARY KEY,
+      cloudflare_input_id VARCHAR(64) NOT NULL UNIQUE,
+      title VARCHAR(180) NOT NULL,
+      description TEXT DEFAULT '',
+      region VARCHAR(30) NOT NULL DEFAULT 'south-african'
+        CHECK (region IN ('south-african','african','international')),
+      event_date TIMESTAMPTZ,
+      publication_status VARCHAR(20) NOT NULL DEFAULT 'draft'
+        CHECK (publication_status IN ('draft','published','ended')),
+      playback_hls_url TEXT NOT NULL,
+      playback_iframe_url TEXT NOT NULL,
+      recording_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+      created_by UUID,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_live_broadcasts_public_idx
+      ON zero43_live_broadcasts(publication_status, event_date DESC, created_at DESC);
+  `);
+
 }
 
 
@@ -3358,6 +3380,98 @@ app.delete(
 );
 
 // --------------------------------------------------
+// ZERO43 LIVE STREAMING — CLOUDFLARE STREAM
+function zero43CloudflareReady() {
+  return Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
+}
+async function zero43CloudflareRequest(path, options = {}) {
+  if (!zero43CloudflareReady()) {
+    const error = new Error("ZERO43 live streaming is not connected yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to the Render environment.");
+    error.statusCode = 503; throw error;
+  }
+  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" +
+    encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID) + "/stream" + path, {
+      method: options.method || "GET",
+      headers: {"Authorization":"Bearer "+process.env.CLOUDFLARE_API_TOKEN,"Content-Type":"application/json"},
+      ...(options.body ? {body:JSON.stringify(options.body)} : {})
+    });
+  const payload = await response.json().catch(()=>({}));
+  if (!response.ok || !payload.success || !payload.result) {
+    const error = new Error(payload.errors?.map(x=>x.message).filter(Boolean).join("; ") || "Cloudflare Stream request failed.");
+    error.statusCode=response.status||502; throw error;
+  }
+  return payload.result;
+}
+function zero43LivePublicRecord(row,isLive=false) {
+  return {id:row.id,title:row.title,description:row.description||"",region:row.region,event_date:row.event_date,
+    publication_status:row.publication_status,is_live:Boolean(isLive),playback_url:row.playback_iframe_url};
+}
+app.get("/api/live/current",async(req,res)=>{
+  try {
+    const r=await pool.query("SELECT id,cloudflare_input_id,title,description,region,event_date,publication_status,playback_hls_url,playback_iframe_url FROM zero43_live_broadcasts WHERE publication_status='published' ORDER BY COALESCE(event_date,created_at) DESC,created_at DESC LIMIT 1");
+    if(!r.rows.length)return res.json({success:true,data:null});
+    const row=r.rows[0];let live=false;
+    try {const input=await zero43CloudflareRequest("/live_inputs/"+encodeURIComponent(row.cloudflare_input_id));live=["connected","reconnected","reconnecting"].includes(String(input.status||"").toLowerCase());}
+    catch(e){console.warn("ZERO43 live status check unavailable:",e.message);}
+    return res.json({success:true,data:zero43LivePublicRecord(row,live)});
+  } catch(e){console.error("ZERO43 public live lookup failed:",e.message);return sendError(res,e.statusCode||500,"Unable to load the ZERO43 live broadcast.");}
+});
+app.get("/api/admin/live",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const r=await pool.query("SELECT id,title,description,region,event_date,publication_status,recording_enabled,created_at,cloudflare_input_id FROM zero43_live_broadcasts ORDER BY created_at DESC LIMIT 30");
+    res.json({success:true,data:r.rows,configured:zero43CloudflareReady()});
+  } catch(e){console.error("ZERO43 admin live list failed:",e.message);return sendError(res,500,"Unable to load live broadcasts.");}
+});
+app.post("/api/admin/live",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const title=String(req.body?.title||"").trim().slice(0,180);
+    const description=String(req.body?.description||"").trim().slice(0,4000);
+    const region=["south-african","african","international"].includes(req.body?.region)?req.body.region:"south-african";
+    const dateText=String(req.body?.event_date||"").trim();const eventDate=dateText?new Date(dateText):null;
+    const recording=req.body?.recording_enabled!==false;
+    if(!title)return sendError(res,400,"Enter a title for this broadcast.");
+    if(dateText&&(!eventDate||Number.isNaN(eventDate.getTime())))return sendError(res,400,"Enter a valid event date and time.");
+    const cloud=await zero43CloudflareRequest("/live_inputs",{method:"POST",body:{
+      enabled:true,meta:{name:"ZERO43 — "+title},preferLowLatency:false,
+      recording:{mode:recording?"automatic":"off",requireSignedURLs:false,hideLiveViewerCount:false,allowedOrigins:["https://bubblez81.github.io"]}
+    }});
+    const hls=String(cloud.playback?.hls||"");
+    const iframe=hls.replace(/\/manifest\/video\.m3u8(?:\?.*)?$/i,"/iframe");
+    if(!cloud.uid||!cloud.rtmps?.url||!cloud.rtmps?.streamKey||!hls||iframe===hls)throw new Error("Cloudflare did not return all required OBS and playback details.");
+    const id=randomUUID();
+    const saved=await pool.query("INSERT INTO zero43_live_broadcasts(id,cloudflare_input_id,title,description,region,event_date,publication_status,playback_hls_url,playback_iframe_url,recording_enabled,created_by) VALUES($1,$2,$3,$4,$5,$6,'draft',$7,$8,$9,$10) RETURNING id,title,description,region,event_date,publication_status,recording_enabled,created_at",
+      [id,cloud.uid,title,description,region,eventDate,hls,iframe,recording,req.authUser.id]);
+    res.status(201).json({success:true,data:saved.rows[0],obs:{server:cloud.rtmps.url,stream_key:cloud.rtmps.streamKey},note:"Save the Stream Key securely. It is shown only to administrators."});
+  } catch(e){console.error("ZERO43 live input creation failed:",e.message);return sendError(res,e.statusCode||502,e.message||"Unable to create the OBS stream input.");}
+});
+app.get("/api/admin/live/:id/credentials",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const r=await pool.query("SELECT cloudflare_input_id FROM zero43_live_broadcasts WHERE id=$1 LIMIT 1",[req.params.id]);
+    if(!r.rows.length)return sendError(res,404,"Broadcast not found.");
+    const input=await zero43CloudflareRequest("/live_inputs/"+encodeURIComponent(r.rows[0].cloudflare_input_id));
+    if(!input.rtmps?.url||!input.rtmps?.streamKey)return sendError(res,502,"Cloudflare did not return OBS credentials.");
+    res.json({success:true,obs:{server:input.rtmps.url,stream_key:input.rtmps.streamKey}});
+  } catch(e){console.error("ZERO43 OBS credentials lookup failed:",e.message);return sendError(res,e.statusCode||502,e.message||"Unable to retrieve OBS credentials.");}
+});
+app.patch("/api/admin/live/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const status=String(req.body?.publication_status||"");
+    if(!["draft","published"].includes(status))return sendError(res,400,"Choose draft or published.");
+    const r=await pool.query("UPDATE zero43_live_broadcasts SET publication_status=$2,updated_at=NOW() WHERE id=$1 AND publication_status<>'ended' RETURNING id,title,publication_status",[req.params.id,status]);
+    if(!r.rows.length)return sendError(res,404,"Broadcast not found or already ended.");
+    res.json({success:true,data:r.rows[0]});
+  } catch(e){console.error("ZERO43 live publication update failed:",e.message);return sendError(res,500,"Unable to update broadcast publication.");}
+});
+app.post("/api/admin/live/:id/end",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try {
+    const r=await pool.query("SELECT cloudflare_input_id FROM zero43_live_broadcasts WHERE id=$1 LIMIT 1",[req.params.id]);
+    if(!r.rows.length)return sendError(res,404,"Broadcast not found.");
+    await zero43CloudflareRequest("/live_inputs/"+encodeURIComponent(r.rows[0].cloudflare_input_id),{method:"PUT",body:{enabled:false}});
+    const ended=await pool.query("UPDATE zero43_live_broadcasts SET publication_status='ended',updated_at=NOW() WHERE id=$1 RETURNING id,title,publication_status",[req.params.id]);
+    res.json({success:true,data:ended.rows[0]});
+  } catch(e){console.error("ZERO43 live end failed:",e.message);return sendError(res,e.statusCode||502,e.message||"Unable to end this broadcast.");}
+});
+
 // VISITOR TRACKING
 // --------------------------------------------------
 
