@@ -5448,11 +5448,28 @@ async function forceRefreshAsandaGingqiProfile() {
     WHERE normalized_name='asanda gingqi' OR LOWER(TRIM(full_name))='asanda gingqi'
     RETURNING id, full_name
   `, [bio, boxrecUrl]);
-  if (!updated.rows.length) {
-    console.warn("ZERO43 Asanda Gingqi profile refresh found no existing Vault row; no duplicate was created.");
-    return;
+  let fighterId;
+  if (updated.rows.length) {
+    fighterId = updated.rows[0].id;
+  } else {
+    const inserted = await pool.query(`
+      INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
+       wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
+       verification_status,source_url,source_name,source_checked_at,profile_url,
+       trainer,manager,gym,promoter)
+      VALUES(gen_random_uuid(),'Asanda Gingqi','asanda gingqi','Dynamite','Male','professional',
+       'Super Lightweight','Mdantsane, Eastern Cape, South Africa',
+       17,3,0,0,9,2018,2026,$1,'in_review',$2,
+       'BoxRec #842960; FightAnnex; Boxing South Africa; The Herald; TimesLIVE; Daily Dispatch; Ink Sport',
+       NOW(),$2,'Mnyamezeli Shosha; Miniyakhe Sityatha',
+       'Mnyamezeli Shosha (listed in existing ZERO43 team research)',
+       'Xaba Boxing Academy, Mdantsane',
+       'Xaba Boxing Promotions (Ayanda Matiti; documented promotional association, exclusive contract not confirmed)')
+      RETURNING id,full_name
+    `, [bio, boxrecUrl]);
+    fighterId = inserted.rows[0].id;
   }
-  const fighterId = updated.rows[0].id;
   const bouts = [
     {opponent:"Gift Bholo",date:"2026-12-13",result:"win",method:"Unanimous decision",rounds:"8/8",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists W-UD; latest supplied result."},
     {opponent:"Katlego Khanyisa",date:"2026-09-26",result:"loss",method:"Technical knockout",rounds:"10/12",venue:"Hope School, Summerpride, KuGompo City, Eastern Cape",notes:"BoxRec lists L-TKO; Boxing South Africa South African Super Featherweight title bout."},
@@ -6533,6 +6550,10 @@ initializeNetworkTables()
     app.listen(PORT, () => {
       console.log(`ZERO43 Boxing API running on port ${PORT}`);
       console.log("ZERO43 boxing network tables are ready.");
+    });
+    // Refresh Asanda Gingqi immediately after the Vault tables are ready; do not let other imports delay his profile.
+    void forceRefreshAsandaGingqiProfile().catch((asandaError) => {
+      console.error("ZERO43 Asanda Gingqi immediate profile refresh failed:", asandaError.stack || asandaError.message);
     });
     // Run Anele's profile refresh immediately and independently of the larger startup import queue.
     void ensureAneleGcwabazaProfile().catch((aneleError) => {
