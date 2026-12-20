@@ -1002,73 +1002,6 @@ footer{
 }
 \n/* Promoter Desk keeps the three workspace tabs visible above its search panel. */
 
-// ZERO43 OBS / CLOUDFLARE STREAM CONTROL ROOM
-function copyZero43ObsValue(id) {
-  const input=document.getElementById(id);if(!input||!input.value)return;
-  const status=document.getElementById("z43LiveStatus");
-  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(input.value).then(()=>{if(status)status.textContent=id==="z43ObsKey"?"Stream key copied. Keep it private.":"Server URL copied.";}).catch(()=>{input.type="text";input.select();document.execCommand("copy");input.type=id==="z43ObsKey"?"password":"text";});
-  else {input.type="text";input.select();document.execCommand("copy");input.type=id==="z43ObsKey"?"password":"text";}
-}
-function toggleZero43ObsKey(){const input=document.getElementById("z43ObsKey");if(input)input.type=input.type==="password"?"text":"password";}
-function showZero43ObsCredentials(obs){
-  document.getElementById("z43ObsServer").value=obs.server||"";
-  document.getElementById("z43ObsKey").value=obs.stream_key||"";
-  document.getElementById("z43ObsKey").type="password";
-  document.getElementById("z43ObsCredentials").style.display="block";
-}
-async function createZero43LiveInput(){
-  const button=document.getElementById("z43CreateLive"),status=document.getElementById("z43LiveStatus"),title=document.getElementById("z43LiveTitle").value.trim();
-  if(!title){status.textContent="Enter the event title first.";return;}
-  button.disabled=true;status.textContent="Creating a secure OBS input...";
-  try{
-    const result=await networkAdminRequest("/api/admin/live",{method:"POST",body:JSON.stringify({
-      title,region:document.getElementById("z43LiveRegion").value,event_date:document.getElementById("z43LiveDate").value||"",
-      description:document.getElementById("z43LiveDescription").value,recording_enabled:document.getElementById("z43LiveRecording").checked
-    })});
-    showZero43ObsCredentials(result.obs);
-    status.textContent="OBS connection created. Copy the Server and Stream Key into OBS. The event remains a draft until you publish it below.";
-    document.getElementById("z43LiveTitle").value="";document.getElementById("z43LiveDescription").value="";
-    await loadZero43LiveAdmin();
-  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
-}
-async function loadZero43LiveAdmin(){
-  const list=document.getElementById("z43LiveList");if(!list||!isAdmin||!isPrivateAdminRoute())return;
-  list.innerHTML='<p class="empty-message">Loading broadcasts...</p>';
-  try{
-    const result=await networkAdminRequest("/api/admin/live");
-    if(!result.configured){list.innerHTML='<p class="admin-note">Cloudflare Stream is not connected yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to the ZERO43 Render service environment, then redeploy.</p>';return;}
-    list.innerHTML="";const rows=result.data||[];
-    if(!rows.length){list.innerHTML='<p class="admin-note">No OBS broadcasts have been created yet. Create your first event above.</p>';return;}
-    rows.forEach(item=>{
-      const card=document.createElement("div");card.style.cssText="padding:13px;margin:9px 0;background:#171717;border:1px solid #444;border-radius:6px";
-      const title=document.createElement("strong");title.textContent=item.title+" — "+String(item.publication_status||"").toUpperCase();
-      const detail=document.createElement("p");detail.className="admin-note";detail.textContent=[item.region,item.event_date?new Date(item.event_date).toLocaleString():"Date not set",item.recording_enabled?"Replay recording ON":"Recording OFF"].join(" · ");
-      const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
-      const makeButton=(label,fn)=>{const b=document.createElement("button");b.className="admin-btn";b.textContent=label;b.onclick=fn;return b;};
-      actions.appendChild(makeButton("SHOW OBS KEY",async()=>{try{const c=await networkAdminRequest("/api/admin/live/"+encodeURIComponent(item.id)+"/credentials");showZero43ObsCredentials(c.obs);document.getElementById("z43LiveStatus").textContent="OBS credentials loaded for "+item.title+". Keep the key private.";window.scrollTo({top:0,behavior:"smooth"});}catch(e){alert(e.message);}}));
-      if(item.publication_status!=="ended"){
-        actions.appendChild(makeButton(item.publication_status==="published"?"UNPUBLISH":"PUBLISH TO LIVE PAGE",async()=>{try{await networkAdminRequest("/api/admin/live/"+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({publication_status:item.publication_status==="published"?"draft":"published"})});await loadZero43LiveAdmin();}catch(e){alert(e.message);}}));
-        actions.appendChild(makeButton("END INPUT",async()=>{if(!confirm("End and disable this OBS input? This disconnects any active broadcast."))return;try{await networkAdminRequest("/api/admin/live/"+encodeURIComponent(item.id)+"/end",{method:"POST",body:"{}"});await loadZero43LiveAdmin();}catch(e){alert(e.message);}}));
-      }
-      card.append(title,detail,actions);list.appendChild(card);
-    });
-  }catch(e){list.innerHTML="";const p=document.createElement("p");p.className="admin-note";p.textContent="Could not load broadcasts: "+e.message;list.appendChild(p);}
-}
-async function loadZero43PublicLive(){
-  const status=document.getElementById("zero43PublicLiveStatus"),player=document.getElementById("zero43PublicLivePlayer");if(!status||!player)return;
-  try{
-    const response=await fetch(API_BASE_URL+"/api/live/current"),result=await response.json();
-    if(!response.ok||!result.success)throw new Error(result.error||"Live service unavailable.");
-    const item=result.data;if(!item){status.textContent="No ZERO43 original broadcast is scheduled right now. Check back for the next fight night.";return;}
-    status.textContent=(item.is_live?"LIVE NOW — ":"ZERO43 BROADCAST — ")+item.title+(item.event_date?" · "+new Date(item.event_date).toLocaleString():"");
-    if(item.description){const p=document.createElement("p");p.className="admin-note";p.textContent=item.description;player.appendChild(p);}
-    if(!/^https:\/\/customer-[a-z0-9-]+\.cloudflarestream\.com\/[a-f0-9]+\/iframe$/i.test(item.playback_url||""))throw new Error("The live player URL is not valid.");
-    const frame=document.createElement("iframe");frame.src=item.playback_url;frame.title="ZERO43 Boxing Network live broadcast";
-    frame.allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture";frame.allowFullscreen=true;frame.loading="lazy";
-    frame.referrerPolicy="strict-origin-when-cross-origin";frame.style.cssText="width:100%;aspect-ratio:16/9;border:0;border-radius:6px;background:#000";player.appendChild(frame);
-  }catch(e){status.textContent="ZERO43 live broadcast is temporarily unavailable.";console.warn("ZERO43 public live stream could not load:",e.message);}
-}
-
 /* ZERO43 LIVE BOXING HUB */
 #liveHub{padding:4px 0 28px}
 .live-hub-intro{padding:24px 18px;margin:12px 0 22px;background:linear-gradient(135deg,#171717,#080808);border:1px solid #6e5527;border-radius:8px}
@@ -1536,7 +1469,75 @@ async function loadZero43PublicLive(){
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
-<script>let editingNetworkSponsorId=null;
+<script>
+// ZERO43 OBS / CLOUDFLARE STREAM CONTROL ROOM
+function copyZero43ObsValue(id) {
+  const input=document.getElementById(id);if(!input||!input.value)return;
+  const status=document.getElementById("z43LiveStatus");
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(input.value).then(()=>{if(status)status.textContent=id==="z43ObsKey"?"Stream key copied. Keep it private.":"Server URL copied.";}).catch(()=>{input.type="text";input.select();document.execCommand("copy");input.type=id==="z43ObsKey"?"password":"text";});
+  else {input.type="text";input.select();document.execCommand("copy");input.type=id==="z43ObsKey"?"password":"text";}
+}
+function toggleZero43ObsKey(){const input=document.getElementById("z43ObsKey");if(input)input.type=input.type==="password"?"text":"password";}
+function showZero43ObsCredentials(obs){
+  document.getElementById("z43ObsServer").value=obs.server||"";
+  document.getElementById("z43ObsKey").value=obs.stream_key||"";
+  document.getElementById("z43ObsKey").type="password";
+  document.getElementById("z43ObsCredentials").style.display="block";
+}
+async function createZero43LiveInput(){
+  const button=document.getElementById("z43CreateLive"),status=document.getElementById("z43LiveStatus"),title=document.getElementById("z43LiveTitle").value.trim();
+  if(!title){status.textContent="Enter the event title first.";return;}
+  button.disabled=true;status.textContent="Creating a secure OBS input...";
+  try{
+    const result=await networkAdminRequest("/api/admin/live",{method:"POST",body:JSON.stringify({
+      title,region:document.getElementById("z43LiveRegion").value,event_date:document.getElementById("z43LiveDate").value||"",
+      description:document.getElementById("z43LiveDescription").value,recording_enabled:document.getElementById("z43LiveRecording").checked
+    })});
+    showZero43ObsCredentials(result.obs);
+    status.textContent="OBS connection created. Copy the Server and Stream Key into OBS. The event remains a draft until you publish it below.";
+    document.getElementById("z43LiveTitle").value="";document.getElementById("z43LiveDescription").value="";
+    await loadZero43LiveAdmin();
+  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
+}
+async function loadZero43LiveAdmin(){
+  const list=document.getElementById("z43LiveList");if(!list||!isAdmin||!isPrivateAdminRoute())return;
+  list.innerHTML='<p class="empty-message">Loading broadcasts...</p>';
+  try{
+    const result=await networkAdminRequest("/api/admin/live");
+    if(!result.configured){list.innerHTML='<p class="admin-note">Cloudflare Stream is not connected yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to the ZERO43 Render service environment, then redeploy.</p>';return;}
+    list.innerHTML="";const rows=result.data||[];
+    if(!rows.length){list.innerHTML='<p class="admin-note">No OBS broadcasts have been created yet. Create your first event above.</p>';return;}
+    rows.forEach(item=>{
+      const card=document.createElement("div");card.style.cssText="padding:13px;margin:9px 0;background:#171717;border:1px solid #444;border-radius:6px";
+      const title=document.createElement("strong");title.textContent=item.title+" — "+String(item.publication_status||"").toUpperCase();
+      const detail=document.createElement("p");detail.className="admin-note";detail.textContent=[item.region,item.event_date?new Date(item.event_date).toLocaleString():"Date not set",item.recording_enabled?"Replay recording ON":"Recording OFF"].join(" · ");
+      const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+      const makeButton=(label,fn)=>{const b=document.createElement("button");b.className="admin-btn";b.textContent=label;b.onclick=fn;return b;};
+      actions.appendChild(makeButton("SHOW OBS KEY",async()=>{try{const c=await networkAdminRequest("/api/admin/live/"+encodeURIComponent(item.id)+"/credentials");showZero43ObsCredentials(c.obs);document.getElementById("z43LiveStatus").textContent="OBS credentials loaded for "+item.title+". Keep the key private.";window.scrollTo({top:0,behavior:"smooth"});}catch(e){alert(e.message);}}));
+      if(item.publication_status!=="ended"){
+        actions.appendChild(makeButton(item.publication_status==="published"?"UNPUBLISH":"PUBLISH TO LIVE PAGE",async()=>{try{await networkAdminRequest("/api/admin/live/"+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({publication_status:item.publication_status==="published"?"draft":"published"})});await loadZero43LiveAdmin();}catch(e){alert(e.message);}}));
+        actions.appendChild(makeButton("END INPUT",async()=>{if(!confirm("End and disable this OBS input? This disconnects any active broadcast."))return;try{await networkAdminRequest("/api/admin/live/"+encodeURIComponent(item.id)+"/end",{method:"POST",body:"{}"});await loadZero43LiveAdmin();}catch(e){alert(e.message);}}));
+      }
+      card.append(title,detail,actions);list.appendChild(card);
+    });
+  }catch(e){list.innerHTML="";const p=document.createElement("p");p.className="admin-note";p.textContent="Could not load broadcasts: "+e.message;list.appendChild(p);}
+}
+async function loadZero43PublicLive(){
+  const status=document.getElementById("zero43PublicLiveStatus"),player=document.getElementById("zero43PublicLivePlayer");if(!status||!player)return;
+  try{
+    const response=await fetch(API_BASE_URL+"/api/live/current"),result=await response.json();
+    if(!response.ok||!result.success)throw new Error(result.error||"Live service unavailable.");
+    const item=result.data;if(!item){status.textContent="No ZERO43 original broadcast is scheduled right now. Check back for the next fight night.";return;}
+    status.textContent=(item.is_live?"LIVE NOW — ":"ZERO43 BROADCAST — ")+item.title+(item.event_date?" · "+new Date(item.event_date).toLocaleString():"");
+    if(item.description){const p=document.createElement("p");p.className="admin-note";p.textContent=item.description;player.appendChild(p);}
+    if(!/^https:\/\/customer-[a-z0-9-]+\.cloudflarestream\.com\/[a-f0-9]+\/iframe$/i.test(item.playback_url||""))throw new Error("The live player URL is not valid.");
+    const frame=document.createElement("iframe");frame.src=item.playback_url;frame.title="ZERO43 Boxing Network live broadcast";
+    frame.allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture";frame.allowFullscreen=true;frame.loading="lazy";
+    frame.referrerPolicy="strict-origin-when-cross-origin";frame.style.cssText="width:100%;aspect-ratio:16/9;border:0;border-radius:6px;background:#000";player.appendChild(frame);
+  }catch(e){status.textContent="ZERO43 live broadcast is temporarily unavailable.";console.warn("ZERO43 public live stream could not load:",e.message);}
+}
+
+let editingNetworkSponsorId=null;
 let editingNetworkRankingId=null;
 
 let editingIndustryProfileId=null;
