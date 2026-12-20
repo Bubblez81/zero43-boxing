@@ -6194,7 +6194,6 @@ initializeNetworkTables()
       // Run the user-supplied boxer recovery before the legacy Baleni refresh, which may fail on older SQL.
       await ensureUserSuppliedNationalBoxers();
       await ensureAlexKabanguProfile();
-  await ensureAneleGcwabazaProfile();
       await ensureSiphamandlaBaleniProfile();
       await ensureAnamXuzaProfile();
 
@@ -6216,6 +6215,12 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
+        // Anele Gcwabaza must refresh independently of failures in the bulk boxer import.
+        try {
+          await ensureAneleGcwabazaProfile();
+        } catch (aneleError) {
+          console.error("ZERO43 Anele Gcwabaza profile refresh failed:", aneleError.stack || aneleError.message);
+        }
         // Refresh Abenathi Magoqoza's existing profile, biography and BoxRec bout history.
         try {
           await ensureAbenathiMagoqozaProfile();
