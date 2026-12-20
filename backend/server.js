@@ -120,6 +120,29 @@ async function ensureSeventhTenDecember2026BoxerProfiles() {
 }
 
 
+// Refresh Amila Gongqa's existing Vault profile with his December 2026 record and team.
+async function ensureAmilaGongqaProfile() {
+  const result = await pool.query(
+    `UPDATE zero43_national_fighters
+       SET ring_name='Auditor General',
+           division='Featherweight',
+           location='Duncan Village, East London, Eastern Cape, South Africa',
+           wins=4, losses=0, draws=0, ko_wins=4,
+           trainer='Mzamo "Chief" Njekanye',
+           manager='Not publicly confirmed',
+           gym='Duncan Village Boxing Academy (Million Dollar Club)',
+           promoter='Xaba Promotions (December 2026 event promoter; long-term promotional contract not publicly confirmed)',
+           biography='Amila “Auditor General” Gongqa is a South African professional southpaw boxer from Duncan Village, East London, Eastern Cape. He made his professional debut on 24 April 2026 and, by 13 December 2026, had won all four professional bouts by knockout. His victories include Zoyiso Sandi, Sange Ngoza, Sithembiso Maduna and Aphiwe Magobiyane. The Herald identifies Mzamo “Chief” Njekanye as his trainer and childhood mentor. Gongqa is associated with Duncan Village Boxing Academy, also known as the Million Dollar Club. His December 2026 bout appeared on a Xaba Promotions card; a long-term promotional contract and personal manager have not been publicly confirmed.',
+           source_url='https://theherald.co.za/sport/more-sport/2026-12-14-hem-retains-sa-lightweight-title-in-dominant-orient-theatre-defence/',
+           source_name=CONCAT_WS('; ',NULLIF(source_name,''),'The Herald; Daily Dispatch; Boxing South Africa'),
+           source_checked_at=NOW(), updated_at=NOW()
+     WHERE normalized_name='amila gongqa'
+        OR LOWER(TRIM(full_name))='amila gongqa'
+     RETURNING full_name, wins, losses, draws, ko_wins`
+  );
+  console.log('ZERO43 Amila Gongqa existing profile refreshed:', result.rows);
+}
+
 // Refresh Akani Sambu's publicly reported team details without creating a duplicate Vault record.
 async function ensureAkaniSambuTeamProfile() {
   const result = await pool.query(
@@ -6237,6 +6260,7 @@ initializeNetworkTables()
       await ensureAdditionalAAmateurProfiles();
       await ensureNationalFighterTeamFields();
       await ensureAkaniSambuTeamProfile();
+      await ensureAmilaGongqaProfile();
       await forceRefreshAsandaGingqiProfile();
       await removeHlomlaOkuhleMonaEverywhere();
       await removeAthanathiMxoliMxoliEverywhere();
