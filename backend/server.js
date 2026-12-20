@@ -120,6 +120,29 @@ async function ensureSeventhTenDecember2026BoxerProfiles() {
 }
 
 
+// Refresh Akani Sambu's publicly reported team details without creating a duplicate Vault record.
+async function ensureAkaniSambuTeamProfile() {
+  const result = await pool.query(
+    `UPDATE zero43_national_fighters
+       SET trainer='Nyiko Ndukula; Hloni "The Superstar" Maboko',
+           manager='Not publicly confirmed',
+           gym='Not publicly confirmed',
+           promoter='Mama Rocks Boxing Promotions (2024–2025 WBF Intercontinental title fights); Fantastic2Promotions (2023 title fight)',
+           biography=REGEXP_REPLACE(
+             biography,
+             'His official manager, trainer and gym are not confirmed by the supplied BoxRec and Tapology records\\.',
+             'Reports identify Nyiko Ndukula and Hloni "The Superstar" Maboko as his trainers. Mama Rocks Boxing Promotions promoted his 2024 and 2025 WBF Intercontinental title fights, while Fantastic2Promotions promoted his 2023 title-winning bout. His personal manager and current home gym are not publicly confirmed.'
+           ),
+           source_name=CONCAT_WS('; ',NULLIF(source_name,''),'Sowetan; 2026 training-camp report'),
+           private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),'Team update: trainers Nyiko Ndukula and Hloni "The Superstar" Maboko; Mama Rocks Boxing Promotions promoted the 2024 and 2025 WBF Intercontinental title fights; Fantastic2Promotions promoted the 2023 title-winning bout. Personal manager and current home gym remain unconfirmed.'),
+           source_checked_at=NOW(), updated_at=NOW()
+     WHERE LOWER(TRIM(full_name))='akani sambu'
+        OR normalized_name IN ('akani sambu','akani sambo','akani sambo sambu')
+     RETURNING full_name`
+  );
+  console.log('ZERO43 Akani Sambu team profile refreshed:', result.rows.map(row => row.full_name));
+}
+
 // Additional A-alphabet active South African professional boxers researched for ZERO43.
 async function ensureAdditionalAAlphabetProfiles() {
   const profiles = [
@@ -6213,6 +6236,7 @@ initializeNetworkTables()
       await ensureAdditionalAFemaleProfiles();
       await ensureAdditionalAAmateurProfiles();
       await ensureNationalFighterTeamFields();
+      await ensureAkaniSambuTeamProfile();
       await forceRefreshAsandaGingqiProfile();
       await removeHlomlaOkuhleMonaEverywhere();
       await removeAthanathiMxoliMxoliEverywhere();
