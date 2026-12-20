@@ -1002,6 +1002,73 @@ footer{
 }
 \n/* Promoter Desk keeps the three workspace tabs visible above its search panel. */
 
+// ZERO43 OBS / CLOUDFLARE STREAM CONTROL ROOM
+function copyZero43ObsValue(id) {
+  const input=document.getElementById(id);if(!input||!input.value)return;
+  const status=document.getElementById("z43LiveStatus");
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(input.value).then(()=>{if(status)status.textContent=id==="z43ObsKey"?"Stream key copied. Keep it private.":"Server URL copied.";}).catch(()=>{input.type="text";input.select();document.execCommand("copy");input.type=id==="z43ObsKey"?"password":"text";});
+  else {input.type="text";input.select();document.execCommand("copy");input.type=id==="z43ObsKey"?"password":"text";}
+}
+function toggleZero43ObsKey(){const input=document.getElementById("z43ObsKey");if(input)input.type=input.type==="password"?"text":"password";}
+function showZero43ObsCredentials(obs){
+  document.getElementById("z43ObsServer").value=obs.server||"";
+  document.getElementById("z43ObsKey").value=obs.stream_key||"";
+  document.getElementById("z43ObsKey").type="password";
+  document.getElementById("z43ObsCredentials").style.display="block";
+}
+async function createZero43LiveInput(){
+  const button=document.getElementById("z43CreateLive"),status=document.getElementById("z43LiveStatus"),title=document.getElementById("z43LiveTitle").value.trim();
+  if(!title){status.textContent="Enter the event title first.";return;}
+  button.disabled=true;status.textContent="Creating a secure OBS input...";
+  try{
+    const result=await networkAdminRequest("/api/admin/live",{method:"POST",body:JSON.stringify({
+      title,region:document.getElementById("z43LiveRegion").value,event_date:document.getElementById("z43LiveDate").value||"",
+      description:document.getElementById("z43LiveDescription").value,recording_enabled:document.getElementById("z43LiveRecording").checked
+    })});
+    showZero43ObsCredentials(result.obs);
+    status.textContent="OBS connection created. Copy the Server and Stream Key into OBS. The event remains a draft until you publish it below.";
+    document.getElementById("z43LiveTitle").value="";document.getElementById("z43LiveDescription").value="";
+    await loadZero43LiveAdmin();
+  }catch(e){status.textContent=e.message;}finally{button.disabled=false;}
+}
+async function loadZero43LiveAdmin(){
+  const list=document.getElementById("z43LiveList");if(!list||!isAdmin||!isPrivateAdminRoute())return;
+  list.innerHTML='<p class="empty-message">Loading broadcasts...</p>';
+  try{
+    const result=await networkAdminRequest("/api/admin/live");
+    if(!result.configured){list.innerHTML='<p class="admin-note">Cloudflare Stream is not connected yet. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to the ZERO43 Render service environment, then redeploy.</p>';return;}
+    list.innerHTML="";const rows=result.data||[];
+    if(!rows.length){list.innerHTML='<p class="admin-note">No OBS broadcasts have been created yet. Create your first event above.</p>';return;}
+    rows.forEach(item=>{
+      const card=document.createElement("div");card.style.cssText="padding:13px;margin:9px 0;background:#171717;border:1px solid #444;border-radius:6px";
+      const title=document.createElement("strong");title.textContent=item.title+" — "+String(item.publication_status||"").toUpperCase();
+      const detail=document.createElement("p");detail.className="admin-note";detail.textContent=[item.region,item.event_date?new Date(item.event_date).toLocaleString():"Date not set",item.recording_enabled?"Replay recording ON":"Recording OFF"].join(" · ");
+      const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+      const makeButton=(label,fn)=>{const b=document.createElement("button");b.className="admin-btn";b.textContent=label;b.onclick=fn;return b;};
+      actions.appendChild(makeButton("SHOW OBS KEY",async()=>{try{const c=await networkAdminRequest("/api/admin/live/"+encodeURIComponent(item.id)+"/credentials");showZero43ObsCredentials(c.obs);document.getElementById("z43LiveStatus").textContent="OBS credentials loaded for "+item.title+". Keep the key private.";window.scrollTo({top:0,behavior:"smooth"});}catch(e){alert(e.message);}}));
+      if(item.publication_status!=="ended"){
+        actions.appendChild(makeButton(item.publication_status==="published"?"UNPUBLISH":"PUBLISH TO LIVE PAGE",async()=>{try{await networkAdminRequest("/api/admin/live/"+encodeURIComponent(item.id),{method:"PATCH",body:JSON.stringify({publication_status:item.publication_status==="published"?"draft":"published"})});await loadZero43LiveAdmin();}catch(e){alert(e.message);}}));
+        actions.appendChild(makeButton("END INPUT",async()=>{if(!confirm("End and disable this OBS input? This disconnects any active broadcast."))return;try{await networkAdminRequest("/api/admin/live/"+encodeURIComponent(item.id)+"/end",{method:"POST",body:"{}"});await loadZero43LiveAdmin();}catch(e){alert(e.message);}}));
+      }
+      card.append(title,detail,actions);list.appendChild(card);
+    });
+  }catch(e){list.innerHTML="";const p=document.createElement("p");p.className="admin-note";p.textContent="Could not load broadcasts: "+e.message;list.appendChild(p);}
+}
+async function loadZero43PublicLive(){
+  const status=document.getElementById("zero43PublicLiveStatus"),player=document.getElementById("zero43PublicLivePlayer");if(!status||!player)return;
+  try{
+    const response=await fetch(API_BASE_URL+"/api/live/current"),result=await response.json();
+    if(!response.ok||!result.success)throw new Error(result.error||"Live service unavailable.");
+    const item=result.data;if(!item){status.textContent="No ZERO43 original broadcast is scheduled right now. Check back for the next fight night.";return;}
+    status.textContent=(item.is_live?"LIVE NOW — ":"ZERO43 BROADCAST — ")+item.title+(item.event_date?" · "+new Date(item.event_date).toLocaleString():"");
+    if(item.description){const p=document.createElement("p");p.className="admin-note";p.textContent=item.description;player.appendChild(p);}
+    if(!/^https:\/\/customer-[a-z0-9-]+\.cloudflarestream\.com\/[a-f0-9]+\/iframe$/i.test(item.playback_url||""))throw new Error("The live player URL is not valid.");
+    const frame=document.createElement("iframe");frame.src=item.playback_url;frame.title="ZERO43 Boxing Network live broadcast";
+    frame.allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture";frame.allowFullscreen=true;frame.loading="lazy";
+    frame.referrerPolicy="strict-origin-when-cross-origin";frame.style.cssText="width:100%;aspect-ratio:16/9;border:0;border-radius:6px;background:#000";player.appendChild(frame);
+  }catch(e){status.textContent="ZERO43 live broadcast is temporarily unavailable.";console.warn("ZERO43 public live stream could not load:",e.message);}
+}
+
 /* ZERO43 LIVE BOXING HUB */
 #liveHub{padding:4px 0 28px}
 .live-hub-intro{padding:24px 18px;margin:12px 0 22px;background:linear-gradient(135deg,#171717,#080808);border:1px solid #6e5527;border-radius:8px}
@@ -1224,6 +1291,31 @@ footer{
     <button class="admin-btn" onclick="renderAnalytics()">REFRESH ANALYTICS</button>
 
     <hr style="border-color:#444;margin:30px 0">
+
+    <section id="zero43LiveControl" style="padding:18px;margin:18px 0 28px;background:#101010;border:1px solid #6e5527;border-radius:8px">
+      <h3 style="color:var(--gold);margin-bottom:10px">ZERO43 LIVE CONTROL ROOM — OBS</h3>
+      <p class="admin-note">Create a private OBS connection for each boxing event. The stream key is only shown inside this verified administrator area. Publish the event when you are ready for viewers to see it.</p>
+      <div class="field"><label>BROADCAST / EVENT TITLE</label><input id="z43LiveTitle" maxlength="180" placeholder="e.g. ZERO43 Fight Night — Main Card"></div>
+      <div class="field"><label>BOXING REGION</label><select id="z43LiveRegion"><option value="south-african">SOUTH AFRICAN BOXING</option><option value="african">AFRICAN BOXING</option><option value="international">INTERNATIONAL BOXING</option></select></div>
+      <div class="field"><label>EVENT DATE & START TIME (OPTIONAL)</label><input id="z43LiveDate" type="datetime-local"></div>
+      <div class="field"><label>EVENT DESCRIPTION</label><textarea id="z43LiveDescription" rows="3" placeholder="Fight card, venue and broadcast information"></textarea></div>
+      <div class="field"><label><input id="z43LiveRecording" type="checkbox" checked style="width:auto;margin-right:8px">Automatically record this broadcast for replay</label></div>
+      <button class="admin-btn" id="z43CreateLive" onclick="createZero43LiveInput()">CREATE OBS STREAM & KEY</button>
+      <p id="z43LiveStatus" role="status" style="margin:12px 0;color:var(--gold)"></p>
+      <div id="z43ObsCredentials" style="display:none;padding:14px;background:#080808;border:1px solid #555;border-radius:6px">
+        <h4 style="color:var(--gold);margin-bottom:10px">OBS CONNECTION DETAILS</h4>
+        <p class="admin-note">In OBS: Settings → Stream → Service: Custom. Paste the Server and Stream Key below. Never share the key or show it on a public broadcast.</p>
+        <div class="field"><label>SERVER</label><input id="z43ObsServer" readonly></div>
+        <button class="admin-btn" onclick="copyZero43ObsValue('z43ObsServer')">COPY SERVER</button>
+        <div class="field" style="margin-top:12px"><label>STREAM KEY — KEEP PRIVATE</label><input id="z43ObsKey" type="password" readonly autocomplete="off"></div>
+        <button class="admin-btn" onclick="toggleZero43ObsKey()">SHOW / HIDE KEY</button>
+        <button class="admin-btn" onclick="copyZero43ObsValue('z43ObsKey')">COPY STREAM KEY</button>
+        <p class="admin-note">Recommended first test: 720p, 30 fps, H.264 video, AAC audio, CBR. Test privately before your first public event.</p>
+      </div>
+      <hr style="border-color:#444;margin:20px 0">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h4 style="color:var(--gold);flex:1">YOUR BROADCASTS</h4><button class="admin-btn" onclick="loadZero43LiveAdmin()">REFRESH STREAMS</button></div>
+      <div id="z43LiveList"><p class="empty-message">Loading broadcasts...</p></div>
+    </section>
 
     <h3 style="color:var(--gold);margin-bottom:16px">PUBLISH NEW CONTENT</h3>
     <div class="field">
@@ -3336,6 +3428,7 @@ function showAdminPanel() {
   renderAnalytics();
   renderCommentModeration();
   loadNetworkAdmin();
+  loadZero43LiveAdmin();
 }
 
 /* LOGO DISPLAY */
@@ -3940,6 +4033,12 @@ function renderLiveHub() {
   intro.className = "live-hub-intro";
   intro.innerHTML = '<div class="live-hub-kicker">ZERO43 LIVE • BOXING AROUND THE WORLD</div><h2>LIVE BOXING</h2><p>Your destination for live fight announcements, upcoming bouts and authorised boxing broadcasts. Find the fight, choose the official viewing link and stay connected to the ring.</p>';
   root.appendChild(intro);
+  const originalLive = document.createElement("section");
+  originalLive.className = "live-hub-intro";
+  originalLive.style.cssText = "margin:16px 0;padding:16px;border:1px solid #6e5527;border-radius:8px;background:#101010";
+  originalLive.innerHTML = '<div class="live-hub-kicker">ZERO43 ORIGINAL BROADCASTS</div><h3 style="color:var(--gold);margin:8px 0">WATCH LIVE ON ZERO43</h3><p class="admin-note" id="zero43PublicLiveStatus">Checking for a ZERO43 live broadcast...</p><div id="zero43PublicLivePlayer"></div>';
+  root.appendChild(originalLive);
+  loadZero43PublicLive();
   const tabs = document.createElement("div"); tabs.className = "live-hub-tabs";
   filters.forEach(([key,label]) => {const b=document.createElement("button");b.type="button";b.textContent=label;if(activeLiveFilter===key)b.classList.add("active");b.onclick=()=>{activeLiveFilter=key;renderLiveHub();};tabs.appendChild(b);});
   root.appendChild(tabs);
