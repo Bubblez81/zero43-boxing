@@ -121,6 +121,31 @@ async function ensureSeventhTenDecember2026BoxerProfiles() {
 
 
 // Refresh Amila Gongqa's existing Vault profile with his December 2026 record and team.
+
+// Refresh Amos Mphande's existing ZERO43 Vault profile with the latest BoxRec record and confirmed team details.
+async function ensureAmosMphandeProfile() {
+  const result = await pool.query(
+    `UPDATE zero43_national_fighters
+       SET ring_name='Not publicly confirmed',
+           division='Lightweight',
+           weight_division='Lightweight',
+           location='Boksburg, Gauteng, South Africa',
+           wins=7, losses=1, draws=0, ko_wins=4,
+           trainer='Danny De Oliveira',
+           manager='Danny De Oliveira and Colin Nathan (co-management)',
+           gym='The Real Boxing Gym, Boksburg',
+           promoter='Boxing 5 (documented event promoter; exclusive promotional contract not confirmed)',
+           biography='Amos Mphande is a South African professional southpaw lightweight from Boksburg, Gauteng. His BoxRec profile (ID 1172976) lists 7 wins, 1 loss and no draws, with 4 knockouts, across eight professional bouts through 6 November 2026. BoxRec ranks him No. 365 overall and No. 6 in its lightweight division ratings. His trainer is Danny De Oliveira. He is co-managed by Danny De Oliveira and Colin Nathan of NO DOUBT Management. His home gym is The Real Boxing Gym in Boksburg. Boxing 5 has promoted his bouts; an exclusive promotional contract is not confirmed.',
+           source_url='https://boxrec.com/en/box-pro/1172976',
+           source_name=CONCAT_WS('; ',NULLIF(source_name,''),'BoxRec; The Real Boxing Gym; Ink Sport; Boxing South Africa; NO DOUBT Management'),
+           source_checked_at=NOW(), updated_at=NOW()
+     WHERE normalized_name='amos mphande'
+        OR LOWER(TRIM(full_name))='amos mphande'
+     RETURNING full_name, wins, losses, draws, ko_wins, trainer, manager, gym, promoter`
+  );
+  console.log('ZERO43 Amos Mphande existing profile refreshed:', result.rows);
+}
+
 async function ensureAmilaGongqaProfile() {
   const result = await pool.query(
     `UPDATE zero43_national_fighters
@@ -6261,6 +6286,7 @@ initializeNetworkTables()
       await ensureNationalFighterTeamFields();
       await ensureAkaniSambuTeamProfile();
       await ensureAmilaGongqaProfile();
+      await ensureAmosMphandeProfile();
       await forceRefreshAsandaGingqiProfile();
       await removeHlomlaOkuhleMonaEverywhere();
       await removeAthanathiMxoliMxoliEverywhere();
