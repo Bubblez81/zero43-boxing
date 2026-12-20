@@ -6202,6 +6202,94 @@ async function ensureAbongileLubamboProfile() {
     '; duplicate profiles consolidated:', Math.max(0, found.rows.length - 1));
 }
 
+async function ensureAmzoleleDyeyiProfile() {
+  const name = 'Amzolele Dyeyi';
+  const normalized = 'amzolele dyeyi';
+  const fightannex = 'https://fightannex.com/en/fighters/amzolele-dyeyi';
+  const boxrecAmateur = 'https://boxrec.com/en/box-am/1108154?all=y&sort=stars&sortDirection=U';
+  const biography = 'Amzolele “Globe” Dyeyi is a 24-year-old South African southpaw professional bantamweight from Mdantsane, East London. His professional record is 6 wins, 0 losses, 0 draws, with 4 knockouts. He began boxing at All Stars Boxing Academy in Mdantsane. As an amateur, he represented South Africa internationally and won silver at the 2024 Mandela African Boxing Cup. He was nominated for Eastern Cape Sportsman of the Year in 2022. He joined Colin “Nomakanjani” Nathan’s NO DOUBT Management and trainer Shannon Strydom in 2025. Ink Sport reported Kay B Promotions as his promoter in 2025. Hot Box Gym in Balfour Park is associated with his training team. Earlier coaches included Zolile “Gqo” Mahambi and Khangelani Jack.';
+  const notes = 'Profile refreshed from FightAnnex (six professional bouts, 6-0-0, 4 KOs; latest result 1 November 2026), Tapology, user-supplied amateur BoxRec ID 1108154, SABC Sport, Ink Sport and Sowetan. User supplied age 24, southpaw stance and All Stars Boxing Academy roots. 2024 Mandela African Boxing Cup silver medal and 2022 Eastern Cape Sportsman of the Year nomination are supported by Ink Sport and Daily Dispatch respectively. Do not describe Dyeyi as a 2022 Commonwealth Games bronze medallist: published results list him 17th in the featherweight event. Do not describe him as an All-African Games silver medallist: published results show a preliminary-round loss. Dakar 2023 African Olympic qualifier results also show a preliminary-round loss. Kay B Promotions was reported as promoter in 2025; current contract status unconfirmed. Historical BoxRec ranking #149 from supplied list is not asserted as current.';
+  const matches = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')), '[^a-z]', '', 'g')='amzoleledyeyi' ORDER BY created_at NULLS LAST,id",
+    [normalized]
+  );
+  if (!matches.rows.length) {
+    console.log('ZERO43 Amzolele Dyeyi profile refresh skipped: existing Vault row not found; no duplicate created.');
+    return;
+  }
+  const fighterId = matches.rows[0].id;
+  for (const duplicate of matches.rows.slice(1)) {
+    await pool.query(`
+      UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid
+      WHERE h.national_fighter_id=$2::uuid
+        AND NOT EXISTS (
+          SELECT 1 FROM zero43_national_fight_history x
+          WHERE x.national_fighter_id=$1::uuid
+            AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name))
+            AND x.fight_date IS NOT DISTINCT FROM h.fight_date
+        )
+    `, [fighterId, duplicate.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid', [duplicate.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid', [duplicate.id]);
+  }
+  await pool.query(`
+    UPDATE zero43_national_fighters SET
+      full_name=$2, normalized_name=$3, ring_name='Globe', gender='Male',
+      career_type='professional', weight_division='Bantamweight',
+      location='Mdantsane, East London, Eastern Cape, South Africa',
+      wins=6, losses=0, draws=0, no_contests=0, ko_wins=4,
+      career_start_year=2024, career_end_year=2026,
+      biography=$4, source_url=$5, profile_url=$5,
+      source_name='FightAnnex; Tapology; BoxRec amateur #1108154; SABC Sport; Ink Sport; Sowetan; Daily Dispatch',
+      source_checked_at=NOW(), manager='Colin “Nomakanjani” Nathan — NO DOUBT Management',
+      trainer='Shannon Strydom', coach='Shannon Strydom',
+      gym='Hot Box Gym, Balfour Park, Johannesburg',
+      promoter='Kay B Promotions (reported 2025; current status unconfirmed)',
+      federation='Boxing South Africa (BSA)', verification_status='in_review',
+      private_notes=$6, updated_at=NOW()
+    WHERE id=$1::uuid
+  `, [fighterId, name, normalized, biography, fightannex, notes]);
+
+  const bouts = [
+    ['Mawande Mbusi','2026-11-01','win','Knockout','6','Turffontein Racecourse, Johannesburg, Gauteng','Sixth-round KO; FightAnnex'],
+    ['Mawethu Limo','2026-02-07','win','Technical knockout','3 (6)','Indoor Sports Centre, Komani, Eastern Cape','Third-round TKO; Fist of Steel 2; FightAnnex'],
+    ['Bagcina Gowa','2025-08-03','win','Unanimous decision','4','Guild Theatre, East London, Eastern Cape','Four-round unanimous decision; FightAnnex'],
+    ['Simamkele Singile','2025-05-25','win','Split decision','6','Orient Theatre, East London, Eastern Cape','Six-round split decision; FightAnnex'],
+    ['Buyani Maduna','2024-08-18','win','Technical knockout','2 (4)','Portuguese Club, Durban, KwaZulu-Natal','Second-round stoppage; FightAnnex lists KO, Ink Sport confirms record progression'],
+    ['Judas Sithole','2024-06-22','win','Technical knockout','4','Klipriviersberg Recreation Centre, Johannesburg, Gauteng','Professional debut; fourth-round TKO; FightAnnex']
+  ];
+  let added = 0;
+  let refreshed = 0;
+  for (const bout of bouts) {
+    const existing = await pool.query(`
+      SELECT id FROM zero43_national_fight_history
+      WHERE national_fighter_id=$1::uuid
+        AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+        AND EXTRACT(YEAR FROM fight_date) = EXTRACT(YEAR FROM $3::date)
+      ORDER BY fight_date DESC NULLS LAST LIMIT 1
+    `, [fighterId, bout[0], bout[1]]);
+    if (existing.rows.length) {
+      await pool.query(`
+        UPDATE zero43_national_fight_history
+        SET opponent_name=$2, fight_date=$3::date, event_name=$4,
+            result=$5, method=$6, rounds=$7, career_type='professional',
+            notes=$8, source_url=$9
+        WHERE id=$1::uuid
+      `, [existing.rows[0].id, bout[0], bout[1], 'Professional bout', bout[2], bout[3], bout[4],
+           bout[5] + '. ' + bout[6], fightannex]);
+      refreshed++;
+    } else {
+      await pool.query(`
+        INSERT INTO zero43_national_fight_history
+        (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+        VALUES (gen_random_uuid(),$1::uuid,$2,$3::date,'Professional bout',$4,$5,$6,'professional',$7,$8)
+      `, [fighterId, bout[0], bout[1], bout[2], bout[3], bout[4], bout[5] + '. ' + bout[6], fightannex]);
+      added++;
+    }
+  }
+  console.log('ZERO43 Amzolele Dyeyi profile refreshed in place; 6 fight-history entries checked; added:', added, '; refreshed:', refreshed, '; duplicate profiles consolidated:', Math.max(0, matches.rows.length - 1));
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -6293,6 +6381,12 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
+        // Refresh Amzolele “Globe” Dyeyi's existing Vault profile and six professional bouts.
+        try {
+          await ensureAmzoleleDyeyiProfile();
+        } catch (dyeyiError) {
+          console.error('ZERO43 Amzolele Dyeyi profile refresh failed:', dyeyiError.stack || dyeyiError.message);
+        }
         // Refresh Abenathi Magoqoza's existing profile, biography and BoxRec bout history.
         try {
           await ensureAbenathiMagoqozaProfile();
