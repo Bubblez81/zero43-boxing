@@ -3397,8 +3397,17 @@ async function zero43CloudflareRequest(path, options = {}) {
     });
   const payload = await response.json().catch(()=>({}));
   if (!response.ok || !payload.success || !payload.result) {
-    const error = new Error(payload.errors?.map(x=>x.message).filter(Boolean).join("; ") || "Cloudflare Stream request failed.");
-    error.statusCode=response.status||502; throw error;
+    const cloudflareErrors = Array.isArray(payload.errors)
+      ? payload.errors.map(item => ({
+          code: Number.isFinite(Number(item?.code)) ? Number(item.code) : null,
+          message: String(item?.message || "Unspecified Cloudflare API error").slice(0, 500)
+        }))
+      : [];
+    const error = new Error(cloudflareErrors.map(item => item.message).join("; ") || "Cloudflare Stream request failed.");
+    error.statusCode = response.status || 502;
+    error.cloudflareStatus = response.status || null;
+    error.cloudflareErrors = cloudflareErrors;
+    throw error;
   }
   return payload.result;
 }
@@ -3442,7 +3451,14 @@ app.post("/api/admin/live",verifySupabaseUser,requireAdmin,async(req,res)=>{
     const saved=await pool.query("INSERT INTO zero43_live_broadcasts(id,cloudflare_input_id,title,description,region,event_date,publication_status,playback_hls_url,playback_iframe_url,recording_enabled,created_by) VALUES($1,$2,$3,$4,$5,$6,'draft',$7,$8,$9,$10) RETURNING id,title,description,region,event_date,publication_status,recording_enabled,created_at",
       [id,cloud.uid,title,description,region,eventDate,hls,iframe,recording,req.authUser.id]);
     res.status(201).json({success:true,data:saved.rows[0],obs:{server:cloud.rtmps.url,stream_key:cloud.rtmps.streamKey},note:"Save the Stream Key securely. It is shown only to administrators."});
-  } catch(e){console.error("ZERO43 live input creation failed:",e.message);return sendError(res,e.statusCode||502,e.message||"Unable to create the OBS stream input.");}
+  } catch(e){
+    console.error("ZERO43 live input creation failed:", JSON.stringify({
+      message: e.message,
+      httpStatus: e.cloudflareStatus || e.statusCode || null,
+      cloudflareErrors: e.cloudflareErrors || []
+    }));
+    return sendError(res,e.statusCode||502,e.message||"Unable to create the OBS stream input.");
+  }
 });
 app.get("/api/admin/live/:id/credentials",verifySupabaseUser,requireAdmin,async(req,res)=>{
   try {
@@ -3451,7 +3467,14 @@ app.get("/api/admin/live/:id/credentials",verifySupabaseUser,requireAdmin,async(
     const input=await zero43CloudflareRequest("/live_inputs/"+encodeURIComponent(r.rows[0].cloudflare_input_id));
     if(!input.rtmps?.url||!input.rtmps?.streamKey)return sendError(res,502,"Cloudflare did not return OBS credentials.");
     res.json({success:true,obs:{server:input.rtmps.url,stream_key:input.rtmps.streamKey}});
-  } catch(e){console.error("ZERO43 OBS credentials lookup failed:",e.message);return sendError(res,e.statusCode||502,e.message||"Unable to retrieve OBS credentials.");}
+  } catch(e){
+    console.error("ZERO43 OBS credentials lookup failed:", JSON.stringify({
+      message: e.message,
+      httpStatus: e.cloudflareStatus || e.statusCode || null,
+      cloudflareErrors: e.cloudflareErrors || []
+    }));
+    return sendError(res,e.statusCode||502,e.message||"Unable to retrieve OBS credentials.");
+  }
 });
 app.patch("/api/admin/live/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
   try {
