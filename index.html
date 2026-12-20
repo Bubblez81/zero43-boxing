@@ -1519,17 +1519,24 @@ const SUPABASE_URL = "https://oyjxrnwewqryzakyxmmj.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nKMinSO_vUTUKQFDcNPdBw_qz_aH7_b";
 const STORAGE_BUCKET = "zero43-media";
 const API_BASE_URL = "https://zero43-boxing.onrender.com";
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY,
-  {
-    auth:{
-      persistSession:true,
-      autoRefreshToken:true,
-      detectSessionInUrl:true
-    }
-  }
-);
+// Keep public navigation alive if the Supabase browser library is unavailable.
+const supabaseClient = window.supabase && typeof window.supabase.createClient === "function"
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+    })
+  : (function(){
+      console.error("ZERO43: Supabase library unavailable; public navigation is continuing in limited mode.");
+      const unavailable = async () => ({data:null,error:new Error("The secure account service is temporarily unavailable. Refresh the app and try again.")});
+      return {
+        auth:{
+          getSession:async()=>({data:{session:null},error:null}),
+          onAuthStateChange:()=>({data:{subscription:{unsubscribe:function(){}}}}),
+          signOut:unavailable,signInWithPassword:unavailable,signUp:unavailable,
+          resetPasswordForEmail:unavailable,updateUser:unavailable
+        },
+        storage:{from:()=>({getPublicUrl:()=>({data:{publicUrl:""}})})}
+      };
+    })();
 
 /* ZERO43 VISITOR ANALYTICS */
 let lastTrackedPage = "";
