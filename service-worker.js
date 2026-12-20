@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-remove-sibabalwe-records-20261217";
+const CACHE_NAME = "zero43-navigation-fix-20261220";
 
 const APP_FILES = [
   "./",
