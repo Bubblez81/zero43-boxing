@@ -5421,29 +5421,89 @@ async function removeRequestedSibabalweEntriesEverywhere() {
 }
 
 async function forceRefreshAsandaGingqiProfile() {
-  const bio = "Asanda “Dynamite” Gingqi is a South African professional boxer from Mdantsane, Eastern Cape. He is a two-time South African national champion, having won titles at featherweight and junior lightweight. He lost his South African junior-lightweight title to Katlego Khanyisa in September 2026 and moved up to junior welterweight. In December 2026 he defeated Gift Bholo by unanimous decision. His 2026 training team is Mnyamezeli Shosha and Miniyakhe Sityata. Mnyamezeli Shosha is also listed as his manager, and he is associated with Xaba Boxing Academy in Mdantsane. His reported professional record is 17 wins, 3 losses and 9 knockouts.";
-  await pool.query(`
+  const boxrecUrl = "https://boxrec.com/en/box-pro/842960";
+  const fightannexUrl = "https://fightannex.com/en/fighters/asanda-gingqi";
+  const bio = "Asanda “Dynamite” Gingqi is a South African professional boxer from Mdantsane, Eastern Cape. BoxRec profile #842960 lists him at 17 wins, 3 losses and no draws, with 9 knockouts across 20 professional bouts from 30 June 2018 to 13 December 2026. He is a two-time South African national champion, having won titles at featherweight and junior lightweight. He lost his South African junior-lightweight title to Katlego Khanyisa in September 2026 and moved up to the super-lightweight (junior-welterweight) division. His latest listed result is a unanimous-decision win over Gift Bholo on 13 December 2026. His training team is Mnyamezeli Shosha and Miniyakhe Sityatha at Xaba Boxing Academy in Mdantsane. Mnyamezeli Shosha is listed in ZERO43's existing team research as his manager. He has a documented promotional association with Xaba Boxing Promotions and promoter Ayanda Matiti; this is not presented as an exclusive contract.";
+  const updated = await pool.query(`
     UPDATE zero43_national_fighters
     SET full_name='Asanda Gingqi',
         normalized_name='asanda gingqi',
         ring_name='Dynamite',
         gender='Male',
         career_type='professional',
-        weight_division='Junior Welterweight',
+        weight_division='Super Lightweight',
         location='Mdantsane, Eastern Cape, South Africa',
         wins=17, losses=3, draws=0, no_contests=0, ko_wins=9,
+        career_start_year=2018, career_end_year=2026,
         biography=$1,
-        trainer='Mnyamezeli Shosha and Miniyakhe Sityata (co-trainers, 2026)',
-        manager='Mnyamezeli Shosha',
+        trainer='Mnyamezeli Shosha; Miniyakhe Sityatha',
+        manager='Mnyamezeli Shosha (listed in existing ZERO43 team research)',
         gym='Xaba Boxing Academy, Mdantsane',
-        source_url='https://theherald.co.za/sport/2026-11-18-gingqi-jumps-two-divisions-in-career-revival-mission/',
-        source_name='The Herald; TimesLIVE; Daily Dispatch; Ink Sport; FightAnnex; Boxing South Africa',
+        promoter='Xaba Boxing Promotions (Ayanda Matiti; documented promotional association, exclusive contract not confirmed)',
+        source_url=$2,
+        source_name='BoxRec #842960; FightAnnex; Boxing South Africa; The Herald; TimesLIVE; Daily Dispatch; Ink Sport',
         source_checked_at=NOW(),
         verification_status='in_review',
         updated_at=NOW()
     WHERE normalized_name='asanda gingqi' OR LOWER(TRIM(full_name))='asanda gingqi'
-  `);
-  console.log("ZERO43 Asanda Gingqi profile force-refreshed with current 2026 team details and source.");
+    RETURNING id, full_name
+  `, [bio, boxrecUrl]);
+  if (!updated.rows.length) {
+    console.warn("ZERO43 Asanda Gingqi profile refresh found no existing Vault row; no duplicate was created.");
+    return;
+  }
+  const fighterId = updated.rows[0].id;
+  const bouts = [
+    {opponent:"Gift Bholo",date:"2026-12-13",result:"win",method:"Unanimous decision",rounds:"8/8",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists W-UD; latest supplied result."},
+    {opponent:"Katlego Khanyisa",date:"2026-09-26",result:"loss",method:"Technical knockout",rounds:"10/12",venue:"Hope School, Summerpride, KuGompo City, Eastern Cape",notes:"BoxRec lists L-TKO; Boxing South Africa South African Super Featherweight title bout."},
+    {opponent:"Azinga Fuzile",date:"2026-04-24",result:"loss",method:"Majority decision",rounds:"10/10",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists L-MD."},
+    {opponent:"Lubabalo Kweyi",date:"2025-12-19",result:"win",method:"Unanimous decision",rounds:"12/12",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists W-UD; Boxing South Africa South African Super Featherweight title bout."},
+    {opponent:"Tony Rashid",date:"2025-06-29",result:"win",method:"Unanimous decision",rounds:"10/10",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists W-UD; vacant African Boxing Union African Super Featherweight title bout."},
+    {opponent:"Khanyiseni Mbokazi",date:"2024-12-14",result:"win",method:"Technical knockout",rounds:"10/12",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists W-TKO; Boxing South Africa South African Super Featherweight title bout."},
+    {opponent:"Jufel Salina",date:"2024-06-30",result:"win",method:"Knockout",rounds:"5/10",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists W-KO."},
+    {opponent:"Thembani Mbangatha",date:"2023-12-16",result:"win",method:"Unanimous decision",rounds:"12/12",venue:"International Convention Centre, East London, Eastern Cape",notes:"BoxRec lists W-UD; Boxing South Africa South African Super Featherweight title bout."},
+    {opponent:"Sifiso Hlongwane",date:"2023-08-20",result:"win",method:"Unanimous decision",rounds:"12/12",venue:"Orlando Community Hall, Soweto, Gauteng",notes:"BoxRec lists W-UD; vacant Boxing South Africa South African Super Featherweight title bout."},
+    {opponent:"Sibusiso Zingange",date:"2023-03-31",result:"win",method:"Technical knockout",rounds:"7/8",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists W-TKO; opponent reportedly dislocated his right shoulder."},
+    {opponent:"Jeff Magagane",date:"2022-09-25",result:"loss",method:"Unanimous decision",rounds:"12/12",venue:"Portuguese Hall, Johannesburg, Gauteng",notes:"BoxRec lists L-UD; Boxing South Africa South African Featherweight title bout."},
+    {opponent:"Zolisa Batyi",date:"2022-05-28",result:"win",method:"Unanimous decision",rounds:"12/12",venue:"International Convention Centre, East London, Eastern Cape",notes:"BoxRec lists W-UD; Boxing South Africa South African Featherweight title bout."},
+    {opponent:"Sithembiso Maduna",date:"2022-03-27",result:"win",method:"Technical knockout",rounds:"11/12",venue:"International Convention Centre, East London, Eastern Cape",notes:"BoxRec lists W-TKO; Boxing South Africa South African Featherweight title bout."},
+    {opponent:"Abdulaziz Kunert",date:"2021-09-26",result:"win",method:"Split decision",rounds:"12/12",venue:"Booysens Boxing Club, Johannesburg, Gauteng",notes:"BoxRec lists W-SD; vacant Boxing South Africa South African Featherweight title bout."},
+    {opponent:"Thato Bonokoane",date:"2020-03-08",result:"win",method:"Unanimous decision",rounds:"10/10",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists W-UD."},
+    {opponent:"Mvuzo Kotobe",date:"2019-07-28",result:"win",method:"Knockout",rounds:"1/6",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists W-KO."},
+    {opponent:"Tello Lithebe",date:"2019-04-07",result:"win",method:"Knockout",rounds:"1/6",venue:"Nangoza Jebe Hall, Gqeberha, Eastern Cape",notes:"BoxRec lists W-KO."},
+    {opponent:"Odwa Mbotyeni",date:"2018-12-09",result:"win",method:"Technical knockout",rounds:"1/6",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists W-TKO."},
+    {opponent:"Anele Ntsodo",date:"2018-07-29",result:"win",method:"Technical knockout",rounds:"2/4",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec lists W-TKO."},
+    {opponent:"Anda Kethevu",date:"2018-06-30",result:"win",method:"Technical knockout",rounds:"2/6",venue:"Mdantsane Indoor Sports Centre, Mdantsane, Eastern Cape",notes:"BoxRec lists W-TKO; professional debut."}
+  ];
+  let added = 0, refreshed = 0;
+  for (const bout of bouts) {
+    const existing = await pool.query(`
+      SELECT id FROM zero43_national_fight_history
+      WHERE national_fighter_id=$1::uuid
+        AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2))
+        AND fight_date=$3::date
+        AND career_type='professional'
+      ORDER BY fight_date DESC NULLS LAST LIMIT 1
+    `, [fighterId, bout.opponent, bout.date]);
+    if (existing.rows.length) {
+      await pool.query(`
+        UPDATE zero43_national_fight_history
+        SET opponent_name=$2, fight_date=$3::date, event_name='Professional bout',
+            result=$4, method=$5, rounds=$6, source_url=$7, notes=$8, career_type='professional'
+        WHERE id=$1::uuid
+      `, [existing.rows[0].id, bout.opponent, bout.date, bout.result, bout.method, bout.rounds, boxrecUrl, bout.venue + '. ' + bout.notes]);
+      refreshed++;
+    } else {
+      await pool.query(`
+        INSERT INTO zero43_national_fight_history
+        (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,source_url,notes,career_type)
+        VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,'Professional bout',$4,$5,$6,$7,$8,'professional')
+      `, [fighterId, bout.opponent, bout.date, bout.result, bout.method, bout.rounds, boxrecUrl, bout.venue + '. ' + bout.notes]);
+      added++;
+    }
+  }
+  console.log("ZERO43 Asanda Gingqi profile refreshed:", updated.rows[0].full_name,
+    "| BoxRec ID 842960 | 20 professional bouts | added:", added, "| refreshed:", refreshed);
 }
 
 async function ensureSiphamandlaBaleniProfile() {
