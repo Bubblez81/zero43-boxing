@@ -1464,7 +1464,7 @@ async function ensureAlexKabanguProfile() {
        WHERE NOT EXISTS (
          SELECT 1 FROM zero43_national_fight_history
          WHERE national_fighter_id=$1::uuid AND fight_date=$3::date
-           AND LOWER(TRIM(opponent_name::text))=LOWER(TRIM($2))
+           AND LOWER(TRIM(opponent_name::text))=LOWER(TRIM($2::text))
            AND career_type='professional'
        )`,
       [fighterId,opponent,date,result,method,sourceUrl,source]
