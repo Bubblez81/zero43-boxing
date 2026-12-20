@@ -6178,6 +6178,10 @@ initializeNetworkTables()
       console.log(`ZERO43 Boxing API running on port ${PORT}`);
       console.log("ZERO43 boxing network tables are ready.");
     });
+    // Run Anele's profile refresh immediately and independently of the larger startup import queue.
+    void ensureAneleGcwabazaProfile().catch((aneleError) => {
+      console.error("ZERO43 Anele Gcwabaza immediate profile refresh failed:", aneleError.stack || aneleError.message);
+    });
     // Seed and refresh Vault biographies after the API starts accepting requests.
     // This keeps Render's health check responsive while the larger import pass runs.
     void (async () => {
@@ -6215,12 +6219,6 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
-        // Anele Gcwabaza must refresh independently of failures in the bulk boxer import.
-        try {
-          await ensureAneleGcwabazaProfile();
-        } catch (aneleError) {
-          console.error("ZERO43 Anele Gcwabaza profile refresh failed:", aneleError.stack || aneleError.message);
-        }
         // Refresh Abenathi Magoqoza's existing profile, biography and BoxRec bout history.
         try {
           await ensureAbenathiMagoqozaProfile();
