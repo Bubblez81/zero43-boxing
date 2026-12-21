@@ -6958,6 +6958,50 @@ async function ensureGcinaMakhobaProfile() {
   console.log('ZERO43 Gcina Makhoba refreshed in place; 9-5-1, 3 KOs; 15 bouts; inserted:',added,'refreshed:',refreshed,'duplicates removed:',Math.max(0,matches.rows.length-1));
 }
 
+async function ensureNqabaDantileCurrentProfile() {
+  const name = "Nqaba Dantile";
+  const normalized = "nqaba dantile";
+  const source = "https://inksport.co.za/2026/02/11/dantile-joins-ground-up-promotions/";
+  const biography = "Nqaba Dantile is an undefeated South African professional boxer from Khayelitsha, Western Cape. His supplied BoxRec record lists five wins, no losses and no draws, with two knockout victories across five professional bouts from December 2023 to May 2026. He won the Western Cape Mini-Flyweight (Strawweight) title by unanimous decision over reigning champion Sandiso Centane on 14 December 2025. His latest listed victory was a fifth-round TKO over Anele Hashe on 23 May 2026 at Jan Smuts Stadium in East London. Ink Sport reported that Dantile is trained by Jongi Kamko at Grassroots Academy in Khayelitsha and joined Ground Up Sports Promotions in February 2026. The Boxing South Africa November 2026 men's ratings list him at No. 3 in Junior Flyweight. His manager has not been independently confirmed.";
+  const notes = "BOXREC BOUT HISTORY supplied for ZERO43 profile: 23 May 2026 vs Anele Hashe — win by TKO, round 5 of 8, Jan Smuts Stadium, East London; 14 Dec 2025 vs Sandiso Centane — win by unanimous decision, 10 rounds, SN Gym, Diep River, Cape Town; 31 Aug 2025 vs Avuyile Soga — win by TKO, round 3 of 6, Orient Theatre, East London; 25 May 2025 vs Athenkosi Tunzi — win by unanimous decision, 6 rounds, Orient Theatre, East London; 1 Dec 2023 vs Lwando Mtshontshi — win by unanimous decision, 4 rounds, Vibrant Sports Studio, Cape Town. Record 5-0-0, 2 KO wins. Title: Western Cape Mini-Flyweight / Strawweight Champion, won against Sandiso Centane on 14 Dec 2025. BSA November 2026 men's Junior Flyweight ratings: #3. Note: BSA rating division is preserved as published and is distinct from the 105 lb Mini-Flyweight/Minimumweight terminology used for his fight record. Manager not publicly confirmed. Promotional affiliation Ground Up Sports Promotions, reported 11 Feb 2026 by Ink Sport.";
+  const updated = await pool.query(
+    `UPDATE zero43_national_fighters
+       SET full_name=$1, normalized_name=$2, ring_name='Not publicly confirmed',
+           gender='Male', career_type='professional',
+           weight_division='Minimumweight (Mini-Flyweight / Strawweight)',
+           location='Khayelitsha, Western Cape, South Africa',
+           wins=5, losses=0, draws=0, no_contests=0, ko_wins=2,
+           career_start_year=2023, career_end_year=2026,
+           biography=$3, source_url=$4,
+           source_name='BoxRec bout history supplied for ZERO43; Ink Sport; Boxing South Africa November 2026 ratings',
+           source_checked_at=NOW(), trainer='Jongi Kamko',
+           manager='Not publicly confirmed', coach='Jongi Kamko',
+           gym='Grassroots Academy, Khayelitsha',
+           promoter='Ground Up Sports Promotions',
+           private_notes=$5, verification_status='in_review',
+           updated_at=NOW()
+       WHERE normalized_name=$2 OR LOWER(TRIM(full_name))=LOWER(TRIM($1))
+       RETURNING id`,
+    [name, normalized, biography, source, notes]
+  );
+  if (!updated.rows.length) {
+    await pool.query(
+      `INSERT INTO zero43_national_fighters
+       (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
+        wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
+        verification_status,source_url,source_name,source_checked_at,trainer,manager,coach,gym,promoter,private_notes)
+       VALUES(gen_random_uuid(),$1,$2,'Not publicly confirmed','Male','professional',
+        'Minimumweight (Mini-Flyweight / Strawweight)','Khayelitsha, Western Cape, South Africa',
+        5,0,0,0,2,2023,2026,$3,'in_review',$4,
+        'BoxRec bout history supplied for ZERO43; Ink Sport; Boxing South Africa November 2026 ratings',
+        NOW(),'Jongi Kamko','Not publicly confirmed','Jongi Kamko',
+        'Grassroots Academy, Khayelitsha','Ground Up Sports Promotions',$5)`,
+      [name, normalized, biography, source, notes]
+    );
+  }
+  console.log("ZERO43 Nqaba Dantile profile refreshed in place: 5-0-0, 2 KOs; Ground Up Sports Promotions.");
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -7381,6 +7425,7 @@ initializeNetworkTables()
       await ensureFifthTenDecember2026BoxerProfiles();
       await ensureSixthTenDecember2026BoxerProfiles();
       await ensureSeventhTenDecember2026BoxerProfiles();
+      await ensureNqabaDantileCurrentProfile();
       await ensureKuGompoDecember2026TenProfiles();
       await ensureDecember2026BoxerProfiles();
       await ensureBAlphabetProfiles();
