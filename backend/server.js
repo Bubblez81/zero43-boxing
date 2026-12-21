@@ -4203,7 +4203,11 @@ app.get("/api/matchmaker/search",async(req,res)=>{
 
     const bsaDivisionOpponents=divisionRatings.rows.filter(x=>x.full_name.toLowerCase()!==target.full_name.toLowerCase());
     // Enforce the ZERO43 same-promotional-stable exclusion across Vault and BSA-ranked suggestions.
-    const promotionKey=value=>String(value||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+    const promotionKey=value=>{
+      const raw=String(value||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+      if(/ground\s*up/.test(raw)&&/promotion/.test(raw))return "ground up sports promotions";
+      return raw;
+    };
     const targetPromotion=promotionKey(target.promoter);
     const promoterRows=await pool.query("SELECT normalized_name,promoter FROM zero43_national_fighters WHERE COALESCE(BTRIM(promoter),'')<>''");
     const promoterByName=new Map(promoterRows.rows.map(row=>[String(row.normalized_name||"").trim().toLowerCase(),row.promoter]));
@@ -7357,7 +7361,7 @@ async function migrateSisekoTeyiseIdentity() {
            manager=COALESCE(NULLIF(manager,''),'Bongani Bozo'),
            gym=CASE WHEN gym IS NULL OR gym='' OR LOWER(gym)='not publicly confirmed'
                     THEN 'All Stars Boxing Academy (early development; current gym unconfirmed)' ELSE gym END,
-           promoter=COALESCE(NULLIF(promoter,''),'GroundUp Promotions'),
+           promoter='Ground Up Sports Promotions',
            biography=REPLACE(COALESCE(biography,''),'Teyisi','Teyise'),
            private_notes=REPLACE(COALESCE(private_notes,''),'Teyisi','Teyise'),
            wins=GREATEST(wins,10), losses=0, draws=0, no_contests=COALESCE(no_contests,0),
