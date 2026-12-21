@@ -378,6 +378,33 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 .matchmaker-shortlist-verdict strong{display:block;color:#f1d58e;font-size:11px;letter-spacing:1px;margin-bottom:5px}
 .matchmaker-shortlist-warning{grid-column:1/-1;color:#e8c57a;font-size:12px;line-height:1.6;padding:12px;background:#211b10;border:1px solid #5b4828}
 @media(max-width:700px){.matchmaker-professional-shortlist{padding:13px}.matchmaker-shortlist-grid{grid-template-columns:1fr}.matchmaker-shortlist-card{padding:12px}}
+/* ZERO43 PROMOTER INTELLIGENCE — PHOTO-LED MATCHUP PRESENTATION */
+.matchmaker-featured-matchup{padding:clamp(16px,3vw,28px);border:1px solid #806331;border-radius:7px;background:linear-gradient(145deg,#201a10,#0c0c0c);margin:16px 0}
+.matchmaker-matchup-title{font-size:clamp(22px,4vw,36px);line-height:1.12;color:#f1d58e;margin:8px 0}
+.matchmaker-matchup-division{font-size:10px;letter-spacing:1.3px;color:#b9a477;margin-bottom:18px}
+.matchmaker-faceoff{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(0,1fr);gap:12px;align-items:center}
+.matchmaker-face-side{text-align:center;min-width:0}
+.matchmaker-face-frame{width:100%;max-width:240px;aspect-ratio:4/5;margin:0 auto 10px;border:1px solid #806331;border-radius:5px;overflow:hidden;background:#111}
+.matchmaker-face{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.matchmaker-face-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;color:#8d8068;font-size:10px;letter-spacing:1px;background:linear-gradient(145deg,#1b1b1b,#090909)}
+.matchmaker-face-side strong{display:block;color:#f4e5bf;font-size:clamp(13px,2vw,18px)}
+.matchmaker-face-side small{display:block;color:#aaa;font-size:10px;line-height:1.5;margin-top:5px}
+.matchmaker-face-vs{font-weight:1000;color:#d6ad55;font-size:14px;text-align:center}
+.matchmaker-matchup-copy{margin-top:20px;border-top:1px solid #403728;padding-top:14px}
+.matchmaker-matchup-copy h4,.matchmaker-alternative-details h5{font-size:10px;letter-spacing:1.2px;color:#d6ad55;margin:13px 0 5px}
+.matchmaker-matchup-copy p,.matchmaker-alternative-details>p:not(.matchmaker-help){font-size:13px;line-height:1.75;color:#c9c3b8;margin:0 0 8px}
+.matchmaker-other-opponents{margin:24px 0}
+.matchmaker-other-opponents>h3{font-size:20px;color:#f1d58e;margin:0 0 5px}
+.matchmaker-alternative-card{padding:16px;margin:12px 0;border:1px solid #39332a;border-radius:5px;background:#101010}
+.matchmaker-alternative-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
+.matchmaker-alternative-row .matchmaker-face-frame{max-width:120px;margin:0}
+.matchmaker-alternative-details h4{font-size:18px;color:#f4e5bf;margin:0 0 5px}
+.matchmaker-alternative-details h5{margin-top:12px}
+.matchmaker-searched-boxer-panel{padding:17px;border:1px solid #806331;border-radius:5px;background:linear-gradient(120deg,#211b10,#0b0b0b);margin:18px 0}
+.matchmaker-searched-profile{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}
+.matchmaker-searched-profile .matchmaker-face-frame{max-width:112px;margin:0}
+.matchmaker-searched-details h3{font-size:22px;color:#f1d58e;margin:0 0 6px}
+@media(max-width:560px){.matchmaker-faceoff{gap:6px;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr)}.matchmaker-face-side small{font-size:9px}.matchmaker-alternative-row{grid-template-columns:88px minmax(0,1fr);gap:11px}.matchmaker-alternative-row .matchmaker-face-frame{max-width:88px}.matchmaker-searched-profile{grid-template-columns:88px minmax(0,1fr)}.matchmaker-searched-profile .matchmaker-face-frame{max-width:88px}}
 /* FUNCTIONAL BOXING NETWORK PAGES */
 .network-page-heading{padding:30px 0 18px;border-bottom:1px solid #342b1c}
 .network-page-heading h2{font-size:clamp(32px,5vw,54px);letter-spacing:1px;margin:8px 0;color:#f4d995}
@@ -3250,87 +3277,104 @@ function loadPromoterDesk(){
 }
 function buildPromoterProfessionalShortlist(target,data,results){
  const suggestions=Array.isArray(data.bsa_matchmaking_suggestions)?data.bsa_matchmaking_suggestions:[];
+ const divisionRanks=Array.isArray(data.bsa_division_opponents)?data.bsa_division_opponents:[];
  const domestic=Array.isArray(data.candidates)?data.candidates:[];
  const international=Array.isArray(data.international_opponents)?data.international_opponents:[];
- const targetName=String(target.full_name||target.name||"").trim().toLowerCase();
- const seen=new Set([targetName]);
- const pool=[];
- const add=(fighter,kind)=>{
-  if(!fighter)return;
-  const name=String(fighter.full_name||fighter.name||"").trim();
-  const key=name.toLowerCase();
-  if(!key||seen.has(key))return;
-  seen.add(key);
-  pool.push({fighter,kind});
- };
- // Preserve the already identified matchup as the first shortlist option.
- suggestions.forEach((x)=>add(x,"EXISTING RANKED MATCHUP"));
- domestic.forEach((x)=>add(x,"DOMESTIC ALTERNATIVE"));
- international.forEach((x)=>add(x,"INTERNATIONAL ALTERNATIVE"));
- const targetWins=Number(target.wins||0),targetLosses=Number(target.losses||0);
+ const cleanName=f=>String(f&& (f.full_name||f.name)||"").trim();
+ const key=f=>cleanName(f).toLowerCase().replace(/\s+/g," ");
+ const seen=new Set([key(target)]),ranked=[],vault=[];
+ const add=(f,kind,list)=>{const k=key(f);if(!k||seen.has(k))return;seen.add(k);list.push({fighter:f,kind});};
+ suggestions.forEach(f=>add(f,"EXISTING RANKED MATCHUP",ranked));
+ divisionRanks.forEach(f=>add(f,"BSA RANKED OPPONENT",ranked));
+ domestic.forEach(f=>add(f,"DOMESTIC ALTERNATIVE",vault));
+ international.forEach(f=>add(f,"INTERNATIONAL ALTERNATIVE",vault));
+ const record=f=>({w:Number(f.wins||0),l:Number(f.losses||0),d:Number(f.draws||0),nc:Number(f.no_contests||0),b:Number(f.total_bouts!=null?f.total_bouts:(Number(f.wins||0)+Number(f.losses||0)+Number(f.draws||0)+Number(f.no_contests||0)))});
+ const tr=record(target);
  const score=item=>{
-  const f=item.fighter;
-  const verified=String(f.verification_status||"").toLowerCase()==="verified"?30:0;
+  const f=item.fighter,r=record(f);
+  const status=String(f.verification_status||"").toLowerCase();
+  const verified=status==="verified"?30:status==="in_review"?12:0;
   const active=f.boxrec_current_active?12:0;
-  const bouts=Number(f.total_bouts||0);
-  const recordGap=Math.abs(Number(f.wins||0)-targetWins)*2+Math.abs(Number(f.losses||0)-targetLosses);
-  const divisionMatch=String(f.weight_division||"").toLowerCase()===String(target.weight_division||"").toLowerCase()?20:0;
-  const genderMatch=String(f.gender||"").toLowerCase()===String(target.gender||"").toLowerCase()?20:0;
-  return verified+active+divisionMatch+genderMatch+Math.min(bouts,20)-recordGap;
+  const division=String(f.weight_division||"").toLowerCase()===String(target.weight_division||"").toLowerCase()?25:0;
+  const gender=String(f.gender||"").toLowerCase()===String(target.gender||"").toLowerCase()?20:0;
+  const experience=Math.max(0,16-Math.abs(r.b-tr.b)*1.4);
+  const balance=Math.max(0,12-(Math.abs(r.w-tr.w)*1.5+Math.abs(r.l-tr.l)));
+  return verified+active+division+gender+experience+balance;
  };
- const first=pool.shift();
- const remaining=pool.sort((a,b)=>score(b)-score(a));
+ ranked.sort((a,b)=>(a.fighter.designation==="champion"?0:1)-(b.fighter.designation==="champion"?0:1)||Number(a.fighter.rank_position||999)-Number(b.fighter.rank_position||999));
+ vault.sort((a,b)=>score(b)-score(a));
  const selected=[];
- if(first)selected.push(first);
- while(selected.length<3&&remaining.length)selected.push(remaining.shift());
- // If there is no ranked lead, use the strongest sourced same-division alternative first.
- if(!first&&selected.length>1)selected.sort((a,b)=>score(b)-score(a));
+ ranked.slice(0,2).forEach(x=>selected.push(x));
+ for(const x of vault){if(selected.length>=3)break;selected.push(x);}
+ for(const x of ranked.slice(2)){if(selected.length>=3)break;selected.push(x);}
+ const photoUrl=f=>{
+  const direct=String(f&&(f.photo_url||f.profile_photo_url||f.image_url)||"").trim();
+  if(/^https?:\/\//i.test(direct))return direct;
+  const p=getZero43FighterPhoto(f);return /^https?:\/\//i.test(p)?p:"";
+ };
+ const image=(f,alt)=>{
+  const wrap=matchmakerEl("div","matchmaker-face-frame"),src=photoUrl(f);
+  if(src){const img=document.createElement("img");img.className="matchmaker-face";img.src=src;img.alt=alt||cleanName(f);img.loading="lazy";img.onerror=function(){this.replaceWith(matchmakerEl("div","matchmaker-face-placeholder","PHOTO NOT AVAILABLE"));};img.addEventListener("click",()=>showPromoterDeskPhoto(src,alt||cleanName(f)));wrap.appendChild(img);}
+  else wrap.appendChild(matchmakerEl("div","matchmaker-face-placeholder","PHOTO NOT AVAILABLE"));
+  return wrap;
+ };
+ const rankLabel=f=>f.designation==="champion"?"BSA CHAMPION":f.rank_position!=null?"BSA #"+f.rank_position:"";
+ const recordLabel=f=>{
+  if(f.source_type==="BSA_RANKING"||f.verification_status==="bsa_ranking_only")return "Professional record not confirmed in ZERO43";
+  const r=record(f);return r.w+"-"+r.l+"-"+r.d+"-"+r.nc+" · "+r.b+" bouts";
+ };
+ const loc=f=>String(f.province||f.location||"").trim();
  const section=matchmakerEl("section","matchmaker-professional-shortlist");
- const top=matchmakerEl("div","matchmaker-shortlist-heading");
- top.append(matchmakerEl("div","matchmaker-shortlist-kicker","ZERO43 BOXING NETWORK · PROMOTER INTELLIGENCE"),matchmakerEl("h3","","PROFESSIONAL MATCHMAKING SHORTLIST"),matchmakerEl("p","","Three carefully selected opponent options for the searched boxer. The shortlist prioritises relevant division, available records, published rankings and competitive experience."));
- section.appendChild(top);
- const count=matchmakerEl("div","matchmaker-shortlist-count",selected.length+" OPPONENT OPTION"+(selected.length===1?"":"S")+" · SEARCHED BOXER SHOWN FOURTH");
- section.appendChild(count);
- const list=matchmakerEl("div","matchmaker-shortlist-grid");
- selected.forEach((item,index)=>{
-  const f=item.fighter,featured=index===2;
-  const card=matchmakerEl("article","matchmaker-shortlist-card"+(featured?" featured":""));
-  const header=matchmakerEl("div","matchmaker-shortlist-card-head");
-  header.append(matchmakerEl("span","matchmaker-shortlist-number",String(index+1).padStart(2,"0")),matchmakerEl("span","matchmaker-shortlist-role",featured?"ZERO43 FEATURED RECOMMENDATION":index===0?"EXISTING MATCHUP":"SELECTED OPPONENT"));
-  card.appendChild(header);
-  const body=f.source_type==="BSA_RANKING"?renderBsaRankingLead(f):renderVaultBoxerCard(f,item.kind);
-  body.classList.add("matchmaker-shortlist-boxer");
-  card.appendChild(body);
-  const reason=matchmakerEl("p","matchmaker-shortlist-reason","");
-  if(featured){
-   const record=[Number(f.wins||0),Number(f.losses||0),Number(f.draws||0)].join("-");
-   const bouts=Number(f.total_bouts||0);
-   const rank=f.designation==="champion"?"BSA champion":f.rank_position!=null?"BSA ranked #"+f.rank_position:"";
-   const activity=f.boxrec_current_active?"recent activity is recorded":"recent activity still needs confirmation";
-   const evidence=[rank,bouts?bouts+" recorded professional bouts":"professional bout total not confirmed",activity].filter(Boolean).join("; ");
-   reason.textContent="WHY ZERO43 FAVOURS THIS OPTION: "+record+" record"+(evidence?". "+evidence+".":"; record details are limited.")+" It offers a sourced same-division matchup to assess. Style compatibility, recent form, weight agreement and availability are not established by rankings alone and must be checked before an offer.";
-  }else if(index===0&&item.kind==="EXISTING RANKED MATCHUP"){
-   reason.textContent=f.matchmaking_reason||"WHY IT IS INCLUDED: This matchup was already identified by the ranking search and gives the promoter an immediate option to assess.";
-  }else{
-   reason.textContent="WHY IT IS INCLUDED: An additional sourced opponent option from the available "+(item.kind==="INTERNATIONAL ALTERNATIVE"?"international":"domestic")+" records. Compare recent form, experience and weight before making an offer.";
-  }
-  card.appendChild(reason);list.appendChild(card);
- });
- if(selected.length<3){
-  const shortage=matchmakerEl("p","matchmaker-shortlist-warning","Only "+selected.length+" suitable sourced opponent option"+(selected.length===1?" was":"s were")+" available in the current records. ZERO43 will not invent extra opponents; add verified same-division profiles to expand this shortlist.");
-  section.appendChild(shortage);
+ const heading=matchmakerEl("div","matchmaker-shortlist-heading");
+ heading.append(matchmakerEl("div","matchmaker-shortlist-kicker","ZERO43 BOXING NETWORK · PROMOTER INTELLIGENCE"),matchmakerEl("h3","","PROFESSIONAL MATCHMAKING PROPOSAL"),matchmakerEl("p","","A focused shortlist built around the searched boxer. Each opponent is assessed individually using available division, ranking, record, experience and location evidence."));
+ section.append(heading,matchmakerEl("div","matchmaker-shortlist-count",selected.length+" OPPONENT OPTIONS · SEARCHED BOXER IN POSITION 04"));
+ if(selected.length){
+  const lead=selected[0],f=lead.fighter,hero=matchmakerEl("article","matchmaker-featured-matchup");
+  const htop=matchmakerEl("div","matchmaker-shortlist-card-head");
+  htop.append(matchmakerEl("span","matchmaker-shortlist-number","01"),matchmakerEl("span","matchmaker-shortlist-role",lead.kind==="EXISTING RANKED MATCHUP"?"EXISTING RANKED MATCHUP":"LEAD MATCHUP PROPOSAL"));
+  hero.append(htop,matchmakerEl("h2","matchmaker-matchup-title",cleanName(target)+" vs "+cleanName(f)),matchmakerEl("div","matchmaker-matchup-division",(target.weight_division||"DIVISION NOT CONFIRMED").toUpperCase()+" · "+(target.location||"LOCATION NOT LISTED").toUpperCase()+" vs "+(loc(f)||"LOCATION NOT LISTED").toUpperCase()));
+  const faces=matchmakerEl("div","matchmaker-faceoff");
+  const left=matchmakerEl("div","matchmaker-face-side");left.append(image(target,cleanName(target)),matchmakerEl("strong","",cleanName(target)),matchmakerEl("small","",recordLabel(target)));
+  const right=matchmakerEl("div","matchmaker-face-side");right.append(image(f,cleanName(f)),matchmakerEl("strong","",cleanName(f)),matchmakerEl("small","",[rankLabel(f),recordLabel(f),loc(f)].filter(Boolean).join(" · ")));
+  faces.append(left,matchmakerEl("div","matchmaker-face-vs","VS"),right);hero.appendChild(faces);
+  const copy=matchmakerEl("div","matchmaker-matchup-copy");
+  const targetLoc=String(target.location||"").trim(),oppLoc=loc(f),regional=targetLoc&&oppLoc?(targetLoc.toLowerCase()===oppLoc.toLowerCase()?"The shared regional connection offers a natural local-event storyline.":"The "+targetLoc+" versus "+oppLoc+" angle gives promoters a clear regional storyline."):"The event geography can be developed once both fighters' current bases are confirmed.";
+  const ranking=rankLabel(f)?cleanName(f)+"'s "+rankLabel(f)+" standing provides a ranking-based sporting narrative.":"No published ranking for this opponent is confirmed in the available record.";
+  const exp=record(f).b&&tr.b?"The available records show "+cleanName(target)+" at "+tr.b+" bouts and "+cleanName(f)+" at "+record(f).b+" bouts, giving the matchmaker a concrete experience comparison.":"A reliable bout-count comparison is not yet available for both fighters.";
+  copy.append(matchmakerEl("h4","","WHY THIS FIGHT MAKES SENSE"),matchmakerEl("p","",ranking+" "+exp+" The matchup is worth assessing in the "+(target.weight_division||"recorded")+" division; competitive suitability still depends on current form, styles, weight agreement and availability."),matchmakerEl("h4","","WHAT MAKES IT MARKETABLE"),matchmakerEl("p","",regional+" A clear division and ranking storyline can help communicate the sporting stakes to boxing fans, provided ranking and eligibility details are reconfirmed."),matchmakerEl("h4","","ZERO43 VERDICT"),matchmakerEl("p","",rankLabel(f)?"A relevant ranking-led option to investigate first. Verify the current BSA position, professional record, licensing and availability before negotiations.":"A research lead based on the available same-division profile. Verify the record, recent activity and competitive balance before presenting it as a confirmed fight opportunity."));
+  hero.appendChild(copy);section.appendChild(hero);
  }
- const searched=matchmakerEl("article","matchmaker-shortlist-card matchmaker-searched-boxer");
- const searchedHead=matchmakerEl("div","matchmaker-shortlist-card-head");
- searchedHead.append(matchmakerEl("span","matchmaker-shortlist-number","04"),matchmakerEl("span","matchmaker-shortlist-role","PROMOTER'S SEARCHED BOXER"));
- searched.appendChild(searchedHead);
- searched.appendChild(target.source_type==="BSA_RANKING"?renderBsaRankingLead(target.bsa_rankings?.[0]||target):renderVaultBoxerCard(target,"SEARCHED BOXER"));
- searched.appendChild(matchmakerEl("p","matchmaker-shortlist-reason","The fighter at the centre of this search. The three opponent options above are assessed as potential matchups for this boxer."));
- list.appendChild(searched);section.appendChild(list);
- const verdict=matchmakerEl("div","matchmaker-shortlist-verdict");
- verdict.append(matchmakerEl("strong","","ZERO43 MATCHMAKER'S NOTE"),matchmakerEl("p","","The featured recommendation is a research-led suggestion, not a confirmed fight agreement. Matchmakers should verify current records, recent activity, weight limits, styles, licensing, medical clearance and availability before negotiations."));
- section.appendChild(verdict);
- results.appendChild(section);
+ const others=matchmakerEl("section","matchmaker-other-opponents");
+ others.append(matchmakerEl("h3","","OTHER BOXERS TO CONSIDER"),matchmakerEl("p","matchmaker-help","Alternative opponents appear below the lead matchup. Each assessment changes according to that boxer's available profile and evidence."));
+ selected.slice(1).forEach((item,i)=>{
+  const f=item.fighter,n=i+2,card=matchmakerEl("article","matchmaker-alternative-card"),head=matchmakerEl("div","matchmaker-shortlist-card-head");
+  head.append(matchmakerEl("span","matchmaker-shortlist-number",String(n).padStart(2,"0")),matchmakerEl("span","matchmaker-shortlist-role",n===3?"ZERO43 RECOMMENDED ALTERNATIVE":"ALTERNATIVE OPPONENT"));
+  const row=matchmakerEl("div","matchmaker-alternative-row"),details=matchmakerEl("div","matchmaker-alternative-details");
+  row.appendChild(image(f,cleanName(f)));
+  details.append(matchmakerEl("h4","",cleanName(f)),matchmakerEl("p","matchmaker-help",[rankLabel(f),f.weight_division||target.weight_division,loc(f),recordLabel(f)].filter(Boolean).join(" · ")));
+  const r=record(f),same=loc(f)&&target.location&&loc(f).toLowerCase()===String(target.location).toLowerCase();
+  let why=rankLabel(f)?cleanName(f)+" carries "+rankLabel(f)+" recognition, which gives this option a ranking-based context. ":"No published ranking is confirmed for "+cleanName(f)+", so this is a profile-based rather than ranking-led option. ";
+  if(r.b&&tr.b)why+="The available bout totals ("+r.b+" versus "+tr.b+") provide an experience comparison. ";
+  if(r.w||r.l||r.d)why+="The recorded "+r.w+"-"+r.l+"-"+r.d+" record should be reviewed alongside recent results before judging competitive balance. ";
+  if(same)why+="The shared regional connection may help build a local rivalry. ";
+  else if(loc(f)&&target.location)why+="The "+target.location+" and "+loc(f)+" connection offers a potential cross-region event angle. ";
+  if(item.kind==="INTERNATIONAL ALTERNATIVE")why+="An international pairing could add a cross-border dimension, subject to travel, sanctioning and licensing checks. ";
+  const market=same?"A local rivalry angle could help draw supporters from the same boxing community.":loc(f)&&target.location?"The "+target.location+" versus "+loc(f)+" angle could give the event a broader regional identity.":"The matchup can be promoted around the division and fighters' competitive records once verified.";
+  const verdict=n===3?"ZERO43's strongest available alternative by the current profile-based screening; this is a research recommendation, not a prediction or confirmed fight.":"A secondary option worth comparing against the lead matchup on form, style, weight and availability.";
+  details.append(matchmakerEl("h5","","WHY THIS FIGHT MAKES SENSE"),matchmakerEl("p","",why.trim()||"The profile matches the searched boxer's recorded division and gender. Further fight-history checks are needed."),matchmakerEl("h5","","WHAT MAKES IT MARKETABLE"),matchmakerEl("p","",market),matchmakerEl("h5","","ZERO43 VERDICT"),matchmakerEl("p","",verdict));
+  row.appendChild(details);card.append(head,row);others.appendChild(card);
+ });
+ if(selected.length<3)others.appendChild(matchmakerEl("p","matchmaker-shortlist-warning","Only "+selected.length+" suitable opponent option"+(selected.length===1?" was":"s were")+" available from current sourced records. ZERO43 will not invent additional opponents; verified same-division profiles are needed."));
+ section.appendChild(others);
+ const searched=matchmakerEl("article","matchmaker-searched-boxer-panel");
+ searched.append(matchmakerEl("div","matchmaker-shortlist-number","04"),matchmakerEl("div","matchmaker-shortlist-role","THE BOXER YOU SEARCHED"));
+ const profile=matchmakerEl("div","matchmaker-searched-profile"),info=matchmakerEl("div","matchmaker-searched-details");
+ profile.appendChild(image(target,cleanName(target)));
+ info.append(matchmakerEl("h3","",cleanName(target)+(target.ring_name?" (“"+target.ring_name+"”)":"")),matchmakerEl("p","matchmaker-help",[target.weight_division,target.location,recordLabel(target),String(target.verification_status||"").replace(/_/g," ")].filter(Boolean).join(" · ")),matchmakerEl("p","","This is the fighter at the centre of the proposal. The opponent options above are assessed as possible opportunities for this boxer."));
+ profile.appendChild(info);searched.appendChild(profile);section.appendChild(searched);
+ const note=matchmakerEl("div","matchmaker-shortlist-verdict");
+ note.append(matchmakerEl("strong","","MATCHMAKER'S DUE-DILIGENCE NOTE"),matchmakerEl("p","","These are research-led matchmaking suggestions, not confirmed fight agreements. Verify official records, recent fight history, rankings, weight, styles, licensing, medical clearance and availability before negotiations."));
+ section.appendChild(note);results.appendChild(section);
 }
 function renderApprovedPromoterDesk(root,notice,application){
  const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
