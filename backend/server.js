@@ -6771,6 +6771,47 @@ async function ensureFredyMwakiyomaProfile() {
   console.log('ZERO43 Fredy Mwakiyoma profile refreshed; 1-2-0, 1 KO; three bouts checked; added:',added,'; refreshed:',refreshed);
 }
 
+
+async function ensureGcinaMakhobaProfile() {
+  const name='Gcina Makhoba', normalized='gcina makhoba', source='https://boxrec.com/en/box-pro/817263';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='gcinamakhoba' ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){console.log('ZERO43 Gcina Makhoba refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query(`UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)`,[fighterId,d.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[d.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[d.id]);
+  }
+  const bio='Gcina “Double G” Makhoba is a South African professional boxer from KwaZulu-Natal who competes in the super-flyweight division. BoxRec profile ID 817263 lists 15 professional bouts from September 2017 to November 2026, with nine wins, five defeats and one draw, including three knockout victories. Makhoba won the vacant WBF World Super Flyweight title with a 12-round unanimous-decision victory over Robert Paradero in Dundee in December 2022. His manager, current trainer, gym and exclusive promoter are not publicly confirmed in the supplied profile.';
+  const notes='BoxRec professional profile #817263 supplied by the user on 21 December 2026: male, South African, residence KwaZulu-Natal, Super Flyweight, 9-5-1, 3 KOs, 15 bouts, 62 rounds, career 2017–2026, WBF World Super Fly title. Fifteen bouts transcribed from the supplied BoxRec page. The 29 Feb 2020 bout vs Musawenkosi Ndwandwe is BoxRec W-TD-U after accidental head clash; preserved as a win per source. Manager, current trainer, gym and exclusive promoter not stated in supplied source.';
+  await pool.query(`UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name='Double G',gender='Male',career_type='professional',weight_division='Super Flyweight',location='KwaZulu-Natal, South Africa',wins=9,losses=5,draws=1,no_contests=0,ko_wins=3,career_start_year=2017,career_end_year=2026,manager='Not publicly confirmed',trainer='Not publicly confirmed',coach='Not publicly confirmed',gym='Not publicly confirmed',promoter='Not publicly confirmed',biography=$4,source_url=$5,profile_url=$5,source_name='BoxRec professional profile #817263',source_checked_at=NOW(),private_notes=$6,verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,name,normalized,bio,source,notes]);
+  const bouts=[
+    ['Nthethelelo Magcaba','2026-11-07','loss','Technical knockout','1/10','Pietermaritzburg City Hall, KwaZulu-Natal'],
+    ['Ndabezinhle Phiri','2026-06-26','loss','Technical knockout','4/6','Fourways Farmers Market, Johannesburg, Gauteng'],
+    ['Nkosinathi Sibiya','2025-08-30','loss','Points decision','6/6','The Station Urban Space, Durban, KwaZulu-Natal'],
+    ['Charlton Malajika','2025-03-02','loss','Knockout','3/6','Emperors Palace, Kempton Park, Gauteng'],
+    ['Robert Paradero','2022-12-03','win','Unanimous decision','12/12','Dundee, KwaZulu-Natal — vacant WBF World Super Flyweight title'],
+    ['Musawenkosi Ndwandwe','2022-10-02','win','Technical knockout','2/10','Pietermaritzburg, KwaZulu-Natal'],
+    ['Enathi Stelle','2021-10-30','win','Unanimous decision','6/6','Portuguese Club, Durban, KwaZulu-Natal'],
+    ['Thulani Gumede','2021-02-27','win','Technical knockout','3/10','APN Hall, Glenmore, Durban, KwaZulu-Natal'],
+    ['Musawenkosi Ndwandwe','2020-02-29','win','Technical decision (unanimous)','5/10','Majuba TVET College, Dundee, KwaZulu-Natal — accidental head clash; decision after five rounds'],
+    ['Siphamandla Maliti','2019-10-11','draw','Points decision','4/4','Hope Street Hall, Cape Town, Western Cape'],
+    ['Musawenkosi Ndwandwe','2019-02-24','win','Technical knockout','3/6','Msane Hall, Mtubatuba, KwaZulu-Natal'],
+    ['Theo Nxayiphi','2018-12-02','loss','Technical knockout','1/6','Orient Theatre, East London, Eastern Cape'],
+    ['Mpilo Cele','2018-10-21','win','Points decision','4/4','Madadeni Community Hall, Newcastle, KwaZulu-Natal'],
+    ['Xola Gwala','2017-12-16','win','Points decision','4/4','Sanlam Centre, Empangeni, KwaZulu-Natal'],
+    ['Njabula Mkhwanazi','2017-09-16','win','Points decision','4/4','Gqikazi Hall, Nongoma, KwaZulu-Natal']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from user-supplied BoxRec profile #817263; referee and scorecard details omitted.',source];
+    if(e.rows.length){await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid`,[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,params);added++;}
+  }
+  console.log('ZERO43 Gcina Makhoba refreshed in place; 9-5-1, 3 KOs; 15 bouts; inserted:',added,'refreshed:',refreshed,'duplicates removed:',Math.max(0,matches.rows.length-1));
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -6812,6 +6853,7 @@ initializeNetworkTables()
       await ensureAkhiliSkhosanaProfile();
       await ensureAliveNtozakheProfile();
       await ensureFredyMwakiyomaProfile();
+      await ensureGcinaMakhobaProfile();
     } catch (akhiliStartupError) {
       console.error('ZERO43 Akhili Skhosana initial profile refresh failed:',akhiliStartupError.stack || akhiliStartupError.message);
     }
