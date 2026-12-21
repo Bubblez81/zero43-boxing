@@ -453,6 +453,8 @@ main{max-width:1500px;margin:0 auto;padding:26px 5% calc(90px + env(safe-area-in
 .matchmaker-summary p{color:#bbb;font-size:13px;margin:7px 0 0}
 .matchmaker-candidate,.matchmaker-card-bout{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 0;border-bottom:1px solid #343434}
 .matchmaker-candidate strong{display:block;color:#fff}.matchmaker-candidate small{display:block;margin-top:4px}
+/* Promoter Desk boxer photos can be tapped to enlarge and tapped again to restore. */
+.promoter-boxer-photo{width:82px;height:82px;flex:0 0 82px;object-fit:cover;border-radius:6px;border:1px solid #b58b36;background:#111;cursor:zoom-in;display:block;margin:0 12px 8px 0}.promoter-photo-zoom{position:fixed;inset:0;z-index:100500;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:18px;cursor:zoom-out}.promoter-photo-zoom img{max-width:min(92vw,900px);max-height:90vh;width:auto;height:auto;object-fit:contain;border:2px solid #d6ad55;border-radius:8px;box-shadow:0 12px 48px #000}
 .matchmaker-candidate p{font-size:12px;color:#bbb;margin:5px 0}
 .matchmaker-actions{display:flex;gap:7px;flex-wrap:wrap}
 .matchmaker-actions button,.matchmaker-card-bout button{font-size:10px;padding:9px}
@@ -2131,11 +2133,22 @@ function renderApprovedManagerDesk(root){
  shell.append(p,academy);root.appendChild(shell);
 }
 
+function showPromoterDeskPhoto(src,alt){
+ if(!src||!/^https?:\/\//i.test(src))return;
+ let overlay=document.getElementById("zero43PromoterPhotoZoom");
+ if(!overlay){overlay=document.createElement("div");overlay.id="zero43PromoterPhotoZoom";overlay.className="promoter-photo-zoom";overlay.setAttribute("role","button");overlay.setAttribute("aria-label","Close enlarged boxer photo");overlay.addEventListener("click",()=>overlay.remove());document.body.appendChild(overlay);}
+ const enlarged=document.createElement("img");enlarged.src=src;enlarged.alt=alt||"Boxer";enlarged.addEventListener("click",()=>overlay.remove());overlay.replaceChildren(enlarged);
+}
+function promoterDeskPhoto(src,alt){
+ if(!src||!/^https?:\/\//i.test(src))return null;
+ const img=document.createElement("img");img.className="promoter-boxer-photo";img.src=src;img.alt=alt||"Boxer";img.loading="lazy";img.title="Tap to enlarge · tap again to close";img.addEventListener("click",()=>showPromoterDeskPhoto(src,img.alt));img.onerror=function(){this.remove();};return img;
+}
 function renderBsaRankingLead(b){
- const card=matchmakerEl("article","matchmaker-candidate");
+ const card=matchmakerEl("article","matchmaker-candidate"),info=matchmakerEl("div","");
+ const photo=promoterDeskPhoto(b.photo_url||b.profile_photo_url||b.image_url,b.full_name);if(photo)card.appendChild(photo);
  const position=b.designation==="champion"?"BSA CHAMPION":b.designation==="international"?"BSA INTERNATIONAL":"BSA #"+b.rank_position;
- card.append(matchmakerEl("strong","",b.full_name),matchmakerEl("small","",[position,b.gender,b.weight_division,b.province,b.source_date?"RATINGS AS AT "+String(b.source_date).slice(0,10):"","BSA RANKING — ZERO43 PROFILE NOT VERIFIED"].filter(Boolean).join(" · ")),matchmakerEl("p","matchmaker-help",b.source_notes||"Official BSA ranking source. Fight record and licence eligibility are not verified by this ranking entry."));
- if(b.source_url){const a=matchmakerEl("a","","OPEN OFFICIAL BSA SOURCE ↗");a.href=b.source_url;a.target="_blank";a.rel="noopener noreferrer";a.style.cssText="color:#d6ad55";card.appendChild(a);}return card;
+ info.append(matchmakerEl("strong","",b.full_name),matchmakerEl("small","",[position,b.gender,b.weight_division,b.province,b.source_date?"RATINGS AS AT "+String(b.source_date).slice(0,10):"","BSA RANKING — ZERO43 PROFILE NOT VERIFIED"].filter(Boolean).join(" · ")),matchmakerEl("p","matchmaker-help",b.source_notes||"Official BSA ranking source. Fight record and licence eligibility are not verified by this ranking entry."));
+ if(b.source_url){const a=matchmakerEl("a","","OPEN OFFICIAL BSA SOURCE ↗");a.href=b.source_url;a.target="_blank";a.rel="noopener noreferrer";a.style.cssText="color:#d6ad55";card.appendChild(a);}card.appendChild(info);return card;
 }
 function renderBsaLicenseLead(b){
  const card=matchmakerEl("article","matchmaker-candidate");
@@ -2297,7 +2310,7 @@ function renderBsaLicenseLead(b){
  card.append(matchmakerEl("strong","",b.full_name),matchmakerEl("small","",["BSA REGISTER LISTING",b.licence_type,b.gender,b.province,b.register_year,String(b.verification_status||"listed").toUpperCase()].filter(Boolean).join(" · ")),matchmakerEl("p","matchmaker-help","Register listing only. This is not proof of an active licence, fight record or ZERO43 profile."));
  if(b.source_url){const a=matchmakerEl("a","","OPEN BSA REGISTER ↗");a.href=b.source_url;a.target="_blank";a.rel="noopener noreferrer";card.appendChild(a);}return card;
 }
-function renderVaultBoxerCard(f,label,targetId=""){const card=matchmakerEl("article","matchmaker-candidate"),info=matchmakerEl("div","");if(f.photo_url&&/^https?:\/\//i.test(f.photo_url)){const img=document.createElement("img");img.src=f.photo_url;img.alt=f.full_name;img.loading="lazy";img.style.cssText="width:82px;height:82px;object-fit:cover;border-radius:5px;float:left;margin:0 12px 8px 0";info.appendChild(img);}info.append(matchmakerEl("strong","",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")),matchmakerEl("small","",[label,f.career_type,f.weight_division,(f.location||"COUNTRY NOT RECORDED"),"RECORD: "+String(f.verification_status||"unverified").replace(/_/g," ").toUpperCase()].filter(Boolean).join(" · ")),matchmakerEl("p","",Number(f.wins||0)+"-"+Number(f.losses||0)+"-"+Number(f.draws||0)+"-"+Number(f.no_contests||0)+" record · "+Number(f.total_bouts||0)+" bouts"));
+function renderVaultBoxerCard(f,label,targetId=""){const card=matchmakerEl("article","matchmaker-candidate"),info=matchmakerEl("div","");const photo=promoterDeskPhoto(getZero43FighterPhoto(f),f.full_name);if(photo)card.appendChild(photo);info.append(matchmakerEl("strong","",f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")),matchmakerEl("small","",[label,f.career_type,f.weight_division,(f.location||"COUNTRY NOT RECORDED"),"RECORD: "+String(f.verification_status||"unverified").replace(/_/g," ").toUpperCase()].filter(Boolean).join(" · ")),matchmakerEl("p","",Number(f.wins||0)+"-"+Number(f.losses||0)+"-"+Number(f.draws||0)+"-"+Number(f.no_contests||0)+" record · "+Number(f.total_bouts||0)+" bouts"));
  if(f.official_rankings?.length){
   info.appendChild(matchmakerEl("strong","","PUBLISHED RANKINGS"));
   const rankList=matchmakerEl("div","matchmaker-help","");
