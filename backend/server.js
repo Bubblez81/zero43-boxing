@@ -6546,7 +6546,7 @@ async function ensureAkhiliSkhosanaProfile() {
         manager='Not publicly listed',trainer='Not publicly listed',
         coach='Not publicly listed',gym='Ferreira Boxing Gym, Cape Town, Western Cape',
         promoter='Golden Gloves Promotions (documented event appearances: Sole Survivor and Shaya Thursday; no exclusive contract confirmed)',
-        promoter='Not publicly confirmed',verification_status='in_review',
+        verification_status='in_review',
         private_notes=$6,updated_at=NOW()
       WHERE id=$1::uuid
     `,[fighterId,name,normalized,biography,source,notes]);
