@@ -3126,19 +3126,14 @@ function openFighterProfile(f){
     ['PROMOTER / PROMOTION',f.promoter||teamOverride.promoter||profileTeamFacts.promoter]
   ];
   const teamTabs=document.createElement('div');teamTabs.className='fighter-profile-team-tabs';teamTabs.style.cssText='display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0';
-  const teamValuePanel=document.createElement('div');teamValuePanel.className='fighter-profile-team-value';teamValuePanel.style.cssText='padding:16px;border:1px solid #493b20;border-radius:8px;background:#111;color:#f2f2f2;font-size:15px;font-weight:700;line-height:1.6;min-height:54px';
-  teamValues.forEach(([label,value],index)=>{
-    const tab=document.createElement('button');tab.type='button';tab.className='fighter-profile-button';tab.textContent=label;tab.setAttribute('aria-pressed',index===0?'true':'false');
-    tab.style.cssText='width:100%;margin:0;padding:12px 8px;border:1px solid #9c7935;background:'+(index===0?'#d6ad55':'#151515')+';color:'+(index===0?'#080808':'#f2d58b')+';font-weight:900;border-radius:6px;cursor:pointer';
-    tab.addEventListener('click',()=>{
-      teamTabs.querySelectorAll('button').forEach(button=>{button.setAttribute('aria-pressed','false');button.style.background='#151515';button.style.color='#f2d58b';});
-      tab.setAttribute('aria-pressed','true');tab.style.background='#d6ad55';tab.style.color='#080808';
-      teamValuePanel.textContent=String(value||'Not publicly confirmed');
-    });
-    teamTabs.appendChild(tab);
+  teamValues.forEach(([label,value])=>{
+    const card=document.createElement('div');card.className='fighter-profile-team-value';card.style.cssText='min-width:0;padding:12px 10px;border:1px solid #9c7935;border-radius:8px;background:#111;color:#f2f2f2;line-height:1.45';
+    const title=document.createElement('div');title.textContent=label;title.style.cssText='color:#d6ad55;font-size:11px;font-weight:900;letter-spacing:.06em;margin-bottom:7px';
+    const detail=document.createElement('div');detail.textContent=String((typeof value==='string'&&value.trim())?value:'Not publicly confirmed');detail.style.cssText='font-size:13px;font-weight:700;overflow-wrap:anywhere';
+    card.append(title,detail);teamTabs.appendChild(card);
   });
-  teamValuePanel.textContent=String(teamValues[0][1]||'Not publicly confirmed');
-  teamSection.append(teamTabs,teamValuePanel);panel.appendChild(teamSection);
+  panel.appendChild(teamSection);
+  teamSection.appendChild(teamTabs);
   const matchedVideos=(videos||[]).filter(v=>{
     const haystack=[v.title,v.description,v.boxer_name,v.fighter_name].filter(Boolean).join(" ").toLowerCase();
     const names=[f.full_name,f.ring_name].filter(Boolean).map(x=>String(x).toLowerCase());
