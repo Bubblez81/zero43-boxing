@@ -6519,6 +6519,20 @@ async function ensureAkhiliSkhosanaProfile() {
   let fighterId;
   if(matches.rows.length){
     fighterId=matches.rows[0].id;
+    for(const duplicate of matches.rows.slice(1)){
+      await pool.query(`
+        UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid
+        WHERE h.national_fighter_id=$2::uuid
+          AND NOT EXISTS (
+            SELECT 1 FROM zero43_national_fight_history x
+            WHERE x.national_fighter_id=$1::uuid
+              AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name))
+              AND x.fight_date IS NOT DISTINCT FROM h.fight_date
+          )
+      `,[fighterId,duplicate.id]);
+      await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[duplicate.id]);
+      await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[duplicate.id]);
+    }
     await pool.query(`
       UPDATE zero43_national_fighters SET
         full_name=$2,normalized_name=$3,ring_name='Not publicly confirmed',
@@ -6622,6 +6636,12 @@ async function ensureNationalFighterTeamFields() {
 
 initializeNetworkTables()
   .then(async () => {
+    // Ensure the current user-requested boxer is available immediately after network tables initialize.
+    try {
+      await ensureAkhiliSkhosanaProfile();
+    } catch (akhiliStartupError) {
+      console.error('ZERO43 Akhili Skhosana initial profile refresh failed:',akhiliStartupError.stack || akhiliStartupError.message);
+    }
     // Clean existing unwanted Sibabalwe rows immediately after tables are ready,
     // before optional profile imports can encounter unrelated update errors.
     try {
