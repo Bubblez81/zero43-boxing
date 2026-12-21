@@ -4172,8 +4172,11 @@ app.get("/api/matchmaker/search",async(req,res)=>{
       const found=await pool.query(`SELECT id,full_name,ring_name,gender,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(COALESCE(wins,0)+COALESCE(losses,0)+COALESCE(draws,0)+COALESCE(no_contests,0))::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,source_url,source_name,source_checked_at,profile_url,(boxrec_current_active AND boxrec_last_fight_date>=CURRENT_DATE-INTERVAL '365 days') AS boxrec_current_active,boxrec_last_fight_date,
         (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('fight_date',fh.fight_date,'opponent_name',fh.opponent_name,'result',fh.result,'method',fh.method,'rounds',fh.rounds,'event_name',fh.event_name,'source_url',fh.source_url) ORDER BY fh.fight_date DESC NULLS LAST),'[]'::json) FROM zero43_national_fight_history fh WHERE fh.national_fighter_id=zero43_national_fighters.id) AS fight_history,
         (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
-        FROM zero43_national_fighters WHERE id<>$1 AND LOWER(COALESCE(weight_division,''))=LOWER($2)
-        AND gender=$3 AND gender<>'' AND ($4='' OR LOWER(career_type)=LOWER($4))
+        FROM zero43_national_fighters WHERE id<>$1
+        AND LOWER(TRIM(COALESCE(weight_division,'')))=LOWER(TRIM($2))
+        AND LOWER(TRIM(COALESCE(gender,'')))=LOWER(TRIM($3)) AND COALESCE(TRIM(gender),'')<>''
+        -- Do not require identical career_type labels: legacy Vault profiles may use
+        -- "pro", "professional", or "unknown" for the same licensed professional boxer.
         ORDER BY
           CASE
             WHEN EXISTS (
@@ -4201,7 +4204,7 @@ app.get("/api/matchmaker/search",async(req,res)=>{
               AND LOWER(br.weight_division)=LOWER($2)
               AND br.designation='ranked') ASC NULLS LAST,
           CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,
-          ABS((wins+losses+draws+no_contests)-$5),full_name
+          ABS((COALESCE(wins,0)+COALESCE(losses,0)+COALESCE(draws,0)+COALESCE(no_contests,0))-$5),full_name
         LIMIT 60`,
         [target.id,target.weight_division,target.gender,target.career_type==="unknown"?"":target.career_type,target.total_bouts||0]);
       candidates=found.rows.map(f=>({...f,match_score:50,match_label:f.verification_status==="verified"?"Verified ZERO43 profile":"Research lead — not verified"}));
