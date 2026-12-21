@@ -6677,6 +6677,99 @@ async function ensureAliveNtozakheProfile() {
   console.log('ZERO43 Alive Ntozakhe profile refreshed; 3-0-0, 3 KOs; completed bouts checked; added:',added,'; refreshed:',refreshed);
 }
 
+
+/* Refresh Fredy Mwakiyoma's existing ZERO43 Vault profile and sourced professional bouts. */
+async function ensureFredyMwakiyomaProfile() {
+  const name='Fredy Mwakiyoma';
+  const normalized='fredy mwakiyoma';
+  const source='https://rtfight.com/boxing-profiles/boxer-professional-Fredy-Mwakiyoma-18kgo';
+  const biography='Fredy Mwakiyoma is a Malawian professional heavyweight boxer born in Nkhata Bay, Malawi, and based in Cape Town, South Africa. His professional record is listed as one win and two defeats. His documented victory came against Sibabalwe Mnani in November 2025. He was stopped by Ethan Peters at the Sole Survivor event at Emperors Palace in March 2026, and Ready to Fight lists a later four-round defeat to Mateo Cockburn in October 2026. The sources reviewed do not reliably confirm his current manager, trainer or boxing gym.';
+  const notes='Profile cross-checked against Ready to Fight (1-2-0; heavyweight; debut 2024; Cape Town residence; Nkhata Bay, Malawi birthplace; Malawian nationality; age 35 on source page), FightAnnex/Ethan Peters fight record, Ink Sport (3 Dec 2026), Southern Courier (31 Mar 2026), and Boxing South Africa 2024/25 licensee register (entry: Freddy Mkwayiyoma, boxer, Western Cape). Name variants in sources: Fredy Mwakiyoma, Freddy Mwakiyoma, Freddy Mkwayiyoma. Team affiliations are not confirmed.';
+  const matches=await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g') IN ('fredymwakiyoma','freddymwakiyoma','freddymkwayiyoma') ORDER BY created_at NULLS LAST,id",
+    [normalized]
+  );
+  let fighterId;
+  if(matches.rows.length){
+    fighterId=matches.rows[0].id;
+    for(const duplicate of matches.rows.slice(1)){
+      await pool.query(`
+        UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid
+        WHERE h.national_fighter_id=$2::uuid
+          AND NOT EXISTS (
+            SELECT 1 FROM zero43_national_fight_history x
+            WHERE x.national_fighter_id=$1::uuid
+              AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name))
+              AND x.fight_date IS NOT DISTINCT FROM h.fight_date
+          )
+      `,[fighterId,duplicate.id]);
+      await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[duplicate.id]);
+      await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[duplicate.id]);
+    }
+    await pool.query(`
+      UPDATE zero43_national_fighters SET
+        full_name=$2,normalized_name=$3,gender='Male',career_type='professional',
+        weight_division='Heavyweight',location='Cape Town, Western Cape, South Africa',
+        wins=1,losses=2,draws=0,no_contests=0,ko_wins=1,
+        career_start_year=2024,career_end_year=2026,
+        biography=$4,source_url=$5,profile_url=$5,
+        source_name='Ready to Fight; FightAnnex; Ink Sport; Southern Courier; Boxing South Africa',
+        source_checked_at=NOW(),
+        manager='Not publicly confirmed',trainer='Not publicly confirmed',
+        coach='Not publicly confirmed',gym='Not publicly confirmed',
+        verification_status='in_review',private_notes=$6,updated_at=NOW()
+      WHERE id=$1::uuid
+    `,[fighterId,name,normalized,biography,source,notes]);
+  } else {
+    const inserted=await pool.query(`
+      INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
+       wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,
+       biography,verification_status,source_url,profile_url,source_name,source_checked_at,
+       manager,trainer,coach,gym,promoter,private_notes)
+      VALUES(gen_random_uuid(),$1,$2,'Not publicly confirmed','Male','professional','Heavyweight',
+       'Cape Town, Western Cape, South Africa',1,2,0,0,1,2024,2026,$3,'in_review',$4,$4,
+       'Ready to Fight; FightAnnex; Ink Sport; Southern Courier; Boxing South Africa',NOW(),
+       'Not publicly confirmed','Not publicly confirmed','Not publicly confirmed',
+       'Not publicly confirmed','Not publicly confirmed',$5)
+      RETURNING id
+    `,[name,normalized,biography,source,notes]);
+    fighterId=inserted.rows[0].id;
+  }
+  const bouts=[
+    ['Sibabalwe Mnani','2025-11-29','win','Knockout, round 1','1/4','Malajika vs. Paras; Emperors Palace, Kempton Park, Gauteng'],
+    ['Ethan Peters','2026-03-28','loss','Technical knockout, round 1','1/4','Sole Survivor; Emperors Palace, Kempton Park, Gauteng'],
+    ['Mateo Cockburn','2026-10-29','loss','Method not listed','4/4','Venue and event not confirmed in source']
+  ];
+  let added=0,refreshed=0;
+  for(const bout of bouts){
+    const existing=await pool.query(`
+      SELECT id FROM zero43_national_fight_history
+      WHERE national_fighter_id=$1::uuid
+        AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+        AND fight_date=$3::date
+      ORDER BY id LIMIT 1
+    `,[fighterId,bout[0],bout[1]]);
+    if(existing.rows.length){
+      await pool.query(`
+        UPDATE zero43_national_fight_history
+        SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,
+            method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9
+        WHERE id=$1::uuid
+      `,[existing.rows[0].id,bout[0],bout[1],bout[5],bout[2],bout[3],bout[4],'Bout details transcribed from the cited public records; unspecified venue/method not inferred.',source]);
+      refreshed++;
+    } else {
+      await pool.query(`
+        INSERT INTO zero43_national_fight_history
+        (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+        VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)
+      `,[fighterId,bout[0],bout[1],bout[5],bout[2],bout[3],bout[4],'Bout details transcribed from the cited public records; unspecified venue/method not inferred.',source]);
+      added++;
+    }
+  }
+  console.log('ZERO43 Fredy Mwakiyoma profile refreshed; 1-2-0, 1 KO; three bouts checked; added:',added,'; refreshed:',refreshed);
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -6717,6 +6810,7 @@ initializeNetworkTables()
     try {
       await ensureAkhiliSkhosanaProfile();
       await ensureAliveNtozakheProfile();
+      await ensureFredyMwakiyomaProfile();
     } catch (akhiliStartupError) {
       console.error('ZERO43 Akhili Skhosana initial profile refresh failed:',akhiliStartupError.stack || akhiliStartupError.message);
     }
