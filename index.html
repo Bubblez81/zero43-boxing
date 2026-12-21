@@ -3244,10 +3244,15 @@ function loadPromoterDesk(){
     const higher=(r.bsa_matchmaking_suggestions||[]).filter(x=>x.matchmaking_side==="higher");
     const lower=(r.bsa_matchmaking_suggestions||[]).filter(x=>x.matchmaking_side==="lower");
     if(higher.length||lower.length){
-     output.appendChild(matchmakerEl("h3","","POTENTIAL OPPONENTS"));
+     output.appendChild(matchmakerEl("h3","","POTENTIAL RANKED OPPONENTS"));
      higher.forEach(boxer=>output.appendChild(renderBsaRankingLead(boxer)));
      lower.forEach(boxer=>output.appendChild(renderBsaRankingLead(boxer)));
-    }else output.appendChild(matchmakerEl("p","matchmaker-help","No suitable ranked opponent options were found in the available records. ZERO43 will not invent a matchup."));
+    }
+    const vaultOpponents=r.candidates||[];
+    if(vaultOpponents.length){output.appendChild(matchmakerEl("h3","","OTHER DOMESTIC OPPONENT OPTIONS"));vaultOpponents.forEach(boxer=>output.appendChild(renderVaultBoxerCard(boxer,"DOMESTIC OPPONENT OPTION")));}
+    const overseas=r.international_opponents||[];
+    if(overseas.length){output.appendChild(matchmakerEl("h3","","INTERNATIONAL OPPONENT OPTIONS"));overseas.forEach(boxer=>output.appendChild(renderVaultBoxerCard(boxer,"INTERNATIONAL OPPONENT OPTION")));}
+    if(!higher.length&&!lower.length&&!vaultOpponents.length&&!overseas.length)output.appendChild(matchmakerEl("p","matchmaker-help","No suitable opponent options were found in the available records. ZERO43 will not invent a matchup."));
    }else output.appendChild(matchmakerEl("p","matchmaker-help","No matching boxer was found. Check the spelling or try the boxer's ring name."));
    status.textContent=r.message||"Search complete. Verify records, availability and bout terms before making an offer.";
   }catch(e){status.textContent=e.message||"The search could not be completed. Please try again.";}
