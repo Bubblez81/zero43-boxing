@@ -6952,6 +6952,35 @@ async function ensureLethukuthulaFakudeProfile() {
   console.log('ZERO43 Lethukuthula Fakude refreshed in place; 1-2-0, 0 KOs; 3 bouts; inserted:',added,'refreshed:',refreshed,'duplicates removed:',Math.max(0,matches.rows.length-1));
 }
 
+async function ensureLisakhanyaMareneneProfile() {
+  const name='Lisakhanya Marenene', normalized='lisakhanya marenene', source='https://boxrec.com/en/box-pro/1370954';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name IN ($1,$2) OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g') IN ('lisakhanyamarenene','lisakhanyamarenenemarenene') ORDER BY created_at NULLS LAST,id",[normalized,'lisakhanya marenene marenene']);
+  if(!matches.rows.length){console.log('ZERO43 Lisakhanya Marenene refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query(`UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)`,[fighterId,d.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[d.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[d.id]);
+  }
+  const bio='Lisakhanya Marenene is a South African professional super-middleweight boxer from the Eastern Cape. BoxRec professional profile #1370954 lists four bouts between August 2025 and November 2026, with a record of three wins, no losses and one draw, including two knockout wins. His professional debut was a first-round technical knockout victory over Lukhanyo Kume in Gqeberha. His current manager, trainer, home gym and contracted promoter are not publicly confirmed.';
+  const notes='BoxRec professional profile #1370954 supplied by the user on 21 December 2026: male, South African, Super Middleweight, residence Eastern Cape, record 3-0-1, 2 KOs, four bouts, 19 rounds, career 2025–2026, debut 17 August 2025; BoxRec ranking #891 overall and #9 in division as displayed in supplied profile. Four bouts transcribed from user-supplied BoxRec page: 22 Nov 2026 vs Zenen Williams, win by TKO, 4/4, Steve Tshwete Banquet Hall, Middelburg, Mpumalanga; 28 Mar 2026 vs Aphiwe Baxa, win by points, 10/10, Walmer Multi Purpose Hall, Port Elizabeth (Gqeberha), Eastern Cape; 25 Oct 2025 vs Aphiwe Baxa, draw by points, 4/4, Lilian Ngoyi Sports Complex, Gqeberha, Eastern Cape; 17 Aug 2025 vs Lukhanyo Kume, win by TKO, 1/4, Lilian Ngoyi Sports Complex, Gqeberha, Eastern Cape. Manager, trainer, home gym and contracted promoter are not established by the supplied BoxRec record; do not infer a promotional contract from event participation. Referee names and other officials intentionally omitted. Earlier BSA licensee spelling variant 'Lisakhanya Marenene Marenene' is consolidated into this BoxRec identity; retain the canonical name 'Lisakhanya Marenene'.';
+  await pool.query(`UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,gender='Male',career_type='professional',weight_division='Super Middleweight',location='Eastern Cape, South Africa',wins=3,losses=0,draws=1,no_contests=0,ko_wins=2,career_start_year=2025,career_end_year=2026,manager='Not publicly confirmed',trainer='Not publicly confirmed',coach='Not publicly confirmed',gym='Not publicly confirmed',promoter='Not publicly confirmed',biography=$4,source_url=$5,profile_url=$5,source_name='BoxRec professional profile #1370954',source_checked_at=NOW(),private_notes=$6,verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,name,normalized,bio,source,notes]);
+  const bouts=[
+    ['Zenen Williams','2026-11-22','win','TKO','4/4','Steve Tshwete Banquet Hall, Middelburg, Mpumalanga'],
+    ['Aphiwe Baxa','2026-03-28','win','Points decision','10/10','Walmer Multi Purpose Hall, Port Elizabeth (Gqeberha), Eastern Cape'],
+    ['Aphiwe Baxa','2025-10-25','draw','Points decision','4/4','Lilian Ngoyi Sports Complex, Gqeberha, Eastern Cape'],
+    ['Lukhanyo Kume','2025-08-17','win','TKO','1/4','Lilian Ngoyi Sports Complex, Gqeberha, Eastern Cape']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from user-supplied BoxRec professional profile #1370954; referee and officials omitted.',source];
+    if(e.rows.length){await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid`,[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,params);added++;}
+  }
+  console.log('ZERO43 Lisakhanya Marenene refreshed in place; 3-0-1, 2 KOs; 4 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
+}
+
 async function ensureJuniorMakondoProfile() {
   const name='Junior Makondo', normalized='junior makondo', source='https://boxrec.com/en/box-pro/798577';
   const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='juniormakondo' ORDER BY created_at NULLS LAST,id",[normalized]);
@@ -7007,7 +7036,8 @@ initializeNetworkTables()
       ['Hlumelo Makhonco', ensureHlumeloMakhoncoProfile],
       ['Junior Makondo', ensureJuniorMakondoProfile],
       ['Khaya Busakwe', ensureKhayaBusakweProfile],
-      ['Lethukuthula Fakude', ensureLethukuthulaFakudeProfile]
+      ['Lethukuthula Fakude', ensureLethukuthulaFakudeProfile],
+      ['Lisakhanya Marenene', ensureLisakhanyaMareneneProfile]
     ];
     for (const [profileName, refreshProfile] of priorityProfileRefreshes) {
       try {
