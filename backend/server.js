@@ -7437,7 +7437,6 @@ initializeNetworkTables()
       await ensureFifthTenDecember2026BoxerProfiles();
       await ensureSixthTenDecember2026BoxerProfiles();
       await ensureSeventhTenDecember2026BoxerProfiles();
-      await ensureNqabaDantileCurrentProfile();
       await ensureKuGompoDecember2026TenProfiles();
       await ensureDecember2026BoxerProfiles();
       await ensureBAlphabetProfiles();
@@ -7454,6 +7453,12 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
+        // Keep Nqaba's profile refresh independent of unrelated startup imports.
+        try {
+          await ensureNqabaDantileCurrentProfile();
+        } catch (nqabaError) {
+          console.error("ZERO43 Nqaba Dantile profile refresh failed:", nqabaError.stack || nqabaError.message);
+        }
         // Refresh Asanda Gingqi independently so an unrelated boxer-import error cannot skip his BoxRec profile and bout history.
         try {
           await forceRefreshAsandaGingqiProfile();
