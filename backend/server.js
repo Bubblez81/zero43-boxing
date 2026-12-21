@@ -6772,6 +6772,39 @@ async function ensureFredyMwakiyomaProfile() {
 }
 
 
+
+async function ensureHlumeloMakhoncoProfile() {
+  const name='Hlumelo Makhonco', normalized='hlumelo makhonco', source='https://boxrec.com/en/box-pro/813624';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='hlumelomakhonco' ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){console.log('ZERO43 Hlumelo Makhonco refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query(`UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)`,[fighterId,d.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[d.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[d.id]);
+  }
+  const bio='Hlumelo Makhonco is a South African professional boxer from Duncan Village, Eastern Cape, competing in the super-flyweight division. BoxRec profile #813624 lists seven professional bouts between September 2017 and February 2026, with three wins, three losses and one draw, including one knockout victory. His manager, trainer, gym and promoter have not been publicly confirmed.';
+  const notes='BoxRec professional profile #813624 supplied by the user on 21 December 2026: male, South African, residence Duncan Village, Eastern Cape, Super Flyweight, 3-3-1, 1 KO, 7 bouts, 23 rounds, career 2017–2026. Seven bouts transcribed from supplied BoxRec page. Manager, trainer, gym and promoter not publicly confirmed.';
+  await pool.query(`UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,gender='Male',career_type='professional',weight_division='Super Flyweight',location='Duncan Village, Eastern Cape, South Africa',wins=3,losses=3,draws=1,no_contests=0,ko_wins=1,career_start_year=2017,career_end_year=2026,manager='Not publicly confirmed',trainer='Not publicly confirmed',coach='Not publicly confirmed',gym='Not publicly confirmed',promoter='Not publicly confirmed',biography=$4,source_url=$5,profile_url=$5,source_name='BoxRec professional profile #813624',source_checked_at=NOW(),private_notes=$6,verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,name,normalized,bio,source,notes]);
+  const bouts=[
+    ['Mpumelelo Nyalela','2026-02-07','loss','Points decision','4/4','Indoor Sports Centre, Komani, Eastern Cape'],
+    ['Bagcina Gowa','2019-11-10','loss','Technical knockout','3/4','Indoor Sports Centre, Mdantsane, Eastern Cape'],
+    ['Mawande Matroos','2019-06-08','loss','Technical knockout','2/10','Industrial Hall, Mthatha, Eastern Cape — vacant Eastern Cape Bantamweight title'],
+    ['Mawethu Limo','2018-12-09','win','Points decision','4/4','Orient Theatre, East London, Eastern Cape'],
+    ['Malusi Bazana','2018-07-22','draw','Split decision','4/4','Walter Sisulu University, Mthatha, Eastern Cape'],
+    ['Siyamthanda Mbande','2018-04-29','win','Technical knockout','2/6','Indoor Sports Centre, Mdantsane, Eastern Cape'],
+    ['Zamikhaya Tomi','2017-09-22','win','Points decision','4/4','Orient Theatre, East London, Eastern Cape']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from user-supplied BoxRec profile #813624; referee and scorecard details omitted.',source];
+    if(e.rows.length){await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid`,[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,params);added++;}
+  }
+  console.log('ZERO43 Hlumelo Makhonco refreshed in place; 3-3-1, 1 KO; 7 bouts; inserted:',added,'refreshed:',refreshed,'duplicates removed:',Math.max(0,matches.rows.length-1));
+}
+
 async function ensureGcinaMakhobaProfile() {
   const name='Gcina Makhoba', normalized='gcina makhoba', source='https://boxrec.com/en/box-pro/817263';
   const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='gcinamakhoba' ORDER BY created_at NULLS LAST,id",[normalized]);
