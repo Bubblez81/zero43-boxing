@@ -7025,6 +7025,44 @@ async function ensureJuniorMakondoProfile() {
   console.log('ZERO43 Junior Makondo refreshed in place; 9-9-1, 7 KOs; 19 bouts; inserted:',added,'refreshed:',refreshed,'duplicates removed:',Math.max(0,matches.rows.length-1));
 }
 
+
+async function ensureMalakhiSoboloProfile() {
+  const name='Malakhi Sobolo', normalized='malakhi sobolo', source='https://fightannex.com/en/fighters/malakhi-sobolo';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='malakhisobolo' ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){console.log('ZERO43 Malakhi Sobolo refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query(`UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)`,[fighterId,d.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[d.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[d.id]);
+  }
+  const bio="Malakhi Sobolo is a South African professional minimumweight boxer from Duncan Village in the Eastern Cape. FightAnnex lists a professional record of six wins, five losses and one draw across 12 bouts, with no knockout wins recorded. He made his professional debut in June 2018. His reported club affiliation was All Winners Boxing Club in December 2025; this is a dated affiliation, not confirmation of his current gym. A January 2026 report described All Winners as operating without a dedicated licensed trainer; Zolani Tete had been handling training duties but was giving instructions from ringside. No manager or currently licensed corner trainer is publicly confirmed.";
+  const notes="FightAnnex profile consulted 21 December 2026: South African, male, Minimumweight (105 lb / 47.6 kg), birthplace Duncan Village, Eastern Cape, professional debut 24 June 2018, record 6-5-1, 0 KOs, 12 bouts. Twelve bouts transcribed from FightAnnex: 21 Dec 2025 vs Siphesihle Sityo, loss by unanimous decision, 6 rounds, Ginsberg Hall, Qonce, Eastern Cape; 30 Mar 2025 vs Thinumzi Gqola, loss by TKO, round 1 of 6, Orient Theatre, East London; 25 Aug 2024 vs Siyakholwa Kuse, loss by KO, round 5 of 12, Orient Theatre, East London (South African minimumweight title); 1 Oct 2023 vs Phumlani Maloni, win by points, 6 rounds, Orient Theatre, East London; 18 Feb 2023 vs Lukhona Rorwana, win by TKO, round 2 of 6, Indoor Centre, Queenstown; 23 Dec 2022 vs Qhamani Mhlana, loss by points, 6 rounds, Orient Theatre, East London; 25 Sep 2022 vs Luyolo Mbobo, win by points, 6 rounds, Orient Theatre, East London; 10 Apr 2022 vs Phumlani Maloni, loss by split decision, 10 rounds, Ncumisa Kondlo Hall, Peddie; 3 Jul 2021 vs Ndabazintle Plaatjies, draw by points, 4 rounds, Titi Jonas Community Hall, Port Alfred; 23 Jun 2019 vs Mzamo Makibeni, win by TKO, round 2 of 4, Orient Theatre, East London; 2 Dec 2018 vs Masivuye Philiso, win by KO, round 3 of 4, Orient Theatre, East London; 24 Jun 2018 vs Thinumzi Gqola, win by points, 4 rounds, Gompo Hall, East London. Club: The Herald, 19 Dec 2025, reported Sobolo had returned to All Winners Boxing Club for the scheduled Sityo bout; treat as dated affiliation only. Trainer: Daily Dispatch, 6 Jan 2026, reported All Winners had no dedicated trainer; Zolani Tete had been handling training duties but was not licensed to work from the corner and gave instructions from ringside. Do not list him as a confirmed licensed corner trainer. Manager not publicly confirmed. Promoter/event: Fireworks Promotions staged the 21 Dec 2025 government-funded tournament; event association only, no exclusive promotional contract established. Older user-supplied seed ranking #114 is not carried forward as a current ranking. Referee, judges and scorecard details intentionally omitted.";
+  await pool.query(`UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,gender='Male',career_type='professional',weight_division='Minimumweight',location='Duncan Village, Eastern Cape, South Africa',wins=6,losses=5,draws=1,no_contests=0,ko_wins=0,career_start_year=2018,career_end_year=2025,manager='Not publicly confirmed',trainer='Not publicly confirmed (Zolani Tete was reported handling training duties at All Winners, but was not licensed to work from the corner)',coach='Not publicly confirmed',gym='All Winners Boxing Club (reported December 2025; current status unconfirmed)',promoter='Fireworks Promotions (December 2025 event affiliation)',biography=$4,source_url=$5,profile_url=$5,source_name='FightAnnex professional profile',source_checked_at=NOW(),private_notes=$6,verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,name,normalized,bio,source,notes]);
+  const bouts=[
+    ['Siphesihle Sityo','2025-12-21','loss','Unanimous decision','6/6','Ginsberg Hall, Qonce, Eastern Cape'],
+    ['Thinumzi Gqola','2025-03-30','loss','Technical knockout','1/6','Orient Theatre, East London, Eastern Cape'],
+    ['Siyakholwa Kuse','2024-08-25','loss','Knockout','5/12','Orient Theatre, East London, Eastern Cape — South African minimumweight title'],
+    ['Phumlani Maloni','2023-10-01','win','Points decision','6/6','Orient Theatre, East London, Eastern Cape'],
+    ['Lukhona Rorwana','2023-02-18','win','Technical knockout','2/6','Indoor Centre, Queenstown, Eastern Cape'],
+    ['Qhamani Mhlana','2022-12-23','loss','Points decision','6/6','Orient Theatre, East London, Eastern Cape'],
+    ['Luyolo Mbobo','2022-09-25','win','Points decision','6/6','Orient Theatre, East London, Eastern Cape'],
+    ['Phumlani Maloni','2022-04-10','loss','Split decision','10/10','Ncumisa Kondlo Hall, Peddie, Eastern Cape'],
+    ['Ndabazintle Plaatjies','2021-07-03','draw','Points decision','4/4','Titi Jonas Community Hall, Port Alfred, Eastern Cape'],
+    ['Mzamo Makibeni','2019-06-23','win','Technical knockout','2/4','Orient Theatre, East London, Eastern Cape'],
+    ['Masivuye Philiso','2018-12-02','win','Knockout','3/4','Orient Theatre, East London, Eastern Cape'],
+    ['Thinumzi Gqola','2018-06-24','win','Points decision','4/4','Gompo Hall, East London, Eastern Cape']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from FightAnnex profile; referee, judges and scorecard details omitted.',source];
+    if(e.rows.length){await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid`,[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,params);added++;}
+  }
+  console.log('ZERO43 Malakhi Sobolo refreshed in place; 6-5-1, 0 KOs; 12 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
+}
+
 initializeNetworkTables()
   .then(async () => {
     // Refresh each priority boxer independently: one profile's SQL error must never skip the others.
@@ -7037,7 +7075,8 @@ initializeNetworkTables()
       ['Junior Makondo', ensureJuniorMakondoProfile],
       ['Khaya Busakwe', ensureKhayaBusakweProfile],
       ['Lethukuthula Fakude', ensureLethukuthulaFakudeProfile],
-      ['Lisakhanya Marenene', ensureLisakhanyaMareneneProfile]
+      ['Lisakhanya Marenene', ensureLisakhanyaMareneneProfile],
+      ['Malakhi Sobolo', ensureMalakhiSoboloProfile]
     ];
     for (const [profileName, refreshProfile] of priorityProfileRefreshes) {
       try {
