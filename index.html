@@ -1699,6 +1699,7 @@ let visitorName = "";
 let currentVideoId = null;
 let managerAcademyPhonePlayerOpen = false;
 let managerAcademyPhoneContentDisplay = null;
+let managerAcademyNetworkDisplay = null;
 let anonymousInitPromise = null;
 
 // PHONE / BROWSER BACK BUTTON: keep navigation inside ZERO43.
@@ -4106,8 +4107,13 @@ function openPlayer(video,fromPopState=false) {
   if(video.category === "MANAGER ACADEMY" && activeNetworkPage === "MANAGER") {
     managerAcademyPhonePlayerOpen = true;
     const pageContent = document.getElementById("content");
+    const networkSection = document.getElementById("networkSection");
     managerAcademyPhoneContentDisplay = pageContent ? pageContent.style.display : null;
+    managerAcademyNetworkDisplay = networkSection ? networkSection.style.display : null;
     if(pageContent) pageContent.style.display = "none";
+    // The selected lesson player replaces the Manager Desk view while playing,
+    // so the same lesson card is not left visible underneath at the bottom.
+    if(networkSection) networkSection.style.display = "none";
     if(window.matchMedia("(max-width: 700px)").matches) {
       setZero43NetworkPhoneMode(false);
     }
@@ -4200,6 +4206,11 @@ function closePlayer(fromPopState=false) {
       pageContent.style.display = managerAcademyPhoneContentDisplay;
     }
     managerAcademyPhoneContentDisplay = null;
+    const networkSection = document.getElementById("networkSection");
+    if(networkSection && managerAcademyNetworkDisplay !== null) {
+      networkSection.style.display = managerAcademyNetworkDisplay;
+    }
+    managerAcademyNetworkDisplay = null;
     if(activeNetworkPage === "MANAGER" && window.matchMedia("(max-width: 700px)").matches) {
       setZero43NetworkPhoneMode(true);
     }
