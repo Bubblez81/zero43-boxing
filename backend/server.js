@@ -6504,6 +6504,88 @@ async function ensureAmzoleleDyeyiProfile() {
   console.log('ZERO43 Amzolele Dyeyi profile refreshed in place; 6 fight-history entries checked; added:', added, '; refreshed:', refreshed, '; duplicate profiles consolidated:', Math.max(0, matches.rows.length - 1));
 }
 
+
+/* Refresh Akhili Skhosana's BoxRec professional profile and four verified bouts. */
+async function ensureAkhiliSkhosanaProfile() {
+  const name='Akhili Skhosana';
+  const normalized='akhili skhosana';
+  const source='https://boxrec.com/en/box-pro/1289943';
+  const biography='Akhili Skhosana, whose birth name is Akhili Juto Sikhosana, is a 22-year-old South African male professional middleweight boxer residing in KwaZulu-Natal. His BoxRec professional profile (ID 1289943) lists 3 wins, 1 loss and no draws, with 1 knockout victory, across four bouts and 19 rounds from 17 December 2024 to 28 February 2026. BoxRec lists him at #655 overall and #6 in its middleweight division ratings on the supplied profile. His recorded wins are over Mandisi Buthelezi by first-round TKO, Ayanda Gumede by points and Khumbulani Mdletshe by majority decision. His defeat was a split-decision loss to Lentswe Zwinila. His current manager, trainer, gym and promoter have not been publicly confirmed.';
+  const notes='User supplied BoxRec professional profile #1289943 on 21 December 2026. BoxRec display name: Akhili Skhosana; birth name: Akhili Juto Sikhosana; male; age 22; South African; residence KwaZulu-Natal; Middleweight; record 3-1-0, 1 KO; four bouts, 19 rounds; career 2024–2026. BoxRec ratings shown in supplied record: #655 overall / 2,093 and #6 / 21 in division. Exact bout details, opponent weights, venues, outcomes and rounds transcribed from the supplied BoxRec record. Team identities not supplied or independently confirmed.';
+  const matches=await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='akhiliskhosana' ORDER BY created_at NULLS LAST,id",
+    [normalized]
+  );
+  let fighterId;
+  if(matches.rows.length){
+    fighterId=matches.rows[0].id;
+    await pool.query(`
+      UPDATE zero43_national_fighters SET
+        full_name=$2,normalized_name=$3,ring_name='Not publicly confirmed',
+        gender='Male',career_type='professional',weight_division='Middleweight',
+        location='KwaZulu-Natal, South Africa',
+        wins=3,losses=1,draws=0,no_contests=0,ko_wins=1,
+        career_start_year=2024,career_end_year=2026,
+        biography=$4,source_url=$5,profile_url=$5,
+        source_name='BoxRec professional profile #1289943',
+        source_checked_at=NOW(),
+        manager='Not publicly confirmed',trainer='Not publicly confirmed',
+        coach='Not publicly confirmed',gym='Not publicly confirmed',
+        promoter='Not publicly confirmed',verification_status='in_review',
+        private_notes=$6,updated_at=NOW()
+      WHERE id=$1::uuid
+    `,[fighterId,name,normalized,biography,source,notes]);
+  } else {
+    const inserted=await pool.query(`
+      INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
+       wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,
+       biography,verification_status,source_url,profile_url,source_name,source_checked_at,
+       manager,trainer,coach,gym,promoter,private_notes)
+      VALUES(gen_random_uuid(),$1,$2,'Not publicly confirmed','Male','professional','Middleweight',
+       'KwaZulu-Natal, South Africa',3,1,0,0,1,2024,2026,$3,'in_review',$4,$4,
+       'BoxRec professional profile #1289943',NOW(),'Not publicly confirmed',
+       'Not publicly confirmed','Not publicly confirmed','Not publicly confirmed',
+       'Not publicly confirmed',$5)
+      RETURNING id
+    `,[name,normalized,biography,source,notes]);
+    fighterId=inserted.rows[0].id;
+  }
+  const bouts=[
+    ['Khumbulani Mdletshe','2026-02-28','win','Majority decision','6/6','KwaZulu-Natal, Durban, Portuguese Club','Akhili 158½ lb; opponent 157 lb. Referee Thokozani Ncube. Judges: Thuli Buhlalu 59-55, Hlengiwe Ngubane 59-55, Sihle Zungu 57-57.'],
+    ['Lentswe Zwinila','2025-11-08','loss','Split decision','8/8','Gaborone, Fairground Holdings','Akhili 156 lb; opponent 157¼ lb. Referee Edwin Nkgedi. Judges: Lesego Jenamiso Tladi 78-74, Balefi Mabiletsa 75-77, Thabo Nnanaakoko 74-76.'],
+    ['Ayanda Gumede','2025-08-30','win','Points decision','4/4','KwaZulu-Natal, Durban, The Station Urban Space','Akhili 154¾ lb; opponent 157 lb.'],
+    ['Mandisi Buthelezi','2024-12-17','win','Technical knockout, round 1','1/4','KwaZulu-Natal, Stanger, Town Hall','Akhili 158 lb; opponent 158½ lb. Professional debut.']
+  ];
+  let added=0,refreshed=0;
+  for(const bout of bouts){
+    const existing=await pool.query(`
+      SELECT id FROM zero43_national_fight_history
+      WHERE national_fighter_id=$1::uuid
+        AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+        AND fight_date=$3::date
+      ORDER BY id LIMIT 1
+    `,[fighterId,bout[0],bout[1]]);
+    if(existing.rows.length){
+      await pool.query(`
+        UPDATE zero43_national_fight_history
+        SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,
+            method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9
+        WHERE id=$1::uuid
+      `,[existing.rows[0].id,bout[0],bout[1],bout[5],bout[2],bout[3],bout[4],bout[6],source]);
+      refreshed++;
+    }else{
+      await pool.query(`
+        INSERT INTO zero43_national_fight_history
+        (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+        VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)
+      `,[fighterId,bout[0],bout[1],bout[5],bout[2],bout[3],bout[4],bout[6],source]);
+      added++;
+    }
+  }
+  console.log('ZERO43 Akhili Skhosana profile refreshed; 3-1-0, 1 KO; four BoxRec bouts checked; added:',added,'; refreshed:',refreshed,'; duplicate profiles retained for safety:',Math.max(0,matches.rows.length-1));
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -6604,6 +6686,12 @@ initializeNetworkTables()
           await forceRefreshAsandaGingqiProfile();
         } catch (asandaError) {
           console.error('ZERO43 Asanda Gingqi profile refresh failed:', asandaError.stack || asandaError.message);
+        }
+        // Refresh Akhili Skhosana's BoxRec profile and four professional bouts.
+        try {
+          await ensureAkhiliSkhosanaProfile();
+        } catch (akhiliError) {
+          console.error('ZERO43 Akhili Skhosana profile refresh failed:', akhiliError.stack || akhiliError.message);
         }
         // Refresh Amzolele “Globe” Dyeyi's existing Vault profile and six professional bouts.
         try {
