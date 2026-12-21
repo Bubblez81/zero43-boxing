@@ -4084,10 +4084,22 @@ app.get("/api/matchmaker/search",async(req,res)=>{
       ORDER BY CASE WHEN LOWER(full_name)=LOWER($2) THEN 0 ELSE 1 END,gender,weight_division,CASE designation WHEN 'champion' THEN 0 WHEN 'ranked' THEN 1 ELSE 2 END,rank_position NULLS FIRST LIMIT 20`,
       ["%"+q+"%",q,gender]);
 
-    let target=targetResult.rows[0]||null;
+    // Never choose an arbitrary partial-name match: name, photo and record stay on one identity.
+    const exactVaultTarget=targetResult.rows.find(x=>
+      String(x.full_name||"").trim().toLowerCase()===q.toLowerCase() ||
+      String(x.ring_name||"").trim().toLowerCase()===q.toLowerCase()
+    );
+    let target=exactVaultTarget || (targetResult.rows.length===1 ? targetResult.rows[0] : null);
+    if(!target && targetResult.rows.length>1){
+      return res.json({success:true,target:null,candidates:[],bsa_matches:[],licensee_matches:[],bsa_matchmaking_suggestions:[],message:"More than one ZERO43 boxer profile matches that search. Enter the boxer's full name or exact ring name so the correct photograph and record are selected."});
+    }
     if(!target && bsa.rows.length){
-      const exact=bsa.rows.find(x=>x.full_name.toLowerCase()===q.toLowerCase())||bsa.rows[0];
-      target={id:null,full_name:exact.full_name,ring_name:"",career_type:"professional",gender:exact.gender,weight_division:exact.weight_division,location:exact.province||"",wins:0,losses:0,draws:0,no_contests:0,total_bouts:0,verification_status:"bsa_ranking_only",official_rankings:[],bsa_rankings:[exact],source_type:"BSA_RANKING"};
+      const exactBsa=bsa.rows.find(x=>String(x.full_name||"").trim().toLowerCase()===q.toLowerCase());
+      if(!exactBsa && bsa.rows.length>1){
+        return res.json({success:true,target:null,candidates:[],bsa_matches:bsa.rows,licensee_matches:[],bsa_matchmaking_suggestions:[],message:"More than one BSA ranking entry matches that search. Enter the boxer's full name to avoid selecting the wrong fighter."});
+      }
+      const exact=exactBsa || (bsa.rows.length===1 ? bsa.rows[0] : null);
+      if(exact) target={id:null,full_name:exact.full_name,ring_name:"",career_type:"professional",gender:exact.gender,weight_division:exact.weight_division,location:exact.province||"",wins:0,losses:0,draws:0,no_contests:0,total_bouts:0,verification_status:"bsa_ranking_only",official_rankings:[],bsa_rankings:[exact],source_type:"BSA_RANKING"};
     }
 
     if(!target){
@@ -4096,7 +4108,8 @@ app.get("/api/matchmaker/search",async(req,res)=>{
       return res.json({success:true,target:null,candidates:[],bsa_matches:[],licensee_matches:licensees.rows,bsa_matchmaking_suggestions:[],message:licensees.rows.length?"A BSA register listing was found, but no matching BSA division/rating or ZERO43 boxer profile was found.":"No match found in the ZERO43 Vault or imported BSA ranking/register sources. Check the spelling or ask Admin to add a sourced record."});
     }
 
-    const targetBsa=bsa.rows.find(x=>x.full_name.toLowerCase()===target.full_name.toLowerCase())||bsa.rows[0]||null;
+    // Attach ranking data only to the exact same fighter name; never use a fuzzy first-row fallback.
+    const targetBsa=bsa.rows.find(x=>String(x.full_name||"").trim().toLowerCase()===String(target.full_name||"").trim().toLowerCase())||null;
     if(targetBsa){
       target.gender=targetBsa.gender||target.gender;
       target.weight_division=targetBsa.weight_division||target.weight_division;
@@ -4157,6 +4170,7 @@ app.get("/api/matchmaker/search",async(req,res)=>{
             WHEN EXISTS (
               SELECT 1 FROM zero43_bsa_rankings br
               WHERE br.normalized_name=zero43_national_fighters.normalized_name
+                AND LOWER(TRIM(br.full_name))=LOWER(TRIM(zero43_national_fighters.full_name))
                 AND br.gender=$3
                 AND LOWER(br.weight_division)=LOWER($2)
                 AND br.designation='champion'
@@ -4164,6 +4178,7 @@ app.get("/api/matchmaker/search",async(req,res)=>{
             WHEN EXISTS (
               SELECT 1 FROM zero43_bsa_rankings br
               WHERE br.normalized_name=zero43_national_fighters.normalized_name
+                AND LOWER(TRIM(br.full_name))=LOWER(TRIM(zero43_national_fighters.full_name))
                 AND br.gender=$3
                 AND LOWER(br.weight_division)=LOWER($2)
                 AND br.designation='ranked'
@@ -4172,6 +4187,7 @@ app.get("/api/matchmaker/search",async(req,res)=>{
           END,
           (SELECT MIN(br.rank_position) FROM zero43_bsa_rankings br
             WHERE br.normalized_name=zero43_national_fighters.normalized_name
+              AND LOWER(TRIM(br.full_name))=LOWER(TRIM(zero43_national_fighters.full_name))
               AND br.gender=$3
               AND LOWER(br.weight_division)=LOWER($2)
               AND br.designation='ranked') ASC NULLS LAST,
