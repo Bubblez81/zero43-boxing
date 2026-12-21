@@ -259,6 +259,40 @@ async function ensureAdditionalAAmateurProfiles() {
   console.log("ZERO43 A-alphabet amateur profiles ensured:",profiles.map(p=>p.name));
 }
 
+
+async function ensureMalibongweBalakisiProfile() {
+  const name='Malibongwe Balakisi', normalized='malibongwe balakisi', source='https://fightannex.com/en/fighters/malibongwe-balakisi';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='malibongwebalakisi' ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){console.log('ZERO43 Malibongwe Balakisi refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query(`UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)`,[fighterId,d.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[d.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[d.id]);
+  }
+  const bio='Malibongwe “Black Jaguar” Balakisi is a South African professional featherweight boxer from Makhanda (Grahamstown), Eastern Cape. FightAnnex lists eight professional bouts and a record of two wins, six losses and no draws, with no recorded knockout wins. Boxing South Africa lists him as an Eastern Cape-licensed boxer. A March 2026 Grocott’s Mail report identifies Simo “Mawawa” Ndyoko as his manager and trainer and says the team prepared with coach Paul Davies. His current home gym is not publicly confirmed. His documented event affiliations include Larenan Promotions (March 2026) and Makinana Boxing Promotions (March 2025); these are event credits, not evidence of an exclusive promotional contract.';
+  const notes='FightAnnex profile consulted 21 December 2026: South African male, Featherweight (126 lb / 57.2 kg), ring name “Black Jaguar”, height 5 ft 4 in / 162 cm, orthodox stance, birthplace Grahamstown, Eastern Cape, record 2-6-0, 0 KO wins, eight bouts, professional debut shown as 16 December 2023. Boxing South Africa 2026/27 Approved Licensees lists Malibongwe Balakisi as a male Eastern Cape boxer (licensee list entry #11); this confirms boxer registration, not manager/trainer credentials. Eight bouts transcribed from FightAnnex: 26 Sep 2026 vs Alive Ntozakhe, loss by TKO, round 1 of 4, Summerpride, Hope School, KuGompo City; 3 May 2026 vs Carlos Mahlathi, loss by points, 4 rounds, NU 7 Hall, Mdantsane; 7 Mar 2026 vs Ayabulela Mngxuma, win by split decision, 4 rounds, Titi Jonas Community Hall, Port Alfred; 3 Aug 2025 vs Lonwabo Sizani, loss by KO, round 1 of 4, Guild Theatre, East London; 21 Mar 2025 vs Philani Mfaku, loss by TKO, round 1 of 6, Folley Hall, Makhanda; 30 Aug 2024 vs Shameeg Williams, loss by KO, round 3 of 6, Vibrant Sports Studio, Cape Town; 20 Apr 2024 vs Aphiwe Magobiyane, loss by TKO, 4 rounds, Babs Madlakane Hall, Uitenhage; 16 Dec 2023 vs Athabile Ntlama, win by points, 4 rounds, Titi Jonas Community Hall, Port Alfred. Team: Grocott’s Mail 10 Mar 2026 identifies Simo “Mawawa” Ndyoko as manager and trainer for Balakisi and teammate Siphosihle Mpolweni; Ndyoko says they prepared with coach Paul Davies. List Ndyoko in Manager and Trainer blocks based on this direct report; Paul Davies may be described in biography/notes as preparation coach, not a separately confirmed head trainer. Gym: not publicly confirmed; do not infer from Makhanda/Grahamstown residence. Promoter/event affiliations: Larenan Promotions under Chris Nomtoto hosted the 7 Mar 2026 Port Alfred tournament where Balakisi fought; Makinana Boxing Promotions hosted the March 2025 Makhanda tournament where he fought Philani Mfaku. These are event associations only, no exclusive contract confirmed. Some secondary records omit the Dec 2023 bout and/or Sept 2026 bout; FightAnnex's eight-bout listing aligns with 2-6-0. Referees, judges and scorecards intentionally omitted.';
+  await pool.query(`UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name='Black Jaguar',gender='Male',career_type='professional',weight_division='Featherweight',location='Makhanda (Grahamstown), Eastern Cape, South Africa',wins=2,losses=6,draws=0,no_contests=0,ko_wins=0,career_start_year=2023,career_end_year=2026,manager='Simo “Mawawa” Ndyoko',trainer='Simo “Mawawa” Ndyoko',coach='Paul Davies (preparation coach; role context only)',gym='Not publicly confirmed',promoter='Larenan Promotions (Mar 2026 event); Makinana Boxing Promotions (Mar 2025 event)',biography=$4,source_url=$5,profile_url=$5,source_name='FightAnnex profile; Boxing South Africa licensee register',source_checked_at=NOW(),private_notes=$6,verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,name,normalized,bio,source,notes]);
+  const bouts=[
+    ['Alive Ntozakhe','2026-09-26','loss','Technical knockout','1/4','Summerpride, Hope School, KuGompo City, Eastern Cape'],
+    ['Carlos Mahlathi','2026-05-03','loss','Points decision','4/4','NU 7 Hall, Mdantsane, Eastern Cape'],
+    ['Ayabulela Mngxuma','2026-03-07','win','Split decision','4/4','Titi Jonas Community Hall, Port Alfred, Eastern Cape'],
+    ['Lonwabo Sizani','2025-08-03','loss','Knockout','1/4','Guild Theatre, East London, Eastern Cape'],
+    ['Philani Mfaku','2025-03-21','loss','Technical knockout','1/6','Folley Hall, Makhanda, Eastern Cape'],
+    ['Shameeg Williams','2024-08-30','loss','Knockout','3/6','Vibrant Sports Studio, Cape Town, Western Cape'],
+    ['Aphiwe Magobiyane','2024-04-20','loss','Technical knockout','4/4','Babs Madlakane Hall, Uitenhage, Eastern Cape'],
+    ['Athabile Ntlama','2023-12-16','win','Points decision','4/4','Titi Jonas Community Hall, Port Alfred, Eastern Cape']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from FightAnnex profile; cross-checked with published event reports; referee, judges and scorecard details omitted.',source];
+    if(e.rows.length){await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid`,[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,params);added++;}
+  }
+  console.log('ZERO43 Malibongwe Balakisi refreshed in place; 2-6-0, 0 KOs; 8 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
+}
+
 async function initializeNetworkTables() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS zero43_fighters (
@@ -7076,7 +7110,8 @@ initializeNetworkTables()
       ['Khaya Busakwe', ensureKhayaBusakweProfile],
       ['Lethukuthula Fakude', ensureLethukuthulaFakudeProfile],
       ['Lisakhanya Marenene', ensureLisakhanyaMareneneProfile],
-      ['Malakhi Sobolo', ensureMalakhiSoboloProfile]
+      ['Malakhi Sobolo', ensureMalakhiSoboloProfile],
+      ['Malibongwe Balakisi', ensureMalibongweBalakisiProfile]
     ];
     for (const [profileName, refreshProfile] of priorityProfileRefreshes) {
       try {
