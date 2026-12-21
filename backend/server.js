@@ -6543,8 +6543,9 @@ async function ensureAkhiliSkhosanaProfile() {
         biography=$4,source_url=$5,profile_url=$5,
         source_name='BoxRec #1289943; FightAnnex; Boxing South Africa approved licensee register #980; TimesLIVE; Sowetan',
         source_checked_at=NOW(),
-        manager='Not publicly confirmed',trainer='Not publicly confirmed',
-        coach='Not publicly confirmed',gym='Not publicly confirmed',
+        manager='Not publicly listed',trainer='Not publicly listed',
+        coach='Not publicly listed',gym='Ferreira Boxing Gym, Cape Town, Western Cape',
+        promoter='Golden Gloves Promotions (documented event appearances: Sole Survivor and Shaya Thursday; no exclusive contract confirmed)',
         promoter='Not publicly confirmed',verification_status='in_review',
         private_notes=$6,updated_at=NOW()
       WHERE id=$1::uuid
@@ -6637,8 +6638,8 @@ async function ensureAliveNtozakheProfile() {
       VALUES(gen_random_uuid(),$1,$2,'Not publicly confirmed','Male','professional','Super Bantamweight',
        'KuGompo City / East London, Eastern Cape, South Africa',3,0,0,0,3,2026,2026,
        $3,'in_review',$4,$4,'User-supplied bout listings; FightAnnex; Boxing South Africa',NOW(),
-       'Not publicly confirmed','Not publicly confirmed','Not publicly confirmed',
-       'Not publicly confirmed','Not publicly confirmed',$5)
+       'Not publicly listed','Not publicly listed','Not publicly listed',
+       'Ferreira Boxing Gym, Cape Town, Western Cape','Golden Gloves Promotions (documented event appearances: Sole Survivor and Shaya Thursday; no exclusive contract confirmed)',$5)
       RETURNING id
     `,[name,normalized,biography,source,notes]);
     fighterId=inserted.rows[0].id;
@@ -6683,8 +6684,8 @@ async function ensureFredyMwakiyomaProfile() {
   const name='Fredy Mwakiyoma';
   const normalized='fredy mwakiyoma';
   const source='https://rtfight.com/boxing-profiles/boxer-professional-Fredy-Mwakiyoma-18kgo';
-  const biography='Fredy Mwakiyoma is a Malawian professional heavyweight boxer born in Nkhata Bay, Malawi, and based in Cape Town, South Africa. His professional record is listed as one win and two defeats. His documented victory came against Sibabalwe Mnani in November 2025. He was stopped by Ethan Peters at the Sole Survivor event at Emperors Palace in March 2026, and Ready to Fight lists a later four-round defeat to Mateo Cockburn in October 2026. The sources reviewed do not reliably confirm his current manager, trainer or boxing gym.';
-  const notes='Profile cross-checked against Ready to Fight (1-2-0; heavyweight; debut 2024; Cape Town residence; Nkhata Bay, Malawi birthplace; Malawian nationality; age 35 on source page), FightAnnex/Ethan Peters fight record, Ink Sport (3 Dec 2026), Southern Courier (31 Mar 2026), and Boxing South Africa 2024/25 licensee register (entry: Freddy Mkwayiyoma, boxer, Western Cape). Name variants in sources: Fredy Mwakiyoma, Freddy Mwakiyoma, Freddy Mkwayiyoma. Team affiliations are not confirmed.';
+  const biography='Fredy Mwakiyoma is a Malawian professional heavyweight boxer born in Nkhata Bay, Malawi, and based in Cape Town, South Africa. His professional record is listed as one win and two defeats. His documented victory came against Sibabalwe Mnani in November 2025. He was stopped by Ethan Peters at the Sole Survivor event at Emperors Palace in March 2026, and Ready to Fight lists a later four-round defeat to Mateo Cockburn in October 2026. Fredy Mwakiyoma is a Malawian professional heavyweight boxer born in Nkhata Bay, Malawi, and based in Cape Town, South Africa. His professional record is listed as one win and two defeats. His documented victory came against Sibabalwe Mnani in November 2025. He was stopped by Ethan Peters at the Sole Survivor event at Emperors Palace in March 2026, and lost a four-round points decision to Mateo Cockburn in October 2026. Public gym material identifies him with Ferreira Boxing Gym in Cape Town. Golden Gloves Promotions staged his recent 2026 appearances on the Sole Survivor and Shaya Thursday cards; this does not establish an exclusive promotional contract. A manager and head trainer are not publicly listed.';
+  const notes='Profile cross-checked against Ready to Fight (1-2-0; heavyweight; debut 2024; Cape Town residence; Nkhata Bay, Malawi birthplace; Malawian nationality; age 35 on source page), FightAnnex/Ethan Peters fight record, Ink Sport (3 Dec 2026), Southern Courier (31 Mar 2026), and Boxing South Africa 2024/25 licensee register (entry: Freddy Mkwayiyoma, boxer, Western Cape). Name variants in sources: Fredy Mwakiyoma, Freddy Mwakiyoma, Freddy Mkwayiyoma. Ferreira Boxing Gym's public Instagram identifies Fredy as a Cape Town-based fighter training at the gym. Golden Gloves Promotions is linked to the 2026 Sole Survivor and Shaya Thursday cards; treat as event promoter, not exclusive contract. Manager and trainer remain unconfirmed.';
   const matches=await pool.query(
     "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g') IN ('fredymwakiyoma','freddymwakiyoma','freddymkwayiyoma') ORDER BY created_at NULLS LAST,id",
     [normalized]
