@@ -6895,7 +6895,7 @@ async function ensureKhayaBusakweProfile() {
   await pool.query(`UPDATE zero43_national_fighters SET full_name='Khaya Busakwe',normalized_name=$2,ring_name='Destroyer',gender='Male',career_type='professional',weight_division='Lightweight',location='Soweto, Gauteng, South Africa',wins=12,losses=5,draws=1,no_contests=0,ko_wins=11,career_start_year=2018,career_end_year=2026,manager='Gert Strydom (reported co-manager; BSA-listed Gauteng manager)',trainer='Norman “Hitachi” Hlabane',coach='Norman “Hitachi” Hlabane',gym='CWJ Multi-Purpose Gym, Central Western Jabavu, Soweto',promoter='TLB Boxing Promotions (early-career association); Xaba Promotions / Xaba Boxing Promotions (title-bout and recent event promoter; exclusivity not confirmed)',biography=$3,source_url=$4,profile_url=$4,source_name='BoxRec #846143; Boxing South Africa; Sowetan; Daily Dispatch; TimesLIVE',source_checked_at=NOW(),private_notes=$5,verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,normalized,bio,source,notes]);
   const bouts=[
     ['Siyabulela Hem','2026-09-26','loss','Knockout','5/12','Hope School, Summerpride, KuGompo City, Eastern Cape — Boxing South Africa South African Lightweight title; lost title'],
-    ['Sikiru Shogbesan','2025-09-20','loss','Split decision','10/10','Memorial Centre, Kagiso, Gauteng'],
+    ['Sikiru Shogbesan','2025-09-20','draw','Split decision','10/10','Memorial Centre, Kagiso, Gauteng'],
     ['Sinethemba Blom','2024-09-14','win','Knockout','10/12','Vodacom Dome, Midrand, Gauteng — Boxing South Africa South African Lightweight title'],
     ['Shameeg Williams','2023-12-16','win','Technical knockout','9/12','International Convention Centre, East London, Eastern Cape — Boxing South Africa South African Lightweight title'],
     ['Ayanda Nkosi','2023-06-23','win','Unanimous decision','12/12','Meropa Casino, Polokwane, Limpopo — Boxing South Africa South African Lightweight title'],
@@ -6969,17 +6969,22 @@ async function ensureJuniorMakondoProfile() {
 
 initializeNetworkTables()
   .then(async () => {
-    // Ensure the current user-requested boxer is available immediately after network tables initialize.
-    try {
-      await ensureAkhiliSkhosanaProfile();
-      await ensureAliveNtozakheProfile();
-      await ensureFredyMwakiyomaProfile();
-      await ensureGcinaMakhobaProfile();
-      await ensureHlumeloMakhoncoProfile();
-      await ensureJuniorMakondoProfile();
-      await ensureKhayaBusakweProfile();
-    } catch (akhiliStartupError) {
-      console.error('ZERO43 Akhili Skhosana initial profile refresh failed:',akhiliStartupError.stack || akhiliStartupError.message);
+    // Refresh each priority boxer independently: one profile's SQL error must never skip the others.
+    const priorityProfileRefreshes = [
+      ['Akhili Skhosana', ensureAkhiliSkhosanaProfile],
+      ['Alive Ntozakhe', ensureAliveNtozakheProfile],
+      ['Fredy Mwakiyoma', ensureFredyMwakiyomaProfile],
+      ['Gcina Makhoba', ensureGcinaMakhobaProfile],
+      ['Hlumelo Makhonco', ensureHlumeloMakhoncoProfile],
+      ['Junior Makondo', ensureJuniorMakondoProfile],
+      ['Khaya Busakwe', ensureKhayaBusakweProfile]
+    ];
+    for (const [profileName, refreshProfile] of priorityProfileRefreshes) {
+      try {
+        await refreshProfile();
+      } catch (profileRefreshError) {
+        console.error('ZERO43 ' + profileName + ' priority profile refresh failed:', profileRefreshError.stack || profileRefreshError.message);
+      }
     }
     // Clean existing unwanted Sibabalwe rows immediately after tables are ready,
     // before optional profile imports can encounter unrelated update errors.
