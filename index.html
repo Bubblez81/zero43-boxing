@@ -2293,7 +2293,9 @@ function renderApprovedMatchmakerDesk(root,notice){
   if(q.length<2){status.textContent="Type at least two letters of the boxer's name.";return;}
   button.disabled=true;status.textContent="Checking BSA ratings, division and boxer records...";results.innerHTML="";
   try{
-   const r=await matchmakerApi("/api/matchmaker/search?q="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender));
+   const response=await fetch(API_BASE_URL+"/api/matchmaker/search?q="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender));
+   const r=await response.json();
+   if(!response.ok||!r.success)throw new Error(r.error||"Promoter Intelligence search failed.");
    if(r.target){
     // One professional shortlist only: three opponent options, then the searched boxer in slot four.
     buildPromoterProfessionalShortlist(r.target,r,results);
