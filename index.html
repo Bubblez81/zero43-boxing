@@ -3375,7 +3375,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
  const loc=f=>String(f.province||f.location||"").trim();
  const section=matchmakerEl("section","matchmaker-professional-shortlist");
  const heading=matchmakerEl("div","matchmaker-shortlist-heading");
- heading.append(matchmakerEl("div","matchmaker-shortlist-kicker","ZERO43 · PROMOTER INTELLIGENCE"),matchmakerEl("h3","","MATCHMAKING SHORTLIST"),matchmakerEl("p","matchmaker-desktop-only","Three opponent options, assessed against the searched boxer's division, ranking, record and location."));
+ heading.append(matchmakerEl("h3","","MATCHMAKING SHORTLIST"),matchmakerEl("p","matchmaker-desktop-only","Three opponent options, assessed against the searched boxer's division, ranking, record and location."));
  section.append(heading,matchmakerEl("div","matchmaker-shortlist-count",selected.length+" OPPONENT OPTIONS · SEARCHED BOXER IN POSITION 04"));
  if(selected.length){
   const lead=selected[0],f=lead.fighter,hero=matchmakerEl("article","matchmaker-featured-matchup");
@@ -3431,7 +3431,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
 }
 function renderApprovedPromoterDesk(root,notice,application){
  const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
- p.append(matchmakerEl("h3","","PROMOTER INTELLIGENCE — FIND BOXERS & FIGHTS"),matchmakerEl("p","matchmaker-help","Search a boxer by name. ZERO43 Intelligence checks available Boxer Vault profiles, BSA rankings and sourced international profiles. It identifies relevant same-gender, same-division opponents. Suggestions are research leads, not confirmed fight agreements."));
+ p.append(matchmakerEl("h3","","PROMOTER INTELLIGENCE — FIND BOXERS & FIGHTS"));
  const search=matchmakerEl("input");search.type="search";search.placeholder="Enter a boxer's full name or ring name";
  const button=matchmakerEl("button","gold-btn","SEARCH BOXER & BUILD MATCHUP OPTIONS");button.type="button";
  const status=matchmakerEl("p","matchmaker-help",""),results=matchmakerEl("div","matchmaker-candidates");
