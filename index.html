@@ -3312,7 +3312,40 @@ function buildPromoterProfessionalShortlist(target,data,results){
   else wrap.appendChild(matchmakerEl("div","matchmaker-face-placeholder","PHOTO NOT AVAILABLE"));
   return wrap;
  };
- const rankLabel=f=>f.designation==="champion"?"BSA CHAMPION":f.rank_position!=null?"BSA #"+f.rank_position:"";
+ const rankLabel=f=>{
+  const labels=[],name=cleanName(f).toLowerCase(),gender=String(f.gender||"").toLowerCase(),division=String(f.weight_division||"").trim().toLowerCase();
+  const organizationLabel=value=>{
+   const raw=String(value||"").trim().toUpperCase().replace(/\\s+/g," ");
+   if(["EC","E.C.","EASTERN CAPE","EASTERN CAPE PROVINCE"].includes(raw))return "EASTERN CAPE";
+   if(["KZN","KWAZULU-NATAL","KWAZULU NATAL"].includes(raw))return "KZN";
+   if(["WC","W.C.","WESTERN CAPE","WESTERN CAPE PROVINCE"].includes(raw))return "WESTERN CAPE";
+   if(["BSA","BOXING SOUTH AFRICA"].includes(raw))return "BSA";
+   return raw;
+  };
+  const add=(label)=>{if(label&&!labels.includes(label))labels.push(label);};
+  const bsaRows=Array.isArray(f.bsa_rankings)?f.bsa_rankings.filter(x=>
+   String(x.full_name||"").trim().toLowerCase()===name &&
+   (!gender||!x.gender||String(x.gender).toLowerCase()===gender) &&
+   (!division||!x.weight_division||String(x.weight_division).trim().toLowerCase()===division)
+  ).sort((a,b)=>String(b.source_date||"").localeCompare(String(a.source_date||""))):[];
+  const bsa=bsaRows[0]||(f.source_type==="BSA_RANKING"?f:null);
+  if(bsa){
+   if(bsa.designation==="champion")add("BSA CHAMPION");
+   else if(bsa.rank_position!=null)add("BSA #"+bsa.rank_position);
+  }
+  const official=Array.isArray(f.official_rankings)?f.official_rankings:[];
+  official.forEach(x=>{
+   const org=organizationLabel(x.organization);
+   if(!org)return;
+   if(x.designation==="champion")add(org+" CHAMPION");
+   else if(x.rank_position!=null)add(org+" #"+x.rank_position);
+  });
+  if(!labels.some(x=>x.startsWith("BSA "))&&f.designation){
+   if(f.designation==="champion")add("BSA CHAMPION");
+   else if(f.rank_position!=null)add("BSA #"+f.rank_position);
+  }
+  return labels.join(" · ");
+ };
  const recordLabel=f=>{
   if(f.source_type==="BSA_RANKING"||f.verification_status==="bsa_ranking_only")return "Professional record not confirmed in ZERO43";
   const r=record(f);return r.w+"-"+r.l+"-"+r.d+"-"+r.nc+" · "+r.b+" bouts";
