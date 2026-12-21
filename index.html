@@ -2268,47 +2268,15 @@ function renderApprovedMatchmakerDesk(root,notice){
   try{
    const r=await matchmakerApi("/api/matchmaker/search?q="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender));
    if(r.target){
-    if(r.target.source_type==="BSA_RANKING"){
-     const source=r.target.bsa_rankings?.[0]||r.target;
-     results.appendChild(renderBsaRankingLead(source));
-     results.appendChild(matchmakerEl("p","matchmaker-help","This boxer was identified from the published BSA ratings. A verified ZERO43 Vault profile and full fight record were not found in this search."));
-    }else{
-     results.appendChild(renderVaultBoxerCard(r.target,"BOXER SEARCHED"));
+    // One professional shortlist only: three opponent options, then the searched boxer in slot four.
+    buildPromoterProfessionalShortlist(r.target,r,results);
+   }else{
+    results.appendChild(matchmakerEl("p","matchmaker-shortlist-warning",r.message||"No matching boxer was found in the ZERO43 Vault or imported BSA records. Check the spelling and selected gender."));
+    if(r.licensee_matches?.length){
+     results.appendChild(matchmakerEl("p","matchmaker-help","A BSA licence-register name match exists, but no confirmed division/ranking or boxer profile was found. It is not safe to recommend opponents yet."));
+     r.licensee_matches.slice(0,3).forEach(x=>results.appendChild(matchmakerEl("p","matchmaker-help",x.full_name+" · "+(x.province||"Province not listed")+" · BSA licence register only")));
     }
    }
-   if(r.bsa_matchmaking_suggestions?.length){
-    results.appendChild(matchmakerEl("h3","","ADJACENT RANKING OPPONENTS"));
-    results.appendChild(matchmakerEl("p","matchmaker-help","ZERO43 shows the boxer immediately above and immediately below the searched boxer in the same gender and weight division. A champion has no higher-ranked opponent."));
-    const higher=r.bsa_matchmaking_suggestions.filter(b=>b.matchmaking_side==="higher");
-    const lower=r.bsa_matchmaking_suggestions.filter(b=>b.matchmaking_side==="lower");
-    if(higher.length){
-     results.appendChild(matchmakerEl("h4","","CHALLENGE UP — HIGHER-RANKED"));
-     higher.forEach(b=>{const card=renderBsaRankingLead(b);card.appendChild(matchmakerEl("p","matchmaker-help","MATCHMAKING BASIS: "+b.matchmaking_reason));results.appendChild(card);});
-    }
-    if(lower.length){
-     results.appendChild(matchmakerEl("h4","","STAY FIGHT-READY — LOWER-RANKED"));
-     lower.forEach(b=>{const card=renderBsaRankingLead(b);card.appendChild(matchmakerEl("p","matchmaker-help","MATCHMAKING BASIS: "+b.matchmaking_reason));results.appendChild(card);});
-    }
-   }else if(r.target){
-    results.appendChild(matchmakerEl("p","matchmaker-help","No adjacent BSA-ranked matchup suggestions could be generated. Check whether the boxer has a confirmed gender, division and current published rating."));
-   }
-
-   if(r.target && r.target.gender && r.target.weight_division){
-    const international=matchmakerEl("section","matchmaker-panel");
-    international.appendChild(matchmakerEl("h3","","INTERNATIONAL OPPONENTS — AUTOMATIC WORLDWIDE MATCH"));
-    international.appendChild(matchmakerEl("p","matchmaker-help","ZERO43 automatically checks sourced international professional profiles in the same gender and weight division whenever you search a boxer. Country is shown beside every opponent."));
-    const internationalResults=matchmakerEl("div","matchmaker-candidates");
-    const overseas=r.international_opponents||[];
-    if(overseas.length){
-     overseas.forEach(boxer=>internationalResults.appendChild(renderVaultBoxerCard(boxer,boxer.verification_status==="verified"?"INTERNATIONAL — VERIFIED":"INTERNATIONAL — UNDER REVIEW",r.target.id||"")));
-    }else{
-     internationalResults.appendChild(matchmakerEl("p","matchmaker-help","No international profiles are currently stored for this gender and weight division. Add sourced profiles to the ZERO43 Boxer Vault to make them appear automatically."));
-    }
-    international.appendChild(internationalResults);results.appendChild(international);
-   }else if(r.target){
-    results.appendChild(matchmakerEl("p","matchmaker-help","International opponents require confirmed gender and weight division."));
-   }
-
    status.textContent=r.message||"Search complete.";
    if(!r.target&&!r.bsa_matches?.length&&!r.licensee_matches?.length)status.textContent=r.message||"No boxer record found.";
   }catch(e){status.textContent=e.message;}
@@ -3335,8 +3303,12 @@ function buildPromoterProfessionalShortlist(target,data,results){
   card.appendChild(body);
   const reason=matchmakerEl("p","matchmaker-shortlist-reason","");
   if(featured){
-   const gap=Math.abs(Number(f.wins||0)-targetWins)+Math.abs(Number(f.losses||0)-targetLosses);
-   reason.textContent="WHY THIS IS THE FEATURED FIGHT: This is the strongest available fit in this shortlist based on the sourced information, same-division relevance and comparable professional experience. Confirm recent form, styles, weight, medical clearance and availability before promoting it as a bout.";
+   const record=[Number(f.wins||0),Number(f.losses||0),Number(f.draws||0)].join("-");
+   const bouts=Number(f.total_bouts||0);
+   const rank=f.designation==="champion"?"BSA champion":f.rank_position!=null?"BSA ranked #"+f.rank_position:"";
+   const activity=f.boxrec_current_active?"recent activity is recorded":"recent activity still needs confirmation";
+   const evidence=[rank,bouts?bouts+" recorded professional bouts":"professional bout total not confirmed",activity].filter(Boolean).join("; ");
+   reason.textContent="WHY ZERO43 FAVOURS THIS OPTION: "+record+" record"+(evidence?". "+evidence+".":"; record details are limited.")+" It offers a sourced same-division matchup to assess. Style compatibility, recent form, weight agreement and availability are not established by rankings alone and must be checked before an offer.";
   }else if(index===0&&item.kind==="EXISTING RANKED MATCHUP"){
    reason.textContent=f.matchmaking_reason||"WHY IT IS INCLUDED: This matchup was already identified by the ranking search and gives the promoter an immediate option to assess.";
   }else{
