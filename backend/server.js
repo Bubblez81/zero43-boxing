@@ -6973,7 +6973,7 @@ async function ensureGcinaMakhobaProfile() {
 async function ensureNqabaDantileCurrentProfile() {
   const name = "Nqaba Dantile";
   const normalized = "nqaba dantile";
-  const source = "https://inksport.co.za/2026/02/11/dantile-joins-ground-up-promotions/";
+  const source = "https://fightannex.com/en/fighters/ngaba-dantile";
   const biography = "Nqaba Dantile is an undefeated South African professional boxer from Khayelitsha, Western Cape. His supplied BoxRec record lists five wins, no losses and no draws, with two knockout victories across five professional bouts from December 2023 to May 2026. He won the Western Cape Mini-Flyweight (Strawweight) title by unanimous decision over reigning champion Sandiso Centane on 14 December 2025. His latest listed victory was a fifth-round TKO over Anele Hashe on 23 May 2026 at Jan Smuts Stadium in East London. Ink Sport reported that Dantile is trained by Jongi Kamko at Grassroots Academy in Khayelitsha and joined Ground Up Sports Promotions in February 2026. The Boxing South Africa November 2026 men's ratings list him at No. 3 in Junior Flyweight. His manager has not been independently confirmed.";
   const notes = "BOXREC BOUT HISTORY supplied for ZERO43 profile: 23 May 2026 vs Anele Hashe — win by TKO, round 5 of 8, Jan Smuts Stadium, East London; 14 Dec 2025 vs Sandiso Centane — win by unanimous decision, 10 rounds, SN Gym, Diep River, Cape Town; 31 Aug 2025 vs Avuyile Soga — win by TKO, round 3 of 6, Orient Theatre, East London; 25 May 2025 vs Athenkosi Tunzi — win by unanimous decision, 6 rounds, Orient Theatre, East London; 1 Dec 2023 vs Lwando Mtshontshi — win by unanimous decision, 4 rounds, Vibrant Sports Studio, Cape Town. Record 5-0-0, 2 KO wins. Title: Western Cape Mini-Flyweight / Strawweight Champion, won against Sandiso Centane on 14 Dec 2025. BSA November 2026 men's Junior Flyweight ratings: #3. Note: BSA rating division is preserved as published and is distinct from the 105 lb Mini-Flyweight/Minimumweight terminology used for his fight record. Manager not publicly confirmed. Promotional affiliation Ground Up Sports Promotions, reported 11 Feb 2026 by Ink Sport.";
   const updated = await pool.query(
@@ -6985,7 +6985,7 @@ async function ensureNqabaDantileCurrentProfile() {
            wins=5, losses=0, draws=0, no_contests=0, ko_wins=2,
            career_start_year=2023, career_end_year=2026,
            biography=$3, source_url=$4,
-           source_name='BoxRec bout history supplied for ZERO43; Ink Sport; Boxing South Africa November 2026 ratings',
+           source_name='BoxRec bout history supplied for ZERO43; FightAnnex; Ink Sport; Boxing South Africa November 2026 ratings',
            source_checked_at=NOW(), trainer='Jongi Kamko',
            manager='Not publicly confirmed', coach='Jongi Kamko',
            gym='Grassroots Academy, Khayelitsha',
@@ -6996,8 +6996,9 @@ async function ensureNqabaDantileCurrentProfile() {
        RETURNING id`,
     [name, normalized, biography, source, notes]
   );
-  if (!updated.rows.length) {
-    await pool.query(
+  let fighterId = updated.rows[0]?.id;
+  if (!fighterId) {
+    const inserted = await pool.query(
       `INSERT INTO zero43_national_fighters
        (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
         wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,biography,
@@ -7005,13 +7006,51 @@ async function ensureNqabaDantileCurrentProfile() {
        VALUES(gen_random_uuid(),$1,$2,'Not publicly confirmed','Male','professional',
         'Minimumweight (Mini-Flyweight / Strawweight)','Khayelitsha, Western Cape, South Africa',
         5,0,0,0,2,2023,2026,$3,'in_review',$4,
-        'BoxRec bout history supplied for ZERO43; Ink Sport; Boxing South Africa November 2026 ratings',
+        'BoxRec bout history supplied for ZERO43; FightAnnex; Ink Sport; Boxing South Africa November 2026 ratings',
         NOW(),'Jongi Kamko','Not publicly confirmed','Jongi Kamko',
-        'Grassroots Academy, Khayelitsha','Ground Up Sports Promotions',$5)`,
+        'Grassroots Academy, Khayelitsha','Ground Up Sports Promotions',$5)
+       RETURNING id`,
       [name, normalized, biography, source, notes]
     );
+    fighterId = inserted.rows[0].id;
   }
-  console.log("ZERO43 Nqaba Dantile profile refreshed in place: 5-0-0, 2 KOs; Ground Up Sports Promotions.");
+
+  const bouts = [
+    {opponent:'Lwando Mtshontshi',date:'2023-12-01',event:'Vibrant Sports Studio, Cape Town',result:'win',method:'Unanimous decision',rounds:'4',url:'https://vukaninews.co.za/sport/2023-12-07-dantile-mtshontshi-showcase-khayelitsha-s-boxing-talent/',notes:'Professional debut; four-round points victory.'},
+    {opponent:'Athenkosi Tunzi',date:'2025-05-25',event:'Orient Theatre, East London',result:'win',method:'Unanimous decision',rounds:'6',url:'https://www.dailydispatch.co.za/sport/boxing-mecca/2025-05-26-batyi-loses-sa-title-by-knockout/',notes:'Six-round unanimous decision.'},
+    {opponent:'Avuyile Soga',date:'2025-08-31',event:'Orient Theatre, East London',result:'win',method:'TKO',rounds:'3 of 6',url:'https://www.nextknockout.com/events/the-grand-ascent-812708',notes:'Third-round technical knockout.'},
+    {opponent:'Sandiso Centane',date:'2025-12-14',event:'SN Boxing Gym, Diep River, Cape Town',result:'win',method:'Unanimous decision',rounds:'10',url:'https://inksport.co.za/2026/02/11/dantile-joins-ground-up-promotions/',notes:'Won the Western Cape Mini-Flyweight title.'},
+    {opponent:'Anele Hashe',date:'2026-05-23',event:'Jan Smuts Stadium, East London',result:'win',method:'TKO',rounds:'5 of 8',url:'https://ezweninews.co.za/ground-up-sports-promotion-events-delivers-historic-boxing-showcase/',notes:'Fifth-round technical knockout.'}
+  ];
+  let historyAdded=0, historyUpdated=0;
+  for (const bout of bouts) {
+    const existing = await pool.query(
+      `SELECT id FROM zero43_national_fight_history
+       WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2))
+         AND fight_date=$3::date ORDER BY created_at LIMIT 1`,
+      [fighterId,bout.opponent,bout.date]
+    );
+    const values=[bout.opponent,bout.date,bout.event,bout.result,bout.method,bout.rounds,bout.url,bout.notes];
+    if (existing.rows.length) {
+      await pool.query(
+        `UPDATE zero43_national_fight_history
+         SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,
+             rounds=$7,source_url=$8,notes=$9,career_type='professional'
+         WHERE id=$1::uuid`,
+        [existing.rows[0].id,...values]
+      );
+      historyUpdated++;
+    } else {
+      await pool.query(
+        `INSERT INTO zero43_national_fight_history
+         (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,source_url,notes)
+         VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,
+        [fighterId,...values]
+      );
+      historyAdded++;
+    }
+  }
+  console.log(`ZERO43 Nqaba Dantile profile and professional fight history refreshed: ${historyAdded} bouts added, ${historyUpdated} updated; 5-0-0, 2 KOs.`);
 }
 
 async function ensureNationalFighterTeamFields() {
