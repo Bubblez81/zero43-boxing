@@ -1073,7 +1073,7 @@ async function initializeNetworkTables() {
   }
   // Add/update three more user-supplied professional boxer profiles.
   const suppliedBoxers = [
-    {name:'Siseko Teyisi',normalized:'siseko teyisi',ring:'King Panda',division:'Light Flyweight',location:'Mdantsane, East London, Eastern Cape, South Africa',wins:10,losses:0,draws:0,ko_wins:7,start:2023,end:2026,notes:'User supplied professional record 10-0-0 with 7 knockouts. Ring name King Panda.'},
+    {name:'Siseko Teyise',normalized:'siseko teyise',ring:'King Panda',division:'Light Flyweight',location:'Mdantsane, East London, Eastern Cape, South Africa',wins:10,losses:0,draws:0,ko_wins:7,start:2023,end:2026,notes:'User supplied professional record 10-0-0 with 7 knockouts. Ring name King Panda.'},
     {name:'Siseko Makeleni',normalized:'siseko makeleni',ring:'',division:'Lightweight',location:'Eastern Cape, South Africa',wins:10,losses:5,draws:0,start:2014,end:2024,notes:'User supplied professional record 10-5-0; recent bout-result sequence supplied separately. KO total and external source not supplied.'},
     {name:'Oumpie Sibeko',normalized:'oumpie sibeko',ring:'',division:'Lightweight',location:'Qwa Qwa, Free State, South Africa',wins:4,losses:3,draws:1,start:2012,end:2026,notes:'User supplied professional record 4-3-1; formerly known as Oumpie Stevens. Recent bout-result sequence supplied separately. KO total and external source not supplied.'}
   ];
@@ -1082,7 +1082,7 @@ async function initializeNetworkTables() {
       UPDATE zero43_national_fighters
       SET full_name=$2, ring_name=$3, career_type='professional', gender='Male',
           weight_division=$4, location=$5, wins=$6, losses=$7, draws=$8,
-          no_contests=0, ko_wins=CASE WHEN $1='siseko teyisi' THEN $12 ELSE ko_wins END, career_start_year=$9, career_end_year=$10,
+          no_contests=0, ko_wins=CASE WHEN $1='siseko teyise' THEN $12 ELSE ko_wins END, career_start_year=$9, career_end_year=$10,
           verification_status='in_review',
           source_name='User-supplied details; verification pending',
           source_checked_at=NOW(), private_notes=$11
@@ -1766,7 +1766,7 @@ async function ensureUserSuppliedNationalBoxers() {
     ["Phila Mpontshane","phila mpontshane","","professional","Super Featherweight","Mdantsane, Eastern Cape, South Africa",15,4,0,0,2012,2025,null,"User-supplied ranking #697; record 15-4-0; verification pending."],
     ["Theo Nxayiphi","theo nxayiphi","","professional","Super Flyweight","Mdantsane, Eastern Cape, South Africa",10,6,3,0,2015,2026,null,"User-supplied ranking #253; record 10-6-3; verification pending."],
     ["Mhlanganisi Sogcwayi","mhlanganisi sogcwayi","","professional","Super Featherweight","Mdantsane, Eastern Cape, South Africa",8,2,0,0,2018,2025,null,"User-supplied ranking #614; record 8-2-0; verification pending."],
-    ["Siseko Teyisi","siseko teyisi","King Panda","professional","Light Flyweight","Mdantsane, East London, Eastern Cape, South Africa",10,0,0,0,2023,2026,7,"Latest supplied record 10-0-0 with 7 knockouts; user-supplied details, verification pending."],
+    ["Siseko Teyise","siseko teyise","King Panda","professional","Light Flyweight","Mdantsane, East London, Eastern Cape, South Africa",10,0,0,0,2023,2026,7,"Latest supplied record 10-0-0 with 7 knockouts; user-supplied details, verification pending."],
     ["Sivenathi Nontshinga","sivenathi nontshinga","Special One","professional","Light Flyweight","Reeston, Eastern Cape, South Africa",14,3,0,0,2017,2026,null,"Latest supplied record 14-3-0; duplicate of existing profile, update rather than duplicate."],
     ["Phumelela Cafu","phumelela cafu","","professional","Super Flyweight","Duncan Village, Eastern Cape, South Africa",12,1,3,0,2018,2026,null,"User-supplied ranking #8; record 12-1-3; verification pending."],
     ["Hlumelo Makhonco","hlumelo makhonco","","professional","Super Flyweight","Duncan Village, Eastern Cape, South Africa",3,3,1,0,2017,2026,null,"User-supplied ranking #482; record 3-3-1; verification pending."],
@@ -2052,7 +2052,7 @@ async function ensureUserSuppliedNationalBoxers() {
       );
       if (existing.rows.length) {
         await pool.query(
-          `UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$1,ring_name=$3,career_type=$4,gender='Male',weight_division=$5,location=$6,wins=$7,losses=$8,draws=$9,no_contests=$10,ko_wins=${normalized === "siseko teyisi" ? "$11" : "COALESCE(ko_wins,$11)"},career_start_year=$12,career_end_year=$13,verification_status='in_review',source_url=COALESCE(NULLIF(source_url,''),''),source_name=COALESCE(NULLIF(source_name,''),'User-supplied details; verification pending'),source_checked_at=NOW(),private_notes=$14,updated_at=NOW() WHERE id=$15`,
+          `UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$1,ring_name=$3,career_type=$4,gender='Male',weight_division=$5,location=$6,wins=$7,losses=$8,draws=$9,no_contests=$10,ko_wins=${normalized === "siseko teyise" ? "$11" : "COALESCE(ko_wins,$11)"},career_start_year=$12,career_end_year=$13,verification_status='in_review',source_url=COALESCE(NULLIF(source_url,''),''),source_name=COALESCE(NULLIF(source_name,''),'User-supplied details; verification pending'),source_checked_at=NOW(),private_notes=$14,updated_at=NOW() WHERE id=$15`,
           [normalized,name,ring,type,division,location,wins,losses,draws,nc,ko,start,end,notes,existing.rows[0].id]
         );
       } else {
@@ -2192,7 +2192,7 @@ async function ensureUserSuppliedNationalBoxers() {
         'Siyabulela “Showtime” Hem is a professional boxer from Duncan Village in the Eastern Cape. A former South African Junior Featherweight Champion, he moved up to lightweight and captured the South African Lightweight title with a fifth-round stoppage of Khaya Busakwe in September 2026. He successfully defended the title against Hlumelo Gingxana on 13 December 2026, winning by unanimous decision. His recorded professional record is 12 wins, 2 losses and 1 draw, with 7 knockouts.'
       WHEN 'qhamani mhlana' THEN
         'Qhamani “Master Quee” Mhlana is a professional minimumweight boxer from Mdantsane in the Eastern Cape. He became Eastern Cape champion on 21 December 2025 after stopping Bonginkosi Solani in the sixth round. He later recorded a points victory over Athenkosi Tunzi on 4 April 2026. His recorded professional record is 5 wins, 2 losses and 2 draws, with 2 knockouts. The Boxing South Africa November 2026 ratings placed him first among the male Mini Flyweight contenders. He began boxing at Sisonke Boxing Club and has been associated with Rise and Shine Boxing Club.'
-      WHEN 'siseko teyisi' THEN
+      WHEN 'siseko teyise' THEN
         'Siseko “King Panda” Teyisi is an unbeaten South African professional light-flyweight boxer from Mdantsane. A southpaw who made his professional debut in 2023, he has a record of 10 wins, no losses and no draws, with 7 knockouts. He won the IBF Inter-Continental Light Flyweight title in 2025 and the WBC Youth World Light Flyweight title in 2026. His latest recorded fight was an eight-round points victory over Neel Jacamos on 23 May 2026. His manager is Bongani Bozo, and his reported trainer is Vuyani “The Beast” Bungu.'
       WHEN 'thinumzi gqola' THEN
         'Thinumzi Gqola is a South African professional minimumweight boxer trained by Ncedo Cecane and associated with Xaba Promotions. He won the South African Minimumweight title in August 2025 by defeating Mthokozisi Ngxaka. He successfully defended the title against Athanathi Mxoli by unanimous decision on 26 June 2026. His recorded professional record is 7 wins and 2 losses, with 1 knockout. He made his professional debut in June 2018.'
@@ -2200,12 +2200,12 @@ async function ensureUserSuppliedNationalBoxers() {
         'Sibabalwe “The One” Ngoxoza is a southpaw bantamweight boxer from Mdantsane. Before turning professional, he built an outstanding amateur record reported as 357 wins, 7 losses and 1 draw, won two provincial and two national championships, and earned a bronze medal at the Africa Games in Angola in 2025. He began boxing at New Stars Boxing Club and developed at All Stars Boxing Academy under coach Zolile “Gqo” Mahambi. He made his professional debut on 22 November 2026, defeating Vincent Madindo by unanimous decision. His professional record is 1 win, no losses and no draws. His manager is Thembelani “Shakes” Hlombe, and he is associated with Lakhe Promotions.'
       ELSE biography
     END,
-    manager = CASE WHEN normalized_name='siseko teyisi' THEN 'Bongani Bozo' ELSE manager END,
-    trainer = CASE WHEN normalized_name='siseko teyisi' THEN 'Vuyani “The Beast” Bungu (assisted by Dudu Bungu; reported October 2026)' ELSE trainer END,
-    gym = CASE WHEN normalized_name='siseko teyisi' THEN 'Not publicly confirmed' ELSE gym END,
+    manager = CASE WHEN normalized_name='siseko teyise' THEN 'Bongani Bozo' ELSE manager END,
+    trainer = CASE WHEN normalized_name='siseko teyise' THEN 'Vuyani “The Beast” Bungu (assisted by Dudu Bungu; reported October 2026)' ELSE trainer END,
+    gym = CASE WHEN normalized_name='siseko teyise' THEN 'Not publicly confirmed' ELSE gym END,
     updated_at = NOW()
     WHERE normalized_name IN (
-      'siyabulela hem','qhamani mhlana','siseko teyisi','thinumzi gqola','sibabalwe ngoxoza'
+      'siyabulela hem','qhamani mhlana','siseko teyise','thinumzi gqola','sibabalwe ngoxoza'
     );
   `);
     console.log("ZERO43 supplied boxer recovery complete:",{saved,failed,total:boxers.length});
@@ -4482,7 +4482,7 @@ app.get("/api/network/fighters", async (req, res) => {
     if(query.length<2) return res.json({success:true,data:[]});
     const result=await pool.query(
       "SELECT n.id,n.full_name,n.ring_name,n.biography AS bio,n.location,CASE WHEN n.normalized_name IN ('aubin betu ndala','jose kadima') THEN 'Congolese' ELSE 'South African' END AS nationality,n.weight_division,n.stance,n.career_type,n.wins,n.losses,n.draws,n.no_contests,n.ko_wins,n.career_start_year,n.career_end_year,n.source_url,n.source_name,n.profile_url,COALESCE(NULLIF(BTRIM(n.promoter),''),'Not publicly confirmed') AS promoter,COALESCE(NULLIF(BTRIM(n.trainer),''),NULLIF(BTRIM(n.coach),''),'Not publicly confirmed') AS trainer,COALESCE(NULLIF(BTRIM(n.manager),''),'Not publicly confirmed') AS manager,COALESCE(NULLIF(BTRIM(n.gym),''),'Not publicly confirmed') AS gym,CASE WHEN n.normalized_name='siyabulela hem' THEN COALESCE(NULLIF(n.photo_url,''),'https://bubblez81.github.io/zero43-boxing/assets/fighters/siyabulela-hem.webp') WHEN n.normalized_name='thinumzi gqola' THEN COALESCE(NULLIF(n.photo_url,''),'https://www.dailydispatch.co.za/resizer/v2/IHQCAGXWOBFJRKUILOVNKXM6AY.jpg?auth=a1103ae312f9ffab9cad41cb97c110e3ccbee974f549ffa11d5f2ad6192e22ff&height=533&smart=true&width=800') ELSE n.photo_url END AS photo_url,"+
-      "COALESCE(NULLIF(h.total_fights,0),n.wins+n.losses+n.draws+n.no_contests)::int AS total_fights,COALESCE(h.total_fights,0)::int AS documented_fights,CASE WHEN n.normalized_name='siseko teyisi' OR LOWER(TRIM(n.full_name))='siseko teyisi' OR LOWER(TRIM(COALESCE(n.ring_name,'')))='king panda' THEN 7 WHEN h.total_fights>0 THEN h.ko_wins ELSE n.ko_wins END::int AS knockouts,"+
+      "COALESCE(NULLIF(h.total_fights,0),n.wins+n.losses+n.draws+n.no_contests)::int AS total_fights,COALESCE(h.total_fights,0)::int AS documented_fights,CASE WHEN n.normalized_name='siseko teyise' OR LOWER(TRIM(n.full_name))='siseko teyise' OR LOWER(TRIM(COALESCE(n.ring_name,'')))='king panda' THEN 7 WHEN h.total_fights>0 THEN h.ko_wins ELSE n.ko_wins END::int AS knockouts,"+
       "CASE WHEN h.total_fights>0 THEN h.history_wins ELSE n.wins END::int AS record_wins,CASE WHEN h.total_fights>0 THEN h.history_losses ELSE n.losses END::int AS record_losses,CASE WHEN h.total_fights>0 THEN h.history_draws ELSE n.draws END::int AS record_draws,"+
       "COALESCE(n.linked_public_fighter_id::text,'') AS linked_public_fighter_id,"+
       "EXISTS(SELECT 1 FROM zero43_bsa_rankings b WHERE LOWER(TRIM(b.full_name))=LOWER(TRIM(n.full_name)) AND b.designation='champion') OR EXISTS(SELECT 1 FROM zero43_rankings r WHERE r.fighter_id=n.linked_public_fighter_id AND r.status='published' AND r.designation='champion') AS is_champion,"+
@@ -6214,7 +6214,7 @@ async function ensureAbongileJacobsProfile() {
     return;
   }
   const fighterId = matches.rows[0].id;
-  const biography = 'Abongile Jacobs is a South African professional boxer from Mdantsane in the Eastern Cape. FightAnnex records five wins, one loss and no draws, with one knockout victory, across six professional bouts from September 2022 to December 2025. His recorded victories include points wins over Nangomiso Saba, Athenkosi Thongwana and Luyanda Kwankwa, a first-round technical knockout of Simamkele Finini, and a split-decision win over Siphamandla Baleni. His only recorded defeat was a unanimous-decision loss to Siseko Teyisi in a South African junior-flyweight title contest in April 2025. The Daily Dispatch reported that Jacobs joined Sisonke Boxing Gym in Mdantsane in 2014 and that the group was trained by former WBO Africa champion Fikile Mlonyeni. The 2024 report does not establish whether Mlonyeni remains his current trainer. A personal manager and exclusive promoter are not independently confirmed.';
+  const biography = 'Abongile Jacobs is a South African professional boxer from Mdantsane in the Eastern Cape. FightAnnex records five wins, one loss and no draws, with one knockout victory, across six professional bouts from September 2022 to December 2025. His recorded victories include points wins over Nangomiso Saba, Athenkosi Thongwana and Luyanda Kwankwa, a first-round technical knockout of Simamkele Finini, and a split-decision win over Siphamandla Baleni. His only recorded defeat was a unanimous-decision loss to Siseko Teyise in a South African junior-flyweight title contest in April 2025. The Daily Dispatch reported that Jacobs joined Sisonke Boxing Gym in Mdantsane in 2014 and that the group was trained by former WBO Africa champion Fikile Mlonyeni. The 2024 report does not establish whether Mlonyeni remains his current trainer. A personal manager and exclusive promoter are not independently confirmed.';
   const notes = 'FightAnnex profile checked 19 December 2026: 5-1-0, 1 KO; professional bouts 17 Sep 2022 through 16 Dec 2025. Daily Dispatch, 17 April 2024, reports Jacobs joined Sisonke Boxing Gym in Mdantsane in 2014 and the group was trained by former WBO Africa champion Fikile Mlonyeni. The 2024 article does not confirm the current trainer arrangement. Boxing South Africa December 2024 male ratings list Abongile Jacobs #1 in Junior Flyweight; prior user-supplied BoxRec data has him as Minimumweight, retained in the profile pending reconciliation. Manager and exclusive promoter not publicly confirmed.';
   await pool.query(`
     UPDATE zero43_national_fighters
@@ -6246,7 +6246,7 @@ async function ensureAbongileJacobsProfile() {
     ['Simamkele Finini','2023-02-18','win','TKO','1/4','Professional bout'],
     ['Athenkosi Thongwana','2023-12-03','win','Points','6','Heroes Challenge — Community Hall, Whittlesea, Eastern Cape'],
     ['Luyanda Kwankwa','2024-08-25','win','Points','6','Professional bout'],
-    ['Siseko Teyisi','2025-04-11','loss','Unanimous Decision','12','South African Junior Flyweight title contest'],
+    ['Siseko Teyise','2025-04-11','loss','Unanimous Decision','12','South African Junior Flyweight title contest'],
     ['Siphamandla Baleni','2025-12-16','win','Split Decision','6','Professional bout']
   ];
   let added=0;
@@ -7160,8 +7160,143 @@ async function ensureMalakhiSoboloProfile() {
   console.log('ZERO43 Malakhi Sobolo refreshed in place; 6-5-1, 3 KOs; 12 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
 }
 
+
+/*
+ * Correct Siseko Teyisi to the user's confirmed spelling, Siseko Teyise.
+ * Preserve the existing Vault identity and all attached data. If legacy and
+ * corrected rows both exist, merge into one canonical row before deleting the
+ * duplicate row. This runs after table initialization and before other seeds.
+ */
+async function migrateSisekoTeyiseIdentity() {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query(
+      "SELECT * FROM zero43_national_fighters WHERE normalized_name IN ('siseko teyisi','siseko teyise') OR LOWER(TRIM(full_name)) IN ('siseko teyisi','siseko teyise') ORDER BY CASE WHEN normalized_name='siseko teyise' OR LOWER(TRIM(full_name))='siseko teyise' THEN 0 ELSE 1 END, created_at ASC FOR UPDATE"
+    );
+    if (!found.rows.length) {
+      await client.query("COMMIT");
+      console.log("ZERO43 Siseko Teyise identity migration: no matching Vault row found; no record created.");
+      return { migrated: false, reason: "not_found" };
+    }
+    const canonical = found.rows[0];
+    for (const duplicate of found.rows.slice(1)) {
+      await client.query(
+        `INSERT INTO zero43_national_fight_history
+          (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,source_url,notes,career_type,created_at)
+         SELECT gen_random_uuid(),$1, h.opponent_name,h.fight_date,h.event_name,h.result,h.method,h.rounds,h.source_url,h.notes,h.career_type,h.created_at
+         FROM zero43_national_fight_history h
+         WHERE h.national_fighter_id=$2
+           AND NOT EXISTS (
+             SELECT 1 FROM zero43_national_fight_history x
+             WHERE x.national_fighter_id=$1
+               AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name))
+               AND x.fight_date IS NOT DISTINCT FROM h.fight_date
+               AND LOWER(x.result)=LOWER(h.result)
+               AND COALESCE(x.career_type,'unknown')=COALESCE(h.career_type,'unknown')
+           )`,
+        [canonical.id, duplicate.id]
+      );
+      await client.query(
+        `UPDATE zero43_national_fighters SET
+           ring_name=COALESCE(NULLIF(ring_name,''),$2),
+           weight_division=COALESCE(NULLIF(weight_division,''),$3),
+           location=COALESCE(NULLIF(location,''),$4),
+           stance=COALESCE(NULLIF(stance,''),$5),
+           wins=GREATEST(wins,$6), losses=GREATEST(losses,$7), draws=GREATEST(draws,$8),
+           no_contests=GREATEST(no_contests,$9), ko_wins=GREATEST(COALESCE(ko_wins,0),COALESCE($10,0)),
+           career_start_year=COALESCE(career_start_year,$11),
+           career_end_year=GREATEST(COALESCE(career_end_year,0),COALESCE($12,0)),
+           verification_status=CASE WHEN verification_status='verified' OR $13='verified' THEN 'verified' ELSE verification_status END,
+           source_url=COALESCE(NULLIF(source_url,''),$14),
+           source_name=COALESCE(NULLIF(source_name,''),$15),
+           photo_url=COALESCE(NULLIF(photo_url,''),$16),
+           promoter=COALESCE(NULLIF(promoter,''),$17),
+           trainer=COALESCE(NULLIF(trainer,''),$18),
+           manager=COALESCE(NULLIF(manager,''),$19),
+           coach=COALESCE(NULLIF(coach,''),$20),
+           gym=COALESCE(NULLIF(gym,''),$21),
+           federation=COALESCE(NULLIF(federation,''),$22),
+           profile_url=COALESCE(NULLIF(profile_url,''),$23),
+           biography=CASE WHEN COALESCE(NULLIF(biography,''),'')='' THEN $24
+             WHEN COALESCE(NULLIF($24,''),'')='' OR biography=$24 THEN biography
+             ELSE biography || E'\\n\\n[Additional legacy profile information]\\n' || $24 END,
+           private_notes=CASE WHEN COALESCE(NULLIF(private_notes,''),'')='' THEN $25
+             WHEN COALESCE(NULLIF($25,''),'')='' OR private_notes=$25 THEN private_notes
+             ELSE private_notes || E'\\n\\n[Additional legacy notes]\\n' || $25 END,
+           linked_public_fighter_id=COALESCE(linked_public_fighter_id,$26),
+           updated_at=NOW()
+         WHERE id=$1`,
+        [canonical.id,duplicate.ring_name,duplicate.weight_division,duplicate.location,duplicate.stance,
+         duplicate.wins,duplicate.losses,duplicate.draws,duplicate.no_contests,duplicate.ko_wins,
+         duplicate.career_start_year,duplicate.career_end_year,duplicate.verification_status,
+         duplicate.source_url,duplicate.source_name,duplicate.photo_url,duplicate.promoter,
+         duplicate.trainer,duplicate.manager,duplicate.coach,duplicate.gym,duplicate.federation,
+         duplicate.profile_url,duplicate.biography,duplicate.private_notes,duplicate.linked_public_fighter_id]
+      );
+      await client.query("DELETE FROM zero43_national_fighters WHERE id=$1", [duplicate.id]);
+    }
+
+    await client.query(
+      `UPDATE zero43_national_fighters
+       SET full_name='Siseko Teyise', normalized_name='siseko teyise',
+           ring_name=COALESCE(NULLIF(ring_name,''),'King Panda'),
+           weight_division=COALESCE(NULLIF(weight_division,''),'Light Flyweight'),
+           location=COALESCE(NULLIF(location,''),'Mdantsane, East London, Eastern Cape, South Africa'),
+           manager=COALESCE(NULLIF(manager,''),'Bongani Bozo'),
+           gym=CASE WHEN gym IS NULL OR gym='' OR LOWER(gym)='not publicly confirmed'
+                    THEN 'All Stars Boxing Academy (early development; current gym unconfirmed)' ELSE gym END,
+           promoter=COALESCE(NULLIF(promoter,''),'GroundUp Promotions'),
+           wins=GREATEST(wins,10), losses=0, draws=0, no_contests=COALESCE(no_contests,0),
+           ko_wins=GREATEST(COALESCE(ko_wins,0),7),
+           updated_at=NOW()
+       WHERE id=$1`,
+      [canonical.id]
+    );
+
+    await client.query("UPDATE zero43_national_fight_history SET opponent_name='Siseko Teyise' WHERE LOWER(TRIM(opponent_name))='siseko teyisi'");
+    await client.query("UPDATE zero43_matchmaker_shortlist SET candidate_name='Siseko Teyise',updated_at=NOW() WHERE LOWER(TRIM(candidate_name))='siseko teyisi'");
+    await client.query("UPDATE zero43_fighters SET full_name='Siseko Teyise',updated_at=NOW() WHERE LOWER(TRIM(full_name))='siseko teyisi'");
+    await client.query("UPDATE zero43_fight_history SET opponent='Siseko Teyise',updated_at=NOW() WHERE LOWER(TRIM(opponent))='siseko teyisi'");
+
+    await client.query(
+      `DELETE FROM zero43_bsa_rankings old
+       WHERE old.normalized_name='siseko teyisi'
+         AND EXISTS (SELECT 1 FROM zero43_bsa_rankings n
+           WHERE n.normalized_name='siseko teyise' AND n.gender=old.gender
+             AND n.weight_division=old.weight_division
+             AND n.designation=old.designation
+             AND n.rank_position IS NOT DISTINCT FROM old.rank_position
+             AND n.source_date=old.source_date)`
+    );
+    await client.query("UPDATE zero43_bsa_rankings SET full_name='Siseko Teyise',normalized_name='siseko teyise' WHERE normalized_name='siseko teyisi'");
+    await client.query(
+      `DELETE FROM zero43_bsa_licensees old
+       WHERE old.normalized_name='siseko teyisi'
+         AND EXISTS (SELECT 1 FROM zero43_bsa_licensees n
+           WHERE n.normalized_name='siseko teyise' AND n.licence_type=old.licence_type
+             AND n.province=old.province AND n.register_year=old.register_year)`
+    );
+    await client.query("UPDATE zero43_bsa_licensees SET full_name='Siseko Teyise',normalized_name='siseko teyise' WHERE normalized_name='siseko teyisi'");
+    await client.query("COMMIT");
+    console.log("ZERO43 Siseko Teyise identity migration complete:", {
+      canonicalId: canonical.id,
+      legacyRowsMerged: Math.max(0, found.rows.length - 1),
+      canonicalName: "Siseko Teyise"
+    });
+    return { migrated: true, canonicalId: canonical.id, merged: Math.max(0, found.rows.length - 1) };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("ZERO43 Siseko Teyise identity migration failed:", error.stack || error.message);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 initializeNetworkTables()
   .then(async () => {
+    await migrateSisekoTeyiseIdentity();
     // Refresh each priority boxer independently: one profile's SQL error must never skip the others.
     const priorityProfileRefreshes = [
       ['Akhili Skhosana', ensureAkhiliSkhosanaProfile],
