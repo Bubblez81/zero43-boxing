@@ -4085,10 +4085,19 @@ app.get("/api/matchmaker/search",async(req,res)=>{
       ["%"+q+"%",q,gender]);
 
     // Never choose an arbitrary partial-name match: name, photo and record stay on one identity.
-    const exactVaultTarget=targetResult.rows.find(x=>
+    const exactVaultMatches=targetResult.rows.filter(x=>
       String(x.full_name||"").trim().toLowerCase()===q.toLowerCase() ||
       String(x.ring_name||"").trim().toLowerCase()===q.toLowerCase()
     );
+    // Prefer the richest exact Vault record, not a stale BSA-only/empty duplicate
+    // that happens to sort ahead of the complete professional profile.
+    exactVaultMatches.sort((a,b)=>
+      Number(b.total_bouts||0)-Number(a.total_bouts||0) ||
+      Number(b.wins||0)-Number(a.wins||0) ||
+      Number(b.losses||0)-Number(a.losses||0) ||
+      Number(b.draws||0)-Number(a.draws||0)
+    );
+    const exactVaultTarget=exactVaultMatches[0]||null;
     let target=exactVaultTarget || (targetResult.rows.length===1 ? targetResult.rows[0] : null);
     if(!target && targetResult.rows.length>1){
       return res.json({success:true,target:null,candidates:[],bsa_matches:[],licensee_matches:[],bsa_matchmaking_suggestions:[],message:"More than one ZERO43 boxer profile matches that search. Enter the boxer's full name or exact ring name so the correct photograph and record are selected."});
