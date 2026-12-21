@@ -6887,6 +6887,7 @@ initializeNetworkTables()
       await ensureAliveNtozakheProfile();
       await ensureFredyMwakiyomaProfile();
       await ensureGcinaMakhobaProfile();
+      await ensureHlumeloMakhoncoProfile();
     } catch (akhiliStartupError) {
       console.error('ZERO43 Akhili Skhosana initial profile refresh failed:',akhiliStartupError.stack || akhiliStartupError.message);
     }
