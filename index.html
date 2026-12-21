@@ -3446,7 +3446,9 @@ function buildPromoterProfessionalShortlist(target,data,results){
   return "bsa:"+[String(f&&f.gender||"").toLowerCase(),String(f&&f.weight_division||"").toLowerCase(),cleanName(f).toLowerCase().replace(/\s+/g," ")].join("|");
  };
  const seen=new Set([key(target)]),ranked=[],vault=[];
- const add=(f,kind,list)=>{const k=key(f);if(!cleanName(f)||seen.has(k))return;seen.add(k);list.push({fighter:f,kind});};
+ const promotionKey=f=>String(f&&f.promoter||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const samePromotion=f=>Boolean(promotionKey(target)&&promotionKey(f)&&promotionKey(target)===promotionKey(f));
+ const add=(f,kind,list)=>{const k=key(f);if(!cleanName(f)||seen.has(k)||samePromotion(f))return;seen.add(k);list.push({fighter:f,kind});};
  suggestions.forEach(f=>add(f,"EXISTING RANKED MATCHUP",ranked));
  divisionRanks.forEach(f=>add(f,"BSA RANKED OPPONENT",ranked));
  domestic.forEach(f=>add(f,"DOMESTIC ALTERNATIVE",vault));
