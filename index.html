@@ -3250,7 +3250,9 @@ function loadPromoterDesk(){
   if(q.length<2){status.textContent="Type at least two letters of the boxer's name.";search.focus();return;}
   button.disabled=true;status.textContent="ZERO43 Intelligence is checking boxer records and opponent options...";output.innerHTML="";
   try{
-   const r=await matchmakerApi("/api/matchmaker/search?q="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender));
+   const response=await fetch(API_BASE_URL+"/api/matchmaker/search?q="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender));
+   const r=await response.json();
+   if(!response.ok||!r.success)throw new Error(r.error||"Promoter Intelligence search failed.");
    if(r.target){
     // Public EVENTS/Promoter Intelligence must use the same approved four-position,
     // photo-led and personalised proposal as the professional shortlist builder.
