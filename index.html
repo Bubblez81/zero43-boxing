@@ -1109,6 +1109,28 @@ footer{
 /* Manager Academy: reliable responsive YouTube iframe area on phones */
 .manager-academy-embed{position:relative;width:100%;max-width:100%;aspect-ratio:16/9;height:auto;overflow:hidden;background:#000;}
 .manager-academy-embed iframe{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;border:0;}
+
+/* PROMOTER INTELLIGENCE: concise phone layout; desktop keeps full analysis */
+.matchmaker-mobile-summary{display:none}
+@media(max-width:700px){
+ #networkPageIntro.promoter-intro-compact{display:none!important}
+ #networkSection .matchmaker-panel>p.matchmaker-help{display:none!important}
+ #networkSection .matchmaker-shortlist-heading>p{display:none!important}
+ #networkSection .matchmaker-shortlist-heading h3{font-size:19px!important;margin:3px 0 8px!important}
+ #networkSection .matchmaker-shortlist-count{font-size:10px!important;line-height:1.4;padding:8px 0}
+ #networkSection .matchmaker-matchup-copy,
+ #networkSection .matchmaker-alternative-details h5,
+ #networkSection .matchmaker-alternative-details>p:not(.matchmaker-help){display:none!important}
+ #networkSection .matchmaker-mobile-summary{display:block!important;font-size:12px!important;line-height:1.45!important;color:#d6ad55!important;margin:9px 0 2px!important}
+ #networkSection .matchmaker-other-opponents{margin:16px 0}
+ #networkSection .matchmaker-other-opponents>h3{font-size:17px!important}
+ #networkSection .matchmaker-alternative-card{padding:11px;margin:9px 0}
+ #networkSection .matchmaker-shortlist-role{font-size:9px!important;letter-spacing:.5px}
+ #networkSection .matchmaker-searched-boxer-panel{padding:12px;margin:12px 0}
+ #networkSection .matchmaker-searched-details h3{font-size:17px!important;line-height:1.25}
+ #networkSection .matchmaker-searched-details .matchmaker-help{font-size:11px!important;line-height:1.4!important}
+ #networkSection .matchmaker-shortlist-verdict p{font-size:11px!important;line-height:1.45!important}
+}
 </style>
 </head>
 
@@ -3353,7 +3375,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
  const loc=f=>String(f.province||f.location||"").trim();
  const section=matchmakerEl("section","matchmaker-professional-shortlist");
  const heading=matchmakerEl("div","matchmaker-shortlist-heading");
- heading.append(matchmakerEl("div","matchmaker-shortlist-kicker","ZERO43 BOXING NETWORK · PROMOTER INTELLIGENCE"),matchmakerEl("h3","","PROFESSIONAL MATCHMAKING PROPOSAL"),matchmakerEl("p","","A focused shortlist built around the searched boxer. Each opponent is assessed individually using available division, ranking, record, experience and location evidence."));
+ heading.append(matchmakerEl("div","matchmaker-shortlist-kicker","ZERO43 · PROMOTER INTELLIGENCE"),matchmakerEl("h3","","MATCHMAKING SHORTLIST"),matchmakerEl("p","matchmaker-desktop-only","Three opponent options, assessed against the searched boxer's division, ranking, record and location."));
  section.append(heading,matchmakerEl("div","matchmaker-shortlist-count",selected.length+" OPPONENT OPTIONS · SEARCHED BOXER IN POSITION 04"));
  if(selected.length){
   const lead=selected[0],f=lead.fighter,hero=matchmakerEl("article","matchmaker-featured-matchup");
@@ -3369,10 +3391,12 @@ function buildPromoterProfessionalShortlist(target,data,results){
   const ranking=rankLabel(f)?cleanName(f)+"'s "+rankLabel(f)+" standing provides a ranking-based sporting narrative.":"No published ranking for this opponent is confirmed in the available record.";
   const exp=record(f).b&&tr.b?"The available records show "+cleanName(target)+" at "+tr.b+" bouts and "+cleanName(f)+" at "+record(f).b+" bouts, giving the matchmaker a concrete experience comparison.":"A reliable bout-count comparison is not yet available for both fighters.";
   copy.append(matchmakerEl("h4","","WHY THIS FIGHT MAKES SENSE"),matchmakerEl("p","",ranking+" "+exp+" The matchup is worth assessing in the "+(target.weight_division||"recorded")+" division; competitive suitability still depends on current form, styles, weight agreement and availability."),matchmakerEl("h4","","WHAT MAKES IT MARKETABLE"),matchmakerEl("p","",regional+" A clear division and ranking storyline can help communicate the sporting stakes to boxing fans, provided ranking and eligibility details are reconfirmed."),matchmakerEl("h4","","ZERO43 VERDICT"),matchmakerEl("p","",rankLabel(f)?"A relevant ranking-led option to investigate first. Verify the current BSA position, professional record, licensing and availability before negotiations.":"A research lead based on the available same-division profile. Verify the record, recent activity and competitive balance before presenting it as a confirmed fight opportunity."));
+  const leadSummary=[rankLabel(f)||"Ranking unconfirmed",target.weight_division||"Division unconfirmed",oppLoc&&targetLoc?(oppLoc.toLowerCase()===targetLoc.toLowerCase()?"Same-region option":"Cross-region option"):"Location unconfirmed"].join(" · ");
+  hero.appendChild(matchmakerEl("p","matchmaker-mobile-summary",leadSummary));
   hero.appendChild(copy);section.appendChild(hero);
  }
  const others=matchmakerEl("section","matchmaker-other-opponents");
- others.append(matchmakerEl("h3","","OTHER BOXERS TO CONSIDER"),matchmakerEl("p","matchmaker-help","Alternative opponents appear below the lead matchup. Each assessment changes according to that boxer's available profile and evidence."));
+ others.append(matchmakerEl("h3","","OTHER OPPONENT OPTIONS"));
  selected.slice(1).forEach((item,i)=>{
   const f=item.fighter,n=i+2,card=matchmakerEl("article","matchmaker-alternative-card"),head=matchmakerEl("div","matchmaker-shortlist-card-head");
   head.append(matchmakerEl("span","matchmaker-shortlist-number",String(n).padStart(2,"0")),matchmakerEl("span","matchmaker-shortlist-role",n===3?"ZERO43 RECOMMENDED ALTERNATIVE":"ALTERNATIVE OPPONENT"));
@@ -3389,6 +3413,8 @@ function buildPromoterProfessionalShortlist(target,data,results){
   const market=same?"A local rivalry angle could help draw supporters from the same boxing community.":loc(f)&&target.location?"The "+target.location+" versus "+loc(f)+" angle could give the event a broader regional identity.":"The matchup can be promoted around the division and fighters' competitive records once verified.";
   const verdict=n===3?"ZERO43's strongest available alternative by the current profile-based screening; this is a research recommendation, not a prediction or confirmed fight.":"A secondary option worth comparing against the lead matchup on form, style, weight and availability.";
   details.append(matchmakerEl("h5","","WHY THIS FIGHT MAKES SENSE"),matchmakerEl("p","",why.trim()||"The profile matches the searched boxer's recorded division and gender. Further fight-history checks are needed."),matchmakerEl("h5","","WHAT MAKES IT MARKETABLE"),matchmakerEl("p","",market),matchmakerEl("h5","","ZERO43 VERDICT"),matchmakerEl("p","",verdict));
+  const compactSummary=[rankLabel(f)||"Ranking unconfirmed",f.weight_division||target.weight_division||"Division unconfirmed",same?"Same-region":"Cross-region"].join(" · ");
+  details.appendChild(matchmakerEl("p","matchmaker-mobile-summary",compactSummary));
   row.appendChild(details);card.append(head,row);others.appendChild(card);
  });
  if(selected.length<3)others.appendChild(matchmakerEl("p","matchmaker-shortlist-warning","Only "+selected.length+" suitable opponent option"+(selected.length===1?" was":"s were")+" available from current sourced records. ZERO43 will not invent additional opponents; verified same-division profiles are needed."));
@@ -3397,10 +3423,10 @@ function buildPromoterProfessionalShortlist(target,data,results){
  searched.append(matchmakerEl("div","matchmaker-shortlist-number","04"),matchmakerEl("div","matchmaker-shortlist-role","THE BOXER YOU SEARCHED"));
  const profile=matchmakerEl("div","matchmaker-searched-profile"),info=matchmakerEl("div","matchmaker-searched-details");
  profile.appendChild(image(target,cleanName(target)));
- info.append(matchmakerEl("h3","",cleanName(target)+(target.ring_name?" (“"+target.ring_name+"”)":"")),matchmakerEl("p","matchmaker-help",[rankLabel(target),target.weight_division,target.location,recordLabel(target),String(target.verification_status||"").replace(/_/g," ")].filter(Boolean).join(" · ")),matchmakerEl("p","","This is the fighter at the centre of the proposal. The opponent options above are assessed as possible opportunities for this boxer."));
+ info.append(matchmakerEl("h3","",cleanName(target)+(target.ring_name?" (“"+target.ring_name+"”)":"")),matchmakerEl("p","matchmaker-help",[rankLabel(target),target.weight_division,target.location,recordLabel(target),String(target.verification_status||"").replace(/_/g," ")].filter(Boolean).join(" · ")),matchmakerEl("p","matchmaker-desktop-only","The opponent options above are assessed as possible opportunities for this boxer."));
  profile.appendChild(info);searched.appendChild(profile);section.appendChild(searched);
  const note=matchmakerEl("div","matchmaker-shortlist-verdict");
- note.append(matchmakerEl("strong","","MATCHMAKER'S DUE-DILIGENCE NOTE"),matchmakerEl("p","","These are research-led matchmaking suggestions, not confirmed fight agreements. Verify official records, recent fight history, rankings, weight, styles, licensing, medical clearance and availability before negotiations."));
+ note.append(matchmakerEl("strong","","MATCHMAKER'S DUE-DILIGENCE NOTE"),matchmakerEl("p","","Research suggestions only. Confirm records, weight, licensing, medicals and availability before negotiations."));
  section.appendChild(note);results.appendChild(section);
 }
 function renderApprovedPromoterDesk(root,notice,application){
@@ -3495,6 +3521,7 @@ function showNetworkPage(page,button,fromPopState=false) {
   };
   document.getElementById("networkPageTitle").textContent=titles[page];
   document.getElementById("networkPageIntro").textContent=intros[page];
+  document.getElementById("networkPageIntro").classList.toggle("promoter-intro-compact",page==="EVENTS");
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
