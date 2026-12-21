@@ -4110,7 +4110,7 @@ app.get("/api/matchmaker/search",async(req,res)=>{
     }
 
     const divisionRatings=await pool.query(`SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes,
-      (SELECT nf.photo_url FROM zero43_national_fighters nf WHERE nf.normalized_name=zero43_bsa_rankings.normalized_name AND LOWER(COALESCE(nf.gender,''))=LOWER(zero43_bsa_rankings.gender) AND COALESCE(nf.photo_url,'')<>'' ORDER BY CASE nf.verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 ELSE 2 END LIMIT 1) AS photo_url
+      (SELECT nf.photo_url FROM zero43_national_fighters nf WHERE nf.normalized_name=zero43_bsa_rankings.normalized_name AND LOWER(TRIM(nf.full_name))=LOWER(TRIM(zero43_bsa_rankings.full_name)) AND LOWER(COALESCE(nf.gender,''))=LOWER(zero43_bsa_rankings.gender) AND COALESCE(nf.photo_url,'')<>'' ORDER BY CASE nf.verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 ELSE 2 END LIMIT 1) AS photo_url
       FROM zero43_bsa_rankings
       WHERE gender=$1 AND LOWER(weight_division)=LOWER($2) AND designation IN ('champion','ranked')
       ORDER BY CASE designation WHEN 'champion' THEN 0 ELSE 1 END,rank_position NULLS FIRST,full_name`,
