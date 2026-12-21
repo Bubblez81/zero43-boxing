@@ -3119,21 +3119,39 @@ function openFighterProfile(f){
   const teamOverride=curatedTeamDetails[fighterNameKey]||(fighterNameKey.includes('moyisi')&&fighterNameKey.includes('booi')?curatedTeamDetails['moyisi booi']:{});
   const teamSection=document.createElement('section');teamSection.className='fighter-profile-section';
   const teamHeading=document.createElement('h3');teamHeading.textContent='BOXER TEAM';teamSection.appendChild(teamHeading);
+  const resolveTeamValue=(primary,curated,fallback)=>{
+    for(const candidate of [primary,curated,fallback]){
+      if(candidate!==undefined&&candidate!==null&&String(candidate).trim()) return String(candidate).trim();
+    }
+    return 'Not publicly confirmed';
+  };
   const teamValues=[
-    ['MANAGER',f.manager||teamOverride.manager||profileTeamFacts.manager],
-    ['TRAINER',f.trainer||teamOverride.trainer||profileTeamFacts.trainer],
-    ['GYM',f.gym||teamOverride.gym||profileTeamFacts.gym],
-    ['PROMOTER / PROMOTION',f.promoter||teamOverride.promoter||profileTeamFacts.promoter]
+    ['MANAGER',resolveTeamValue(f.manager,teamOverride.manager,profileTeamFacts.manager)],
+    ['TRAINER',resolveTeamValue(f.trainer,teamOverride.trainer,profileTeamFacts.trainer)],
+    ['GYM',resolveTeamValue(f.gym,teamOverride.gym,profileTeamFacts.gym)],
+    ['PROMOTER / PROMOTION',resolveTeamValue(f.promoter,teamOverride.promoter,profileTeamFacts.promoter)]
   ];
   const teamTabs=document.createElement('div');teamTabs.className='fighter-profile-team-tabs';teamTabs.style.cssText='display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0';
-  teamValues.forEach(([label,value])=>{
-    const card=document.createElement('div');card.className='fighter-profile-team-value';card.style.cssText='min-width:0;padding:12px 10px;border:1px solid #9c7935;border-radius:8px;background:#111;color:#f2f2f2;line-height:1.45';
-    const title=document.createElement('div');title.textContent=label;title.style.cssText='color:#d6ad55;font-size:11px;font-weight:900;letter-spacing:.06em;margin-bottom:7px';
-    const detail=document.createElement('div');detail.textContent=String((typeof value==='string'&&value.trim())?value:'Not publicly confirmed');detail.style.cssText='font-size:13px;font-weight:700;overflow-wrap:anywhere';
-    card.append(title,detail);teamTabs.appendChild(card);
+  const teamDetail=document.createElement('div');teamDetail.className='fighter-profile-team-value';teamDetail.style.cssText='min-width:0;padding:14px;border:1px solid #9c7935;border-radius:8px;background:#111;color:#f2f2f2;line-height:1.5;font-size:14px;font-weight:700;overflow-wrap:anywhere';
+  const teamButtons=[];
+  const showTeamDetail=(index)=>{
+    teamDetail.textContent=teamValues[index][1];
+    teamButtons.forEach((button,i)=>{
+      button.setAttribute('aria-pressed',i===index?'true':'false');
+      button.style.background=i===index?'#d6ad55':'#111';
+      button.style.color=i===index?'#080808':'#d6ad55';
+      button.style.borderColor='#d6ad55';
+    });
+  };
+  teamValues.forEach(([label,value],index)=>{
+    const button=document.createElement('button');button.type='button';button.className='fighter-profile-team-value';button.textContent=label;
+    button.style.cssText='min-width:0;padding:12px 6px;border:1px solid #9c7935;border-radius:8px;background:#111;color:#d6ad55;font-size:11px;font-weight:900;letter-spacing:.04em;cursor:pointer';
+    button.addEventListener('click',()=>showTeamDetail(index));
+    teamButtons.push(button);teamTabs.appendChild(button);
   });
   panel.appendChild(teamSection);
-  teamSection.appendChild(teamTabs);
+  teamSection.append(teamTabs,teamDetail);
+  showTeamDetail(0);
   const matchedVideos=(videos||[]).filter(v=>{
     const haystack=[v.title,v.description,v.boxer_name,v.fighter_name].filter(Boolean).join(" ").toLowerCase();
     const names=[f.full_name,f.ring_name].filter(Boolean).map(x=>String(x).toLowerCase());
