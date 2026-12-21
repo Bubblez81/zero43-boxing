@@ -6558,9 +6558,9 @@ async function ensureAkhiliSkhosanaProfile() {
        manager,trainer,coach,gym,promoter,private_notes)
       VALUES(gen_random_uuid(),$1,$2,'Not publicly confirmed','Male','professional','Middleweight',
        'KwaZulu-Natal, South Africa',3,1,0,0,1,2024,2026,$3,'in_review',$4,$4,
-       'BoxRec professional profile #1289943',NOW(),'Not publicly confirmed',
-       'Not publicly confirmed','Not publicly confirmed','Not publicly confirmed',
-       'Not publicly confirmed',$5)
+       'BoxRec professional profile #1289943',NOW(),'Not publicly disclosed',
+       'Coach Vidz','Coach Vidz','Vidz Boxing & Fitness Centre (V.B.C), Umhlanga/Durban, KwaZulu-Natal',
+       'Event-based appearances: Tap Tap Makhathini Boxing Promotions; Mvelo Boxing Promotions; Godafrid Boxing Promotions',$5)
       RETURNING id
     `,[name,normalized,biography,source,notes]);
     fighterId=inserted.rows[0].id;
