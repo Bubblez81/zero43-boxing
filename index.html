@@ -3440,7 +3440,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
  const domestic=Array.isArray(data.candidates)?data.candidates:[];
  const international=Array.isArray(data.international_opponents)?data.international_opponents:[];
  const cleanName=f=>String(f&& (f.full_name||f.name)||"").trim();
- const nameKey=f=>[String(f&&f.gender||"").toLowerCase(),String(f&&f.weight_division||"").toLowerCase(),cleanName(f).toLowerCase().replace(/\s+/g," ")].join("|");
+ const nameKey=f=>[String(f&&f.gender||"").toLowerCase(),cleanName(f).toLowerCase().replace(/\s+/g," ")].join("|");
  const key=f=>nameKey(f)||String(f&&f.id||"");
  const seen=new Set([key(target)]),ranked=[],vault=[];
  const promotionKey=f=>{
