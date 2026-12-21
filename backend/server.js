@@ -6879,6 +6879,51 @@ async function ensureNationalFighterTeamFields() {
   console.log("ZERO43 boxer team fields checked; verified Sihle Booi and time-qualified Enathi Stelle details applied.");
 }
 
+
+async function ensureJuniorMakondoProfile() {
+  const name='Junior Makondo', normalized='junior makondo', source='https://boxrec.com/en/box-pro/798577';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='juniormakondo' ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){console.log('ZERO43 Junior Makondo refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query(`UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)`,[fighterId,d.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[d.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[d.id]);
+  }
+  const bio='Junior Makondo is a South African professional boxer from Malamulele, Limpopo, residing in Gauteng. BoxRec professional profile #798577 lists him in the Super Welterweight division, with 19 bouts from May 2017 to December 2026. His listed record is nine wins, nine losses and one draw, with seven knockout victories. His height is listed as 184 cm and reach as 193 cm. Manager, trainer, gym and promoter affiliations are not publicly confirmed in the supplied profile.';
+  const notes='BoxRec professional profile #798577 supplied by the user on 21 December 2026: male, age 31 on profile, South African, born Malamulele, Limpopo; residence Gauteng; Super Welterweight; record 9-9-1, 7 KOs; 19 bouts, 87 rounds; career 2017–2026; height 184 cm; reach 193 cm. All 19 bouts transcribed from supplied BoxRec page. The 2022-02-27 bout vs Jacques Tshikubu Muvud is recorded as a majority-decision draw; 2022-06-26 vs Cristiano Ndombassy as a TKO loss; 2023-06-23 vs Jacques Tshikubu Muvud as a unanimous-decision win. Referee, judge and scorecard details intentionally omitted. Manager, trainer, gym and promoter not confirmed by supplied source.';
+  await pool.query(`UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,gender='Male',career_type='professional',weight_division='Super Welterweight',location='Gauteng, South Africa',wins=9,losses=9,draws=1,no_contests=0,ko_wins=7,career_start_year=2017,career_end_year=2026,manager='Not publicly confirmed',trainer='Not publicly confirmed',coach='Not publicly confirmed',gym='Not publicly confirmed',promoter='Not publicly confirmed',biography=$4,source_url=$5,profile_url=$5,source_name='BoxRec professional profile #798577',source_checked_at=NOW(),private_notes=$6,verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,name,normalized,bio,source,notes]);
+  const bouts=[
+    ['Simnikiwe Bongco','2026-12-11','loss','Technical knockout','5/6','The Gallery, Sandton, Johannesburg, Gauteng'],
+    ['Tshikungulu Khorommbi','2026-07-31','loss','Technical knockout','10/10','University of Venda, Thohoyandou, Limpopo'],
+    ['Brandon Thysse','2024-10-26','loss','Technical knockout','8/12','Emperors Palace, Kempton Park, Gauteng — vacant Boxing South Africa South African Super Welterweight title'],
+    ['Jacques Tshikubu Muvud','2023-06-23','win','Unanimous decision','12/12','Meropa Casino, Polokwane, Limpopo'],
+    ['Cristiano Ndombassy','2022-06-26','loss','Technical knockout','10/10','Meropa Casino, Polokwane, Limpopo'],
+    ['Jackson Kaptein','2022-04-29','win','Split decision','8/8','Mangaung Indoor Centre, Bloemfontein, Free State'],
+    ['Jacques Tshikubu Muvud','2022-02-27','draw','Majority decision','10/10','Memorial Centre, Kagiso, Gauteng'],
+    ['Siphiwe Lusizi','2021-10-31','win','Technical knockout','3/8','Booysens Boxing Club, Johannesburg, Gauteng'],
+    ['Shervantaigh Koopman','2021-03-14','loss','Technical knockout','3/6','Emperors Palace, Kempton Park, Gauteng'],
+    ['Simon Dladla','2019-12-16','loss','Technical knockout','2/12','Intabazwe Community Centre, Harrismith, Free State — vacant Boxing South Africa South African Super Welterweight title'],
+    ['Uyanda Nogogo','2019-09-28','win','Technical knockout','1/6','Portuguese Hall, Johannesburg, Gauteng'],
+    ['Pieter de Klerk','2019-03-31','win','Technical knockout','2/6','Blairgowrie Recreation Centre, Randburg, Gauteng'],
+    ['Bonke Duku','2018-09-02','loss','Technical knockout','2/6','Blairgowrie Recreation Centre, Randburg, Gauteng'],
+    ['Charles Shinima','2018-06-01','loss','Technical knockout','5/6','Swazi Royal Spa Casino, Mbabane, Eswatini'],
+    ['Lawrence Moyo','2018-04-22','win','Technical knockout','1/4','Blairgowrie Recreation Centre, Randburg, Gauteng'],
+    ['Lucky Makhubela','2018-03-04','win','Technical knockout','1/6','Turffontein, Johannesburg, Gauteng'],
+    ['Gomotsang Gaasite','2017-10-11','loss','Technical knockout','2/4','Grand Palm Hotel, Gaborone International Convention Centre, Gaborone, Botswana'],
+    ['Tristan Truter','2017-08-31','win','Technical knockout','1/4','Presleys Restaurant, Boksburg, Gauteng'],
+    ['Mitch Steyn','2017-05-07','win','Technical knockout','1/4','Presleys Restaurant, Boksburg, Gauteng']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from user-supplied BoxRec profile #798577; referee, judge and scorecard details omitted.',source];
+    if(e.rows.length){await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid`,[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,params);added++;}
+  }
+  console.log('ZERO43 Junior Makondo refreshed in place; 9-9-1, 7 KOs; 19 bouts; inserted:',added,'refreshed:',refreshed,'duplicates removed:',Math.max(0,matches.rows.length-1));
+}
+
 initializeNetworkTables()
   .then(async () => {
     // Ensure the current user-requested boxer is available immediately after network tables initialize.
@@ -6888,6 +6933,7 @@ initializeNetworkTables()
       await ensureFredyMwakiyomaProfile();
       await ensureGcinaMakhobaProfile();
       await ensureHlumeloMakhoncoProfile();
+      await ensureJuniorMakondoProfile();
     } catch (akhiliStartupError) {
       console.error('ZERO43 Akhili Skhosana initial profile refresh failed:',akhiliStartupError.stack || akhiliStartupError.message);
     }
