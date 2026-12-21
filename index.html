@@ -3271,9 +3271,13 @@ function buildPromoterProfessionalShortlist(target,data,results){
  const domestic=Array.isArray(data.candidates)?data.candidates:[];
  const international=Array.isArray(data.international_opponents)?data.international_opponents:[];
  const cleanName=f=>String(f&& (f.full_name||f.name)||"").trim();
- const key=f=>cleanName(f).toLowerCase().replace(/\s+/g," ");
+ const key=f=>{
+  const id=String(f&&f.id||"").trim();
+  if(id)return "vault:"+id;
+  return "bsa:"+[String(f&&f.gender||"").toLowerCase(),String(f&&f.weight_division||"").toLowerCase(),cleanName(f).toLowerCase().replace(/\s+/g," ")].join("|");
+ };
  const seen=new Set([key(target)]),ranked=[],vault=[];
- const add=(f,kind,list)=>{const k=key(f);if(!k||seen.has(k))return;seen.add(k);list.push({fighter:f,kind});};
+ const add=(f,kind,list)=>{const k=key(f);if(!cleanName(f)||seen.has(k))return;seen.add(k);list.push({fighter:f,kind});};
  suggestions.forEach(f=>add(f,"EXISTING RANKED MATCHUP",ranked));
  divisionRanks.forEach(f=>add(f,"BSA RANKED OPPONENT",ranked));
  domestic.forEach(f=>add(f,"DOMESTIC ALTERNATIVE",vault));
@@ -3297,10 +3301,10 @@ function buildPromoterProfessionalShortlist(target,data,results){
  ranked.slice(0,2).forEach(x=>selected.push(x));
  for(const x of vault){if(selected.length>=3)break;selected.push(x);}
  for(const x of ranked.slice(2)){if(selected.length>=3)break;selected.push(x);}
+ // Only use the image URL returned on this exact fighter record.
  const photoUrl=f=>{
-  const direct=String(f&&(f.photo_url||f.profile_photo_url||f.image_url)||"").trim();
-  if(/^https?:\/\//i.test(direct))return direct;
-  const p=getZero43FighterPhoto(f);return /^https?:\/\//i.test(p)?p:"";
+  const direct=String(f&&f.photo_url||"").trim();
+  return /^https?:\/\//i.test(direct)?direct:"";
  };
  const image=(f,alt)=>{
   const wrap=matchmakerEl("div","matchmaker-face-frame"),src=photoUrl(f);
