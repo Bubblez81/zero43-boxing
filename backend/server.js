@@ -6600,6 +6600,83 @@ async function ensureAkhiliSkhosanaProfile() {
   console.log('ZERO43 Akhili Skhosana profile refreshed; 3-1-0, 1 KO; four BoxRec bouts checked; added:',added,'; refreshed:',refreshed,'; duplicate profiles retained for safety:',Math.max(0,matches.rows.length-1));
 }
 
+
+/* Refresh Alive Ntozakhe's existing ZERO43 Vault profile and three supplied professional bouts. */
+async function ensureAliveNtozakheProfile() {
+  const name='Alive Ntozakhe';
+  const normalized='alive ntozakhe';
+  const source='https://fightannex.com/en/fighters/alive-ntozakhe';
+  const biography='Alive Ntozakhe is a South African professional super-bantamweight boxer from the KuGompo City / East London area of the Eastern Cape. The supplied bout record lists three professional victories, all by stoppage: a first-round knockout of Loyiso Bolo at the Orient Theatre in East London, a fourth-round technical knockout of Kholisile Besi in KuGompo City, and a first-round technical knockout of Malibongwe Balakisi in KuGompo City. The supplied results show an unbeaten 3-0 record with three stoppage wins. A separate listing showed a bout scheduled against Thandwayo Ntsiko for 13 December 2026, but no result was supplied, so it is not counted as a completed bout.';
+  const notes='User supplied the three completed bout listings and a separate scheduled-bout listing on 21 December 2026. Completed results: 24 April 2026 vs Loyiso Bolo, W-KO, round 1 of 4, Orient Theatre, East London; 26 June 2026 vs Kholisile Besi, W-TKO, round 4 of 4, KuGompo City; 26 September 2026 vs Malibongwe Balakisi, W-TKO, round 1 of 4, Hope School, Summerpride, KuGompo City. Listing also showed Thandwayo Ntsiko for 13 December 2026 as scheduled; result not supplied and excluded from the completed record. Opponent record/weight details are not imported as Alive\'s statistics.';
+  const matches=await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='aliv entozakhe' ORDER BY created_at NULLS LAST,id",
+    [normalized]
+  );
+  let fighterId;
+  if(matches.rows.length){
+    fighterId=matches.rows[0].id;
+    await pool.query(`
+      UPDATE zero43_national_fighters SET
+        full_name=$2,normalized_name=$3,gender='Male',career_type='professional',
+        weight_division='Super Bantamweight',
+        location='KuGompo City / East London, Eastern Cape, South Africa',
+        wins=3,losses=0,draws=0,no_contests=0,ko_wins=3,
+        career_start_year=2026,career_end_year=2026,
+        biography=$4,source_url=$5,profile_url=$5,
+        source_name='User-supplied bout listings; FightAnnex; Boxing South Africa',
+        source_checked_at=NOW(),private_notes=$6,updated_at=NOW()
+      WHERE id=$1::uuid
+    `,[fighterId,name,normalized,biography,source,notes]);
+  } else {
+    const inserted=await pool.query(`
+      INSERT INTO zero43_national_fighters
+      (id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,
+       wins,losses,draws,no_contests,ko_wins,career_start_year,career_end_year,
+       biography,verification_status,source_url,profile_url,source_name,source_checked_at,
+       manager,trainer,coach,gym,promoter,private_notes)
+      VALUES(gen_random_uuid(),$1,$2,'Not publicly confirmed','Male','professional','Super Bantamweight',
+       'KuGompo City / East London, Eastern Cape, South Africa',3,0,0,0,3,2026,2026,
+       $3,'in_review',$4,$4,'User-supplied bout listings; FightAnnex; Boxing South Africa',NOW(),
+       'Not publicly confirmed','Not publicly confirmed','Not publicly confirmed',
+       'Not publicly confirmed','Not publicly confirmed',$5)
+      RETURNING id
+    `,[name,normalized,biography,source,notes]);
+    fighterId=inserted.rows[0].id;
+  }
+  const bouts=[
+    ['Loyiso Bolo','2026-04-24','win','Knockout, round 1','1/4','Eastern Cape, East London, Orient Theatre'],
+    ['Kholisile Besi','2026-06-26','win','Technical knockout, round 4','4/4','Eastern Cape, KuGompo City'],
+    ['Malibongwe Balakisi','2026-09-26','win','Technical knockout, round 1','1/4','Eastern Cape, KuGompo City, Hope School, Summerpride']
+  ];
+  let added=0,refreshed=0;
+  for(const bout of bouts){
+    const existing=await pool.query(`
+      SELECT id FROM zero43_national_fight_history
+      WHERE national_fighter_id=$1::uuid
+        AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text))
+        AND fight_date=$3::date
+      ORDER BY id LIMIT 1
+    `,[fighterId,bout[0],bout[1]]);
+    if(existing.rows.length){
+      await pool.query(`
+        UPDATE zero43_national_fight_history
+        SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,
+            method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9
+        WHERE id=$1::uuid
+      `,[existing.rows[0].id,bout[0],bout[1],bout[5],bout[2],bout[3],bout[4],'Result and bout details transcribed from the user-supplied record.',source]);
+      refreshed++;
+    } else {
+      await pool.query(`
+        INSERT INTO zero43_national_fight_history
+        (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+        VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)
+      `,[fighterId,bout[0],bout[1],bout[5],bout[2],bout[3],bout[4],'Result and bout details transcribed from the user-supplied record.',source]);
+      added++;
+    }
+  }
+  console.log('ZERO43 Alive Ntozakhe profile refreshed; 3-0-0, 3 KOs; completed bouts checked; added:',added,'; refreshed:',refreshed);
+}
+
 async function ensureNationalFighterTeamFields() {
   // Preserve verified team details and make unknown details explicit on every profile.
   await pool.query(`
@@ -6639,6 +6716,7 @@ initializeNetworkTables()
     // Ensure the current user-requested boxer is available immediately after network tables initialize.
     try {
       await ensureAkhiliSkhosanaProfile();
+      await ensureAliveNtozakheProfile();
     } catch (akhiliStartupError) {
       console.error('ZERO43 Akhili Skhosana initial profile refresh failed:',akhiliStartupError.stack || akhiliStartupError.message);
     }
