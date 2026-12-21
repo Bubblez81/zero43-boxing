@@ -3375,7 +3375,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
  const loc=f=>String(f.province||f.location||"").trim();
  const section=matchmakerEl("section","matchmaker-professional-shortlist");
  const heading=matchmakerEl("div","matchmaker-shortlist-heading");
- heading.append(matchmakerEl("h3","","MATCHMAKING SHORTLIST"),matchmakerEl("p","matchmaker-desktop-only","Three opponent options, assessed against the searched boxer's division, ranking, record and location."));
+ heading.append(matchmakerEl("h3","","MATCHMAKING SHORTLIST"));
  section.append(heading,matchmakerEl("div","matchmaker-shortlist-count",selected.length+" OPPONENT OPTIONS · SEARCHED BOXER IN POSITION 04"));
  if(selected.length){
   const lead=selected[0],f=lead.fighter,hero=matchmakerEl("article","matchmaker-featured-matchup");
@@ -3515,7 +3515,7 @@ function showNetworkPage(page,button,fromPopState=false) {
     HIGHLIGHTS:"The home of ZERO43 fight footage, interviews, press conferences, weigh-ins and behind-the-scenes boxing stories. Every video shown here comes from content published by ZERO43.",
     FIGHTERS:"Search for a South African boxer by name using ZERO43 Intelligence.",
     STATS:"Explore the ZERO43 network-wide boxing statistics dashboard, including published fighter records and documented knockout results.",
-    EVENTS:"An open promoter workspace powered by ZERO43 Intelligence. No account or login is needed. Search available boxer profiles, review domestic and international opponent options, and send fight opportunity requests directly to ZERO43.",
+    EVENTS:"",
     INDUSTRY:"A place for promoters, matchmakers, gyms, coaches and boxing organisations to connect with ZERO43 Media.",
     PARTNERS:"Explore meaningful opportunities to support fighters, events and the growth of boxing."
   };
