@@ -6510,7 +6510,7 @@ async function ensureAkhiliSkhosanaProfile() {
   const name='Akhili Skhosana';
   const normalized='akhili skhosana';
   const source='https://boxrec.com/en/box-pro/1289943';
-  const biography='Akhili Skhosana, whose birth name is Akhili Juto Sikhosana, is a 22-year-old South African male professional middleweight boxer residing in KwaZulu-Natal. His BoxRec professional profile (ID 1289943) lists 3 wins, 1 loss and no draws, with 1 knockout victory, across four bouts and 19 rounds from 17 December 2024 to 28 February 2026. BoxRec lists him at #655 overall and #6 in its middleweight division ratings on the supplied profile. His recorded wins are over Mandisi Buthelezi by first-round TKO, Ayanda Gumede by points and Khumbulani Mdletshe by majority decision. His defeat was a split-decision loss to Lentswe Zwinila. His current manager, trainer, gym and promoter have not been publicly confirmed.';
+  const biography='Akhili Skhosana, whose birth name is Akhili Juto Sikhosana, is a 22-year-old South African male professional middleweight boxer residing in KwaZulu-Natal. His BoxRec professional profile (ID 1289943) lists 3 wins, 1 loss and no draws, with 1 knockout victory, across four bouts and 19 rounds from 17 December 2024 to 28 February 2026. BoxRec lists him at #655 overall and #6 in its middleweight division ratings on the supplied profile. His recorded wins are over Mandisi Buthelezi by first-round TKO, Ayanda Gumede by points and Khumbulani Mdletshe by majority decision. His defeat was a split-decision loss to Lentswe Zwinila. Boxing South Africa's 2026/2027 approved licensee register also lists a male KwaZulu-Natal boxer as Akili Sikhosana (listing #980), which appears to be a matching alternate spelling. His current manager, trainer, gym and regular promoter have not been publicly confirmed.';
   const notes='User supplied BoxRec professional profile #1289943 on 21 December 2026. BoxRec display name: Akhili Skhosana; birth name: Akhili Juto Sikhosana; male; age 22; South African; residence KwaZulu-Natal; Middleweight; record 3-1-0, 1 KO; four bouts, 19 rounds; career 2024–2026. BoxRec ratings shown in supplied record: #655 overall / 2,093 and #6 / 21 in division. Exact bout details, opponent weights, venues, outcomes and rounds transcribed from the supplied BoxRec record. Team identities not supplied or independently confirmed.';
   const matches=await pool.query(
     "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='akhiliskhosana' ORDER BY created_at NULLS LAST,id",
@@ -6541,7 +6541,7 @@ async function ensureAkhiliSkhosanaProfile() {
         wins=3,losses=1,draws=0,no_contests=0,ko_wins=1,
         career_start_year=2024,career_end_year=2026,
         biography=$4,source_url=$5,profile_url=$5,
-        source_name='BoxRec professional profile #1289943',
+        source_name='BoxRec #1289943; FightAnnex; Boxing South Africa approved licensee register #980; TimesLIVE; Sowetan',
         source_checked_at=NOW(),
         manager='Not publicly confirmed',trainer='Not publicly confirmed',
         coach='Not publicly confirmed',gym='Not publicly confirmed',
