@@ -3061,6 +3061,46 @@ function openFighterProfile(f){
     [['WBA BOXER PROFILE','https://www.wbaboxing.com/wba-boxer-profile?id=20481'],['GROUND UP PROMOTIONS REPORT','https://inksport.co.za/2026/01/12/teyisi-joins-ground-up-promotions/'],['TRAINER REPORT','https://inksport.co.za/2026/01/12/award-winning-trainer-for-teyisi/'],['BOXER PROFILE & FIGHT RECORD','https://rtfight.com/boxing-profiles/boxer-professional-Siseko-Teyise-53tee']].forEach(([label,url])=>{const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label+' ↗';sources.appendChild(a);});
     panel.appendChild(sources);
   }
+  if(fighterNameKey==='akani phuzi'){
+    const akaniPhuziFightHistory=[
+      ['16 May 2026','Juan Alberts','L-SD','8/8','Kempton Park, Emperors Palace'],
+      ['1 May 2025','Youssouf Kasongo Mwanza','W-UD','8/8','Pretoria, Sunbet Arena'],
+      ['27 October 2023','Muslim Gadzhimagomedov','L-UD','8/8','Dushanbe, Tajikistan'],
+      ['10 December 2022','Johnny Muller','W-UD','10/10','Kempton Park, Emperors Palace'],
+      ['24 March 2022','Lebogang Mashitoa','W-KO','3/10','Johannesburg, Cambridge Commercial Park'],
+      ['19 June 2021','Johnny Muller','L-SD','10/10','Kempton Park, Emperors Palace'],
+      ['19 December 2020','Johnny Muller','L-UD','10/10','Kempton Park, Emperors Palace'],
+      ['15 March 2020','Alick Gogodo','W-KO','3/8','Randburg, Blairgowrie Recreation Centre'],
+      ['20 October 2019','Vikapita Meroro','W-UD','10/10','Randburg, Blairgowrie Recreation Centre'],
+      ['14 July 2019','Willbeforce Shihepo','W-MD','12/12','Randburg, Blairgowrie Recreation Centre'],
+      ['31 March 2019','Mussa Ajibu','W-TKO','4/10','Randburg, Blairgowrie Recreation Centre'],
+      ['23 November 2018','Idris Afinni','W-UD','12/12','Durban, Sibaya Casino & Entertainment Kingdom'],
+      ['2 September 2018','Youssouf Kasongo Mwanza','W-UD','12/12','Randburg, Blairgowrie Recreation Centre'],
+      ['1 June 2018','Limbani Lano','W-UD','6/6','Mbabane, Swazi Royal Spa Casino'],
+      ['22 April 2018','Chris Thompson','W-KO','2/10','Randburg, Blairgrove Recreation Centre'],
+      ['23 March 2018','Beleskay Mukanya','W-TKO','1/4','Edenvale, Community Centre'],
+      ['22 October 2017','Chris Thompson','W-PTS','6/6','Randburg, Blairgrove Recreation Centre'],
+      ['11 June 2017','Akeem Tijani','W-TKO','1/4','Randburg, Blairgrove Recreation Centre']
+    ];
+    const historySection=document.createElement('section');historySection.className='fighter-profile-section';
+    const historyHeading=document.createElement('h3');historyHeading.textContent='PROFESSIONAL FIGHT HISTORY';
+    const historySummary=document.createElement('p');historySummary.className='fighter-profile-bio';historySummary.textContent='18 professional bouts • 14 wins • 4 losses • 0 draws • 6 KO wins • 126 rounds';
+    const historyList=document.createElement('div');historyList.style.cssText='display:grid;gap:8px;margin-top:12px';
+    akaniPhuziFightHistory.forEach(([date,opponent,result,rounds,venue],index)=>{
+      const won=result.startsWith('W-');
+      const card=document.createElement('article');card.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px;border:1px solid #493b20;border-radius:8px;background:#111';
+      const details=document.createElement('div');details.style.cssText='min-width:0';
+      const boutDate=document.createElement('div');boutDate.style.cssText='color:#d6ad55;font-size:12px;font-weight:800';boutDate.textContent=date+' • BOUT '+(18-index);
+      const name=document.createElement('div');name.style.cssText='color:#fff;font-size:15px;font-weight:800;margin-top:3px';name.textContent=opponent;
+      const place=document.createElement('div');place.style.cssText='color:#aaa;font-size:12px;margin-top:4px';place.textContent=venue;
+      details.append(boutDate,name,place);
+      const outcome=document.createElement('div');outcome.style.cssText='text-align:center;min-width:66px;padding:8px 6px;border-radius:6px;border:1px solid '+(won?'#356d49':'#874343')+';background:'+(won?'#123322':'#351717')+';color:'+(won?'#8ee0a7':'#ffaaaa')+';font-size:13px;font-weight:900';
+      outcome.textContent=result;
+      const distance=document.createElement('div');distance.style.cssText='grid-column:1/-1;color:#d0d0d0;font-size:12px';distance.textContent='Rounds: '+rounds;
+      card.append(details,outcome,distance);historyList.appendChild(card);
+    });
+    historySection.append(historyHeading,historySummary,historyList);panel.appendChild(historySection);
+  }
   const curatedTeamDetails = {
     'ayabulela xatyana': {manager:'Vuyisani Konzani',trainer:'Not publicly confirmed',gym:'International Boxing Academy'},
     'qhamani mhlana': {manager:'L. Vellem',trainer:'Siviwe “Dzudzu” Hasheni',gym:'Rise and Shine Boxing Club',promoter:'Fireworks Promotions'},
