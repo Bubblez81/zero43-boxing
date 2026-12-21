@@ -1555,7 +1555,7 @@ async function ensureAlexKabanguProfile() {
     await pool.query(
       `INSERT INTO zero43_national_fight_history
        (id,national_fighter_id,opponent_name,fight_date,result,method,source_url,notes,career_type)
-       SELECT gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional'
+       SELECT gen_random_uuid(),$1::uuid,$2::text,$3::date,$4,$5,$6,$7,'professional'
        WHERE NOT EXISTS (
          SELECT 1 FROM zero43_national_fight_history
          WHERE national_fighter_id=$1::uuid AND fight_date=$3::date
