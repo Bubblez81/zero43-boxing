@@ -1272,6 +1272,13 @@ button{touch-action:manipulation}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 </style>
+
+<style id="zero43-shortlist-fourth-opponent-logo">
+/* Four sourced opponents; the searched boxer remains the matchmaking target, not a shortlist card. */
+.matchmaker-zero43-card-logo{display:block;width:clamp(76px,11vw,112px);height:34px;object-fit:contain;object-position:right center;margin-left:auto;filter:drop-shadow(0 0 8px rgba(214,173,85,.22))}
+.matchmaker-premium-recommendation .matchmaker-shortlist-card-head{display:flex;align-items:center;gap:11px}
+@media(max-width:560px){.matchmaker-zero43-card-logo{width:70px;height:27px}.matchmaker-premium-recommendation .matchmaker-shortlist-card-head{gap:8px}}
+</style>
 </head>
 
 <body>
@@ -3461,8 +3468,8 @@ function buildPromoterProfessionalShortlist(target,data,results){
  vault.sort((a,b)=>score(b)-score(a));
  const selected=[];
  ranked.slice(0,2).forEach(x=>selected.push(x));
- for(const x of vault){if(selected.length>=3)break;selected.push(x);}
- for(const x of ranked.slice(2)){if(selected.length>=3)break;selected.push(x);}
+ for(const x of vault){if(selected.length>=4)break;selected.push(x);}
+ for(const x of ranked.slice(2)){if(selected.length>=4)break;selected.push(x);}
  // Only use the image URL returned on this exact fighter record.
  const photoUrl=f=>{
   const direct=String(f&&f.photo_url||"").trim();
@@ -3516,7 +3523,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
  const section=matchmakerEl("section","matchmaker-professional-shortlist");
  const heading=matchmakerEl("div","matchmaker-shortlist-heading");
  heading.append(matchmakerEl("h3","","MATCHMAKING SHORTLIST"));
- section.append(heading,matchmakerEl("div","matchmaker-shortlist-count",selected.length+" OPPONENT OPTIONS · SEARCHED BOXER IN POSITION 04"));
+ section.append(heading,matchmakerEl("div","matchmaker-shortlist-count",selected.length+" OPPONENT OPTIONS · FOURTH OPTION SHOWN AS 04"));
  if(selected.length){
   const lead=selected[0],f=lead.fighter,hero=matchmakerEl("article","matchmaker-featured-matchup");
   const htop=matchmakerEl("div","matchmaker-shortlist-card-head");
@@ -3540,6 +3547,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
  selected.slice(1).forEach((item,i)=>{
   const f=item.fighter,n=i+2,card=matchmakerEl("article","matchmaker-alternative-card"+(n===3?" matchmaker-premium-recommendation":"")),head=matchmakerEl("div","matchmaker-shortlist-card-head");
   head.append(matchmakerEl("span","matchmaker-shortlist-number",String(n).padStart(2,"0")),matchmakerEl("span","matchmaker-shortlist-role",n===3?"ZERO43 RECOMMENDED ALTERNATIVE":"ALTERNATIVE OPPONENT"));
+  if(n===3){const brand=document.createElement("img");brand.className="matchmaker-zero43-card-logo";brand.src=(typeof logo!=="undefined"&&logo)?logo:"https://oyjxrnwewqryzakyxmmj.supabase.co/storage/v1/object/public/zero43-media/branding/zero43-logo";brand.alt="ZERO43";brand.loading="lazy";head.appendChild(brand);}
   const row=matchmakerEl("div","matchmaker-alternative-row"),details=matchmakerEl("div","matchmaker-alternative-details");
   row.appendChild(image(f,cleanName(f)));
   details.append(matchmakerEl("h4","",cleanName(f)),matchmakerEl("p","matchmaker-help",[rankLabel(f),f.weight_division||target.weight_division,loc(f),recordLabel(f)].filter(Boolean).join(" · ")));
@@ -3557,14 +3565,8 @@ function buildPromoterProfessionalShortlist(target,data,results){
   details.appendChild(matchmakerEl("p","matchmaker-mobile-summary",compactSummary));
   row.appendChild(details);card.append(head,row);others.appendChild(card);
  });
- if(selected.length<3)others.appendChild(matchmakerEl("p","matchmaker-shortlist-warning","Only "+selected.length+" suitable opponent option"+(selected.length===1?" was":"s were")+" available from current sourced records. ZERO43 will not invent additional opponents; verified same-division profiles are needed."));
+ if(selected.length<4)others.appendChild(matchmakerEl("p","matchmaker-shortlist-warning","Only "+selected.length+" suitable opponent option"+(selected.length===1?" was":"s were")+" available from current sourced records. Position 04 will appear when a fourth suitable, sourced opponent is available; ZERO43 will not invent a boxer."));
  section.appendChild(others);
- const searched=matchmakerEl("article","matchmaker-searched-boxer-panel");
- searched.append(matchmakerEl("div","matchmaker-shortlist-number","04"),matchmakerEl("div","matchmaker-shortlist-role","THE BOXER YOU SEARCHED"));
- const profile=matchmakerEl("div","matchmaker-searched-profile"),info=matchmakerEl("div","matchmaker-searched-details");
- profile.appendChild(image(target,cleanName(target)));
- info.append(matchmakerEl("h3","",cleanName(target)+(target.ring_name?" (“"+target.ring_name+"”)":"")),matchmakerEl("p","matchmaker-help",[rankLabel(target),target.weight_division,target.location,recordLabel(target),String(target.verification_status||"").replace(/_/g," ")].filter(Boolean).join(" · ")),matchmakerEl("p","matchmaker-desktop-only","The opponent options above are assessed as possible opportunities for this boxer."));
- profile.appendChild(info);searched.appendChild(profile);section.appendChild(searched);
  const note=matchmakerEl("div","matchmaker-shortlist-verdict");
  note.append(matchmakerEl("strong","","MATCHMAKER'S DUE-DILIGENCE NOTE"),matchmakerEl("p","","Research suggestions only. Confirm records, weight, licensing, medicals and availability before negotiations."));
  section.appendChild(note);results.appendChild(section);
