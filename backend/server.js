@@ -7247,6 +7247,8 @@ async function migrateSisekoTeyiseIdentity() {
            gym=CASE WHEN gym IS NULL OR gym='' OR LOWER(gym)='not publicly confirmed'
                     THEN 'All Stars Boxing Academy (early development; current gym unconfirmed)' ELSE gym END,
            promoter=COALESCE(NULLIF(promoter,''),'GroundUp Promotions'),
+           biography=REPLACE(COALESCE(biography,''),'Teyisi','Teyise'),
+           private_notes=REPLACE(COALESCE(private_notes,''),'Teyisi','Teyise'),
            wins=GREATEST(wins,10), losses=0, draws=0, no_contests=COALESCE(no_contests,0),
            ko_wins=GREATEST(COALESCE(ko_wins,0),7),
            updated_at=NOW()
