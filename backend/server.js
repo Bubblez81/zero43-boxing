@@ -4204,9 +4204,9 @@ app.get("/api/matchmaker/search",async(req,res)=>{
               AND LOWER(br.weight_division)=LOWER($2)
               AND br.designation='ranked') ASC NULLS LAST,
           CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,
-          ABS((COALESCE(wins,0)+COALESCE(losses,0)+COALESCE(draws,0)+COALESCE(no_contests,0))-$5),full_name
+          ABS((COALESCE(wins,0)+COALESCE(losses,0)+COALESCE(draws,0)+COALESCE(no_contests,0))-$4),full_name
         LIMIT 60`,
-        [target.id,target.weight_division,target.gender,target.career_type==="unknown"?"":target.career_type,target.total_bouts||0]);
+        [target.id,target.weight_division,target.gender,target.total_bouts||0]);
       candidates=found.rows.map(f=>({...f,match_score:50,match_label:f.verification_status==="verified"?"Verified ZERO43 profile":"Research lead — not verified"}));
     }
 
