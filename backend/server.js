@@ -6566,10 +6566,10 @@ async function ensureAkhiliSkhosanaProfile() {
     fighterId=inserted.rows[0].id;
   }
   const bouts=[
-    ['Khumbulani Mdletshe','2026-02-28','win','Majority decision','6/6','KwaZulu-Natal, Durban, Portuguese Club','Akhili 158½ lb; opponent 157 lb. Referee Thokozani Ncube. Judges: Thuli Buhlalu 59-55, Hlengiwe Ngubane 59-55, Sihle Zungu 57-57.'],
-    ['Lentswe Zwinila','2025-11-08','loss','Split decision','8/8','Gaborone, Fairground Holdings','Akhili 156 lb; opponent 157¼ lb. Referee Edwin Nkgedi. Judges: Lesego Jenamiso Tladi 78-74, Balefi Mabiletsa 75-77, Thabo Nnanaakoko 74-76.'],
-    ['Ayanda Gumede','2025-08-30','win','Points decision','4/4','KwaZulu-Natal, Durban, The Station Urban Space','Akhili 154¾ lb; opponent 157 lb.'],
-    ['Mandisi Buthelezi','2024-12-17','win','Technical knockout, round 1','1/4','KwaZulu-Natal, Stanger, Town Hall','Akhili 158 lb; opponent 158½ lb. Professional debut.']
+    ['Khumbulani Mdletshe','2026-02-28','win','Majority decision','6/6','KwaZulu-Natal, Durban, Portuguese Club',''],
+    ['Lentswe Zwinila','2025-11-08','loss','Split decision','8/8','Gaborone, Fairground Holdings',''],
+    ['Ayanda Gumede','2025-08-30','win','Points decision','4/4','KwaZulu-Natal, Durban, The Station Urban Space',''],
+    ['Mandisi Buthelezi','2024-12-17','win','Technical knockout, round 1','1/4','KwaZulu-Natal, Stanger, Town Hall','']
   ];
   let added=0,refreshed=0;
   for(const bout of bouts){
