@@ -319,6 +319,41 @@ async function ensureMsawakheMncwabeProfile() {
   console.log('ZERO43 Msawakhe Mncwabe refreshed in place; 1-1-0, 0 KOs; 2 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
 }
 
+
+async function ensureNjabuloButheleziProfile() {
+  const name='Njabulo Buthelezi', normalized='njabulo buthelezi', source='https://fightannex.com/en/fighters/njabulo-buthelezi';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='njabulobuthelezi' ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){console.log('ZERO43 Njabulo Buthelezi refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query("UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)",[fighterId,d.id]);
+    await pool.query("DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid",[d.id]);
+    await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid",[d.id]);
+  }
+  const biography='Njabulo “Bulala Njabs” Buthelezi is a South African professional flyweight boxer from KwaZulu-Natal. His verified record through 27 March 2026 is 7 wins, 1 loss and 1 draw, with 3 knockout or stoppage wins. He won the KZN flyweight title by stopping Mnelisi Ndlovu in October 2025 and was ranked No. 1 in the May 2026 Boxing South Africa flyweight ratings. Michael Sediane is identified as his manager. His current trainer and home gym have not been independently confirmed. His bout with Nkosingiphile Sibisi on 18 December 2026 is listed as held, but the result had not been published in the sources checked on 21 December 2026, so it is not included in the record.';
+  const notes='Sources checked 21 December 2026: FightAnnex boxer profile (https://fightannex.com/en/fighters/njabulo-buthelezi) lists 7-1-1, 3 KOs, South African flyweight, pro debut 14 March 2021, and fight history through 27 March 2026. Boxing South Africa May 2026 male ratings list Njabulo Buthelezi at No. 1 in Flyweight and identify him as KZN champion (https://boxingsa.co.za/wp-content/uploads/2026/06/SA-Male-Ratings-May-Ratings.pdf). The Witness, 3 November 2025, reports he stopped Mnelisi Ndlovu in round 10 at Eshowe Town Hall to win the KZN title. Sowetan, 17 December 2026, identifies his nickname as Bulala Njabs and says he is under Michael Sediane management in the West Rand. Fight history: 27 Mar 2026 vs Zolile Miya — win by points, 6 rounds, Randfontein Secondary School, Randfontein, Gauteng; 31 Oct 2025 vs Mnelisi Ndlovu — win by TKO, round 10, Eshowe Town Hall, KwaZulu-Natal; 20 Sep 2024 vs Bangile Nyangani — draw by split decision, 6 rounds, venue not publicly listed; 28 Jul 2023 vs Nkosingiphile Sibisi — loss by split decision, 10 rounds, Pietermaritzburg City Hall, KwaZulu-Natal; 20 Nov 2022 vs Thulani Gumede — win by unanimous decision, 10 rounds, venue not publicly listed; 6 Aug 2022 vs Phikolomzi Nduku — win by KO, round 1 of 4, venue not publicly listed; 30 Jan 2022 vs Trevor Nghonyama — win by unanimous decision, 6 rounds, Booysens Boxing Club, Johannesburg, Gauteng; 30 Oct 2021 vs Sizwe Biyela — win by unanimous decision, 4 rounds, Portuguese Club, Durban, KwaZulu-Natal; 14 Mar 2021 vs Sizwe Biyela — win by TKO, 4 rounds, Chatsworth, KwaZulu-Natal. The 18 Dec 2026 fight against Nkosingiphile Sibisi at Indoor Centre, Howick is shown as held but its result remains pending in FightAnnex as of 21 Dec 2026; deliberately excluded from the official record pending confirmation. Michael Sediane is identified as manager by Sowetan, 17 Dec 2026. No verified current trainer or home gym found. Hlula Boxing Promotion and Starline Boxing Promotion were listed as joint organisers of the December 2026 Howick tournament; this is an event credit, not proof of exclusive personal promotional representation.';
+  const bouts=[
+    ['Zolile Miya','2026-03-27','win','Points decision','6/6','Randfontein Secondary School, Randfontein, Gauteng'],
+    ['Mnelisi Ndlovu','2025-10-31','win','Technical knockout','10/10','Eshowe Town Hall, Eshowe, KwaZulu-Natal'],
+    ['Bangile Nyangani','2024-09-20','draw','Split decision','6/6','Venue not publicly listed'],
+    ['Nkosingiphile Sibisi','2023-07-28','loss','Split decision','10/10','Pietermaritzburg City Hall, Pietermaritzburg, KwaZulu-Natal'],
+    ['Thulani Gumede','2022-11-20','win','Unanimous decision','10/10','Venue not publicly listed'],
+    ['Phikolomzi Nduku','2022-08-06','win','Knockout','1/4','Venue not publicly listed'],
+    ['Trevor Nghonyama','2022-01-30','win','Unanimous decision','6/6','Booysens Boxing Club, Johannesburg, Gauteng'],
+    ['Sizwe Biyela','2021-10-30','win','Unanimous decision','4/4','Portuguese Club, Durban, KwaZulu-Natal'],
+    ['Sizwe Biyela','2021-03-14','win','Technical knockout','4/4','Chatsworth, KwaZulu-Natal']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from FightAnnex profile and corroborating published boxing reports. Referees and scorecards omitted.',source];
+    if(e.rows.length){await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid",[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)",params);added++;}
+  }
+  await pool.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name='Bulala Njabs',gender='Male',career_type='professional',weight_division='Flyweight',location='KwaZulu-Natal, South Africa',wins=7,losses=1,draws=1,no_contests=0,ko_wins=3,career_start_year=2021,career_end_year=2026,biography=$4,source_url=$5,profile_url=$5,manager='Michael Sediane',trainer='Not publicly listed',coach='Not publicly listed',gym='Not publicly listed',promoter='Not publicly confirmed',source_name='FightAnnex; Boxing South Africa; The Witness; Sowetan',source_checked_at=NOW(),private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),$6),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid",[fighterId,name,normalized,biography,source,notes]);
+  console.log('ZERO43 Njabulo Buthelezi refreshed in place; 7-1-1, 3 KOs; 9 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
+}
+
 async function initializeNetworkTables() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS zero43_fighters (
@@ -7137,6 +7172,7 @@ initializeNetworkTables()
       ['Lethukuthula Fakude', ensureLethukuthulaFakudeProfile],
       ['Lisakhanya Marenene', ensureLisakhanyaMareneneProfile],
       ['Malakhi Sobolo', ensureMalakhiSoboloProfile],
+      ['Njabulo Buthelezi', ensureNjabuloButheleziProfile],
       ['Msawakhe Mncwabe', ensureMsawakheMncwabeProfile],
       ['Malibongwe Balakisi', ensureMalibongweBalakisiProfile]
     ];
