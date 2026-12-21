@@ -3328,7 +3328,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
   htop.append(matchmakerEl("span","matchmaker-shortlist-number","01"),matchmakerEl("span","matchmaker-shortlist-role",lead.kind==="EXISTING RANKED MATCHUP"?"EXISTING RANKED MATCHUP":"LEAD MATCHUP PROPOSAL"));
   hero.append(htop,matchmakerEl("h2","matchmaker-matchup-title",cleanName(target)+" vs "+cleanName(f)),matchmakerEl("div","matchmaker-matchup-division",(target.weight_division||"DIVISION NOT CONFIRMED").toUpperCase()+" · "+(target.location||"LOCATION NOT LISTED").toUpperCase()+" vs "+(loc(f)||"LOCATION NOT LISTED").toUpperCase()));
   const faces=matchmakerEl("div","matchmaker-faceoff");
-  const left=matchmakerEl("div","matchmaker-face-side");left.append(image(target,cleanName(target)),matchmakerEl("strong","",cleanName(target)),matchmakerEl("small","",recordLabel(target)));
+  const left=matchmakerEl("div","matchmaker-face-side");left.append(image(target,cleanName(target)),matchmakerEl("strong","",cleanName(target)),matchmakerEl("small","",[rankLabel(target),recordLabel(target),loc(target)].filter(Boolean).join(" · ")));
   const right=matchmakerEl("div","matchmaker-face-side");right.append(image(f,cleanName(f)),matchmakerEl("strong","",cleanName(f)),matchmakerEl("small","",[rankLabel(f),recordLabel(f),loc(f)].filter(Boolean).join(" · ")));
   faces.append(left,matchmakerEl("div","matchmaker-face-vs","VS"),right);hero.appendChild(faces);
   const copy=matchmakerEl("div","matchmaker-matchup-copy");
@@ -3364,7 +3364,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
  searched.append(matchmakerEl("div","matchmaker-shortlist-number","04"),matchmakerEl("div","matchmaker-shortlist-role","THE BOXER YOU SEARCHED"));
  const profile=matchmakerEl("div","matchmaker-searched-profile"),info=matchmakerEl("div","matchmaker-searched-details");
  profile.appendChild(image(target,cleanName(target)));
- info.append(matchmakerEl("h3","",cleanName(target)+(target.ring_name?" (“"+target.ring_name+"”)":"")),matchmakerEl("p","matchmaker-help",[target.weight_division,target.location,recordLabel(target),String(target.verification_status||"").replace(/_/g," ")].filter(Boolean).join(" · ")),matchmakerEl("p","","This is the fighter at the centre of the proposal. The opponent options above are assessed as possible opportunities for this boxer."));
+ info.append(matchmakerEl("h3","",cleanName(target)+(target.ring_name?" (“"+target.ring_name+"”)":"")),matchmakerEl("p","matchmaker-help",[rankLabel(target),target.weight_division,target.location,recordLabel(target),String(target.verification_status||"").replace(/_/g," ")].filter(Boolean).join(" · ")),matchmakerEl("p","","This is the fighter at the centre of the proposal. The opponent options above are assessed as possible opportunities for this boxer."));
  profile.appendChild(info);searched.appendChild(profile);section.appendChild(searched);
  const note=matchmakerEl("div","matchmaker-shortlist-verdict");
  note.append(matchmakerEl("strong","","MATCHMAKER'S DUE-DILIGENCE NOTE"),matchmakerEl("p","","These are research-led matchmaking suggestions, not confirmed fight agreements. Verify official records, recent fight history, rankings, weight, styles, licensing, medical clearance and availability before negotiations."));
