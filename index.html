@@ -3280,7 +3280,7 @@ function loadPromoterDesk(){
     // photo-led and personalised proposal as the professional shortlist builder.
     buildPromoterProfessionalShortlist(r.target,r,output);
    }else output.appendChild(matchmakerEl("p","matchmaker-help","No matching boxer was found. Check the spelling or try the boxer's ring name."));
-   status.textContent=r.message||"Search complete. Verify records, availability and bout terms before making an offer.";
+   status.textContent="Search complete.";
   }catch(e){status.textContent=e.message||"The search could not be completed. Please try again.";}
   finally{button.disabled=false;}
  }
