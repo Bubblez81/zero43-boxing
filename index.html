@@ -3440,15 +3440,34 @@ function buildPromoterProfessionalShortlist(target,data,results){
  const domestic=Array.isArray(data.candidates)?data.candidates:[];
  const international=Array.isArray(data.international_opponents)?data.international_opponents:[];
  const cleanName=f=>String(f&& (f.full_name||f.name)||"").trim();
- const key=f=>{
-  const id=String(f&&f.id||"").trim();
-  if(id)return "vault:"+id;
-  return "bsa:"+[String(f&&f.gender||"").toLowerCase(),String(f&&f.weight_division||"").toLowerCase(),cleanName(f).toLowerCase().replace(/\s+/g," ")].join("|");
- };
+ const nameKey=f=>[String(f&&f.gender||"").toLowerCase(),String(f&&f.weight_division||"").toLowerCase(),cleanName(f).toLowerCase().replace(/\s+/g," ")].join("|");
+ const key=f=>nameKey(f)||String(f&&f.id||"");
  const seen=new Set([key(target)]),ranked=[],vault=[];
- const promotionKey=f=>String(f&&f.promoter||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const promotionKey=f=>{
+  const raw=String(f&&f.promoter||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  if(/ground\s*up/.test(raw)&&/promotion/.test(raw))return "ground up sports promotions";
+  return raw;
+ };
  const samePromotion=f=>Boolean(promotionKey(target)&&promotionKey(f)&&promotionKey(target)===promotionKey(f));
- const add=(f,kind,list)=>{const k=key(f);if(!cleanName(f)||seen.has(k)||samePromotion(f))return;seen.add(k);list.push({fighter:f,kind});};
+ const domesticByName=new Map(domestic.map(f=>[nameKey(f),f]));
+ const enrichFromVault=f=>{
+  const profile=domesticByName.get(nameKey(f));
+  if(!profile)return f;
+  return {...profile,...f,
+   wins:f.wins==null?profile.wins:f.wins,
+   losses:f.losses==null?profile.losses:f.losses,
+   draws:f.draws==null?profile.draws:f.draws,
+   no_contests:f.no_contests==null?profile.no_contests:f.no_contests,
+   total_bouts:f.total_bouts==null?profile.total_bouts:f.total_bouts,
+   promoter:f.promoter||profile.promoter,
+   trainer:f.trainer||profile.trainer,
+   manager:f.manager||profile.manager,
+   gym:f.gym||profile.gym,
+   photo_url:f.photo_url||profile.photo_url,
+   verification_status:f.verification_status||profile.verification_status
+  };
+ };
+ const add=(raw,kind,list)=>{const f=enrichFromVault(raw),k=key(f);if(!cleanName(f)||seen.has(k)||samePromotion(f))return;seen.add(k);list.push({fighter:f,kind});};
  suggestions.forEach(f=>add(f,"EXISTING RANKED MATCHUP",ranked));
  divisionRanks.forEach(f=>add(f,"BSA RANKED OPPONENT",ranked));
  domestic.forEach(f=>add(f,"DOMESTIC ALTERNATIVE",vault));
