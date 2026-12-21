@@ -6923,6 +6923,35 @@ async function ensureKhayaBusakweProfile() {
   console.log('ZERO43 Khaya Busakwe refreshed in place; 12-5-1, 11 KOs; 18 bouts; inserted:',added,'refreshed:',refreshed,'duplicates removed:',Math.max(0,matches.rows.length-1));
 }
 
+
+async function ensureLethukuthulaFakudeProfile() {
+  const name='Lethukuthula Fakude', normalized='lethukuthula fakude', source='https://boxrec.com/en/box-pro/1477426';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='lethukuthulafakude' ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){console.log('ZERO43 Lethukuthula Fakude refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query(`UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)`,[fighterId,d.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[d.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[d.id]);
+  }
+  const bio='Lethukuthula “The Wasp” Fakude is a South African professional flyweight boxer based in Gauteng. BoxRec profile #1477426 lists three professional bouts in 2026 and a record of one win and two defeats, with no knockout wins. He made his professional debut on 2 August 2026 and has competed in Gauteng. His manager, trainer, gym and current promoter are not publicly confirmed in the supplied record.';
+  const notes='BoxRec professional profile #1477426 supplied by the user on 21 December 2026: male, South African, Flyweight, residence Gauteng, record 1-2-0, 0 KOs, three bouts, nine rounds, career 2026–2026, debut 2 August 2026. Ring name “The Wasp” reported in prior research. Three bouts transcribed from the user-supplied BoxRec profile: 2 Aug 2026 vs Sifiso Smith, win by majority decision, 4/4, Beula Park Academy, Germiston, Gauteng; 1 Nov 2026 vs Phakiso Molefe, loss by unanimous decision, 4/4, Turffontein, Johannesburg, Gauteng; 11 Dec 2026 vs Lubabalo Lusizi, loss by knockout, 1/4, The Gallery, Sandton, Johannesburg, Gauteng. Manager, trainer, gym and promoter not publicly confirmed; do not infer from event personnel or referee names.';
+  await pool.query(`UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name='The Wasp',gender='Male',career_type='professional',weight_division='Flyweight',location='Gauteng, South Africa',wins=1,losses=2,draws=0,no_contests=0,ko_wins=0,career_start_year=2026,career_end_year=2026,manager='Not publicly confirmed',trainer='Not publicly confirmed',coach='Not publicly confirmed',gym='Not publicly confirmed',promoter='Not publicly confirmed',biography=$4,source_url=$5,profile_url=$5,source_name='BoxRec professional profile #1477426',source_checked_at=NOW(),private_notes=$6,verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,name,normalized,bio,source,notes]);
+  const bouts=[
+    ['Lubabalo Lusizi','2026-12-11','loss','Knockout','1/4','The Gallery, Sandton, Johannesburg, Gauteng'],
+    ['Phakiso Molefe','2026-11-01','loss','Unanimous decision','4/4','Turffontein, Johannesburg, Gauteng'],
+    ['Sifiso Smith','2026-08-02','win','Majority decision','4/4','Beula Park Academy, Germiston, Gauteng']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from user-supplied BoxRec profile #1477426; referee details omitted.',source];
+    if(e.rows.length){await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid`,[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,params);added++;}
+  }
+  console.log('ZERO43 Lethukuthula Fakude refreshed in place; 1-2-0, 0 KOs; 3 bouts; inserted:',added,'refreshed:',refreshed,'duplicates removed:',Math.max(0,matches.rows.length-1));
+}
+
 async function ensureJuniorMakondoProfile() {
   const name='Junior Makondo', normalized='junior makondo', source='https://boxrec.com/en/box-pro/798577';
   const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='juniormakondo' ORDER BY created_at NULLS LAST,id",[normalized]);
@@ -6977,7 +7006,8 @@ initializeNetworkTables()
       ['Gcina Makhoba', ensureGcinaMakhobaProfile],
       ['Hlumelo Makhonco', ensureHlumeloMakhoncoProfile],
       ['Junior Makondo', ensureJuniorMakondoProfile],
-      ['Khaya Busakwe', ensureKhayaBusakweProfile]
+      ['Khaya Busakwe', ensureKhayaBusakweProfile],
+      ['Lethukuthula Fakude', ensureLethukuthulaFakudeProfile]
     ];
     for (const [profileName, refreshProfile] of priorityProfileRefreshes) {
       try {
