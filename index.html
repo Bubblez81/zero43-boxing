@@ -2704,14 +2704,20 @@ function openFighterProfile(f){
   const name=document.createElement('h2');name.className='fighter-profile-name';name.textContent=displayFighterName;intro.appendChild(name);
   if(displayRingName){const ring=document.createElement('p');ring.className='fighter-profile-ringname';ring.textContent='“'+displayRingName+'”';intro.appendChild(ring);}
   const meta=document.createElement('p');meta.className='fighter-profile-meta';meta.textContent=['Career type: '+(f.career_type&&f.career_type!=='unknown'?f.career_type:'Not Available'),'Weight division: '+(f.weight_division||'Not Available'),'Nationality: '+(f.nationality||'Not Available'),'Based in: '+(f.location||'Not Available'),'Stance: '+(f.stance||'Not Available'),'Career years: '+(f.career_start_year?f.career_start_year+'–'+(f.career_end_year||'Present'):'Not Available')].join('\\n');intro.appendChild(meta);top.appendChild(intro);panel.appendChild(top);
-  const isMoyisiProfile=fighterFullNameKey==='moyisi booi';const isSisekoProfile=fighterFullNameKey==='siseko teyisi';const recordPending=!isMoyisiProfile&&!isSisekoProfile&&!isSivenathiNontshinga&&f.verification_status==='in_review'&&Number(f.wins||0)===0&&Number(f.losses||0)===0&&Number(f.draws||0)===0;
+  const recordWins=Number(f.record_wins??f.wins??0);
+  const recordLosses=Number(f.record_losses??f.losses??0);
+  const recordDraws=Number(f.record_draws??f.draws??0);
+  const recordNoContests=Number(f.no_contests??0);
+  const recordStatus=String(f.verification_status||'unverified').toLowerCase();
+  const recordPending=['in_review','unverified','bsa_ranking_only'].includes(recordStatus)&&recordWins===0&&recordLosses===0&&recordDraws===0&&recordNoContests===0;
+  const recordedTotal=f.total_fights??f.total_bouts??(recordWins+recordLosses+recordDraws+recordNoContests);
   const stats=document.createElement('div');stats.className='fighter-record-stats';
   const statsValues=[
-    [recordPending?'—':(String(f.full_name||'').trim().toLowerCase()==='siyabulela hem'?12:(isMoyisiProfile?9:(isSisekoProfile?10:(isSivenathiNontshinga?14:(f.record_wins??f.wins??0))))),'WINS'],
-    [recordPending?'—':(String(f.full_name||'').trim().toLowerCase()==='siyabulela hem'?2:(isMoyisiProfile?1:(isSisekoProfile?0:(isSivenathiNontshinga?3:(f.record_losses??f.losses??0))))),'LOSSES'],
-    [recordPending?'—':(String(f.full_name||'').trim().toLowerCase()==='siyabulela hem'?1:(isMoyisiProfile?1:(isSisekoProfile?0:(isSivenathiNontshinga?0:(f.record_draws??f.draws??0))))),'DRAWS'],
-    [recordPending?'—':(String(f.full_name||'').trim().toLowerCase()==='qhamani mhlana'?2:(String(f.full_name||'').trim().toLowerCase()==='siyabulela hem'?7:(isMoyisiProfile?6:(isSisekoProfile?7:(isSivenathiNontshinga?11:(isPhumelelaCafu?8:(f.knockouts==null?'—':f.knockouts))))))),'KNOCKOUTS'],
-    [recordPending?'—':(String(f.full_name||'').trim().toLowerCase()==='siyabulela hem'?15:(isMoyisiProfile?11:(isSisekoProfile?10:(isSivenathiNontshinga?17:(f.total_fights??0))))),'TOTAL FIGHTS']
+    [recordPending?'—':recordWins,'WINS'],
+    [recordPending?'—':recordLosses,'LOSSES'],
+    [recordPending?'—':recordDraws,'DRAWS'],
+    [recordPending?'—':(f.knockouts==null?'—':f.knockouts),'KNOCKOUTS'],
+    [recordPending?'—':recordedTotal,'TOTAL FIGHTS']
   ];
   statsValues.forEach(([value,label])=>{const box=document.createElement('div');box.className='fighter-record-stat';const strong=document.createElement('strong');strong.textContent=String(value??'—');const span=document.createElement('span');span.textContent=label;box.append(strong,span);stats.appendChild(box);});panel.appendChild(stats);
 
