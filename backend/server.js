@@ -6880,6 +6880,49 @@ async function ensureNationalFighterTeamFields() {
 }
 
 
+async function ensureKhayaBusakweProfile() {
+  const normalized='khaya busakwe', source='https://boxrec.com/en/box-pro/846143';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g') IN ('khayabusakwe','khayabusakwebusakwe') ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){console.log('ZERO43 Khaya Busakwe refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query(`UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)`,[fighterId,d.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[d.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[d.id]);
+  }
+  const bio='Khaya “Destroyer” Busakwe is a South African professional lightweight boxer from Soweto, Gauteng. BoxRec profile #846143 lists 18 professional bouts between August 2018 and September 2026, with a record of 12 wins, five losses and one draw, including 11 knockout wins. He won the vacant Gauteng Lightweight title in May 2019 and captured the South African Lightweight title in March 2023 by stopping Lusanda Komanisi after Komanisi suffered a shoulder injury. Busakwe defended the national title before losing it to Siyabulela “Showtime” Hem by fifth-round knockout in September 2026. His documented trainers include Lehlohonolo “Hands of Stone” Ledwaba, under whom he turned professional in 2018, and veteran trainer Norman “Hitachi” Hlabane, who guided him to the 2023 national title. His current manager, specific home gym and exclusive promoter are not publicly confirmed.';
+  const notes='BoxRec professional profile #846143 supplied by the user on 21 December 2026: male, South African, Lightweight, residence Soweto, Gauteng; height 190 cm; record 12-5-1 with 11 KOs; 18 bouts, 104 rounds; career 2018–2026; debut 11 August 2018. BSA Approved Licensees 2026/2027 lists Khaya Busakwe Busakwe as a male Gauteng boxer, licence entry #66. Team/source research: Sowetan 1 October 2020 reported he turned professional under Lehlohonolo “Hands of Stone” Ledwaba in 2018 and pictured trainers Norman Hlabane and Ledwaba; Sowetan 22 January 2026 identifies Norman “Hitachi” Hlabane as the trainer under whom he won the SA Lightweight title in 2023; Daily Dispatch/TimesLIVE 8 January 2025 also identifies Norman Hlabane as his trainer. Manager not publicly confirmed. A specific gym name and exclusive promoter not confirmed. Title history: won vacant Gauteng Lightweight title vs Brandon Naude on 17 May 2019; won SA Lightweight title vs Lusanda Komanisi on 31 March 2023 (Komanisi retired after a shoulder injury); title defences included Ayanda Nkosi and Shameeg Williams; lost SA title to Siyabulela Hem on 26 September 2026 by fifth-round KO. The WBA profile page currently displays 12-3-1 and is older/incomplete compared with the user-supplied BoxRec record and later results; BoxRec #846143 is used as the primary record. Referee, judge, scorecard and weigh-in details intentionally omitted.';
+  await pool.query(`UPDATE zero43_national_fighters SET full_name='Khaya Busakwe',normalized_name=$2,ring_name='Destroyer',gender='Male',career_type='professional',weight_division='Lightweight',location='Soweto, Gauteng, South Africa',wins=12,losses=5,draws=1,no_contests=0,ko_wins=11,career_start_year=2018,career_end_year=2026,manager='Not publicly confirmed',trainer='Norman “Hitachi” Hlabane (documented trainer); Lehlohonolo “Hands of Stone” Ledwaba (trainer at professional debut)',coach='Norman “Hitachi” Hlabane',gym='Not publicly confirmed (Soweto training base)',promoter='Not publicly confirmed',biography=$3,source_url=$4,profile_url=$4,source_name='BoxRec professional profile #846143; Boxing South Africa; Sowetan; Daily Dispatch',source_checked_at=NOW(),private_notes=$5,verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,normalized,bio,source,notes]);
+  const bouts=[
+    ['Siyabulela Hem','2026-09-26','loss','Knockout','5/12','Hope School, Summerpride, KuGompo City, Eastern Cape — Boxing South Africa South African Lightweight title; lost title'],
+    ['Sikiru Shogbesan','2025-09-20','loss','Split decision','10/10','Memorial Centre, Kagiso, Gauteng'],
+    ['Sinethemba Blom','2024-09-14','win','Knockout','10/12','Vodacom Dome, Midrand, Gauteng — Boxing South Africa South African Lightweight title'],
+    ['Shameeg Williams','2023-12-16','win','Technical knockout','9/12','International Convention Centre, East London, Eastern Cape — Boxing South Africa South African Lightweight title'],
+    ['Ayanda Nkosi','2023-06-23','win','Unanimous decision','12/12','Meropa Casino, Polokwane, Limpopo — Boxing South Africa South African Lightweight title'],
+    ['Lusanda Komanisi','2023-03-31','win','Technical knockout','3/12','Orient Theatre, East London, Eastern Cape — won vacant Boxing South Africa South African Lightweight title; opponent retired with shoulder injury'],
+    ['Aphiwe Mboyiya','2022-10-23','win','Knockout','5/6','International Convention Centre, East London, Eastern Cape — BoxRec result shown as win'],
+    ['Kaine Fourie','2022-06-19','loss','Knockout','3/10','Booysens Boxing Club, Johannesburg, Gauteng'],
+    ['Talent Baloyi','2022-02-27','draw','Split decision','10/10','Memorial Centre, Kagiso, Gauteng'],
+    ['Tshifhiwa Munyai','2021-05-28','loss','Technical knockout','9/12','Sandton Convention Centre, Johannesburg, Gauteng — Boxing South Africa South African Lightweight title'],
+    ['Bheki Mahlangu','2020-12-18','win','Technical knockout','7/10','Memorial Centre, Kagiso, Gauteng'],
+    ['Kabelo Bikitsha','2020-10-17','win','Technical knockout','3/10','Klipspruit Sport Centre, Soweto, Gauteng'],
+    ['Denis Mwale','2019-08-31','loss','Technical knockout','5/8','Turffontein Race Course, Johannesburg, Gauteng'],
+    ['Brandon Naude','2019-05-17','win','Technical knockout','4/10','Sandton Convention Centre, Johannesburg, Gauteng — won vacant Gauteng Lightweight title'],
+    ['Emmanuel Mhlongo','2019-03-30','win','Technical knockout','4/6','Kagiso Hall, Krugersdorp, Gauteng'],
+    ['Jetro Shabangu','2018-12-02','win','Technical knockout','2/4','Turffontein Race Course, Johannesburg, Gauteng'],
+    ['Tisetso Padi','2018-10-20','win','Technical knockout','1/4','Town Hall, Klerksdorp, North West'],
+    ['Samkelo Mqeke','2018-08-11','win','Knockout','2/4','Orlando YMCA, Soweto, Gauteng']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from user-supplied BoxRec profile #846143; referee, judge and scorecard details omitted.',source];
+    if(e.rows.length){await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid`,[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,params);added++;}
+  }
+  console.log('ZERO43 Khaya Busakwe refreshed in place; 12-5-1, 11 KOs; 18 bouts; inserted:',added,'refreshed:',refreshed,'duplicates removed:',Math.max(0,matches.rows.length-1));
+}
+
 async function ensureJuniorMakondoProfile() {
   const name='Junior Makondo', normalized='junior makondo', source='https://boxrec.com/en/box-pro/798577';
   const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='juniormakondo' ORDER BY created_at NULLS LAST,id",[normalized]);
@@ -6934,6 +6977,7 @@ initializeNetworkTables()
       await ensureGcinaMakhobaProfile();
       await ensureHlumeloMakhoncoProfile();
       await ensureJuniorMakondoProfile();
+      await ensureKhayaBusakweProfile();
     } catch (akhiliStartupError) {
       console.error('ZERO43 Akhili Skhosana initial profile refresh failed:',akhiliStartupError.stack || akhiliStartupError.message);
     }
