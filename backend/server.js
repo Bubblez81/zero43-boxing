@@ -4185,9 +4185,10 @@ app.get("/api/matchmaker/search",async(req,res)=>{
     const licensees=await pool.query(`SELECT full_name,licence_type,gender,province,register_year,verification_status,source_url
       FROM zero43_bsa_licensees WHERE full_name ILIKE $1 AND licence_type='Boxer' AND LOWER(COALESCE(gender,''))=LOWER($2) ORDER BY full_name LIMIT 10`,["%"+q+"%",gender]);
 
+    const bsaDivisionOpponents=divisionRatings.rows.filter(x=>x.full_name.toLowerCase()!==target.full_name.toLowerCase());
     res.json({
       success:true,target,candidates,bsa_matches:bsa.rows,licensee_matches:licensees.rows,
-      bsa_matchmaking_suggestions:suggestions,
+      bsa_matchmaking_suggestions:suggestions,bsa_division_opponents:bsaDivisionOpponents,
       international_opponents:internationalResult.rows,
       message:"ZERO43 checked same-gender, same-division BSA rankings and sourced international professional profiles. Overseas profiles are drawn from the ZERO43 Boxer Vault; they are not a live internet-wide search. Availability, medical clearance, licence status and fight agreements must be confirmed separately."
     });
