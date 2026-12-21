@@ -293,6 +293,31 @@ async function ensureMalibongweBalakisiProfile() {
   console.log('ZERO43 Malibongwe Balakisi refreshed in place; 2-6-0, 0 KOs; 8 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
 }
 
+async function ensureMsawakheMncwabeProfile() {
+  const name='Msawakhe Mncwabe', normalized='msawakhe mncwabe';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='msawakhemncwabe' ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){console.log('ZERO43 Msawakhe Mncwabe refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query(`UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)`,[fighterId,d.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[d.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[d.id]);
+  }
+  const bouts=[
+    ['Tumelo Mphahlele','2026-11-07','loss','Technical knockout','1/6','Sandton Convention Center, Sandton, Johannesburg, Gauteng'],
+    ['Alexander Meyer','2026-04-25','win','Unanimous decision','4/4','Galleria Events Venue, Johannesburg, Gauteng']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from BoxRec fight history supplied by the user; referee and scorecard details omitted.'];
+    if(e.rows.length){await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8 WHERE id=$1::uuid`,[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8)`,params);added++;}
+  }
+  await pool.query(`UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,career_type='professional',weight_division='Super Featherweight',location=CASE WHEN COALESCE(location,'')='' THEN 'Gauteng, South Africa' ELSE location END,wins=1,losses=1,draws=0,no_contests=0,ko_wins=0,career_start_year=2026,career_end_year=2026,source_name=CASE WHEN COALESCE(source_name,'')='' THEN 'BoxRec (user-supplied fight history)' ELSE source_name END,source_checked_at=NOW(),private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),'BoxRec fight history supplied by user on 21 December 2026: 7 Nov 2026 vs Tumelo Mphahlele — loss by TKO, round 1 of 6, Sandton Convention Center, Sandton, Johannesburg; 25 Apr 2026 vs Alexander Meyer — win by unanimous decision, 4 rounds, Galleria Events Venue, Johannesburg. Record 1-1-0, 0 KO wins. Manager, trainer, gym and promoter not supplied/confirmed.'),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,name,normalized]);
+  console.log('ZERO43 Msawakhe Mncwabe refreshed in place; 1-1-0, 0 KOs; 2 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
+}
+
 async function initializeNetworkTables() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS zero43_fighters (
@@ -7111,6 +7136,7 @@ initializeNetworkTables()
       ['Lethukuthula Fakude', ensureLethukuthulaFakudeProfile],
       ['Lisakhanya Marenene', ensureLisakhanyaMareneneProfile],
       ['Malakhi Sobolo', ensureMalakhiSoboloProfile],
+      ['Msawakhe Mncwabe', ensureMsawakheMncwabeProfile],
       ['Malibongwe Balakisi', ensureMalibongweBalakisiProfile]
     ];
     for (const [profileName, refreshProfile] of priorityProfileRefreshes) {
