@@ -673,7 +673,7 @@ async function ensureAyabulelaMngxumaProfile() {
         wins=0, losses=3, draws=1, no_contests=0, ko_wins=0,
         career_start_year=2024, career_end_year=2026,
         biography=$4, source_url=$6, profile_url=$6,
-        source_name='FightAnnex; Boxing South Africa; Grocott\'s Mail',
+        source_name='FightAnnex; Boxing South Africa; Grocotts Mail',
         source_checked_at=NOW(), private_notes=$5,
         trainer='Unconfirmed', manager='Unconfirmed', gym='Unconfirmed',
         promoter='Unconfirmed', verification_status='in_review', updated_at=NOW()
