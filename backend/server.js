@@ -607,10 +607,12 @@ async function ensureAyabulelaMashibiniProfile() {
 async function ensureAyabulelaMatiProfile() {
   const name = "Ayabulela Mati";
   const normalized = "ayabulela mati";
-  const source = "https://www.dailydispatch.co.za/sport/boxing-mecca/2025-08-24-mthi-to-submit-sa-title-challenge-after-short-notice-victory/";
+  const source = "https://boxrec.com/en/box-pro/1372940";
+  const tapology = "https://www.tapology.com/fightcenter/fighters/516776-ayabulela-mati";
+  const resultSource = "https://www.dailydispatch.co.za/sport/boxing-mecca/2025-08-24-mthi-to-submit-sa-title-challenge-after-short-notice-victory/";
   const eventSource = "https://www.nextknockout.com/events/new-age-boxing-extravaganza-391296";
-  const biography = "Ayabulela Mati is a South African professional boxer from the Eastern Cape. A Daily Dispatch report published on 24 August 2025 records that he lost to Gqeberha boxer Lubabalo Soga by knockout in the first round at the New Age Boxing Extravaganza the previous evening. The bout was reported in the bantamweight division. His manager, trainer, home gym and promoter have not yet been independently confirmed.";
-  const notes = "Verified professional bout: 23 August 2025, Lubabalo Soga defeated Ayabulela Mati by KO in round 1 at the New Age Boxing Extravaganza in Gqeberha. Daily Dispatch (24 Aug 2025) reports the result and bantamweight division; NextKnockout event listing confirms the event date, opponent and KO/TKO R1 result. Venue is listed as George Botha Community Hall by NextKnockout and George Botha Community Sports Centre in the Daily Dispatch report. Cape Clash listing previously showed Mati scheduled to face Ayabonga 'Kayv' Maliza on 28 June 2025 at junior featherweight, but no result has been verified; do not include it in the official record. Ring name, manager, trainer, gym and promoter remain unconfirmed. BoxRec record previously supplied as 0-1-0; verification status remains in review.";
+  const biography = "Ayabulela Mati is a South African professional bantamweight boxer from the Eastern Cape who fights out of Gqeberha. His recorded professional record is 0 wins, 1 loss and 0 draws, with no knockout wins. His professional debut was a first-round knockout defeat to Lubabalo Soga at the New Age Boxing Extravaganza on 23 August 2025. BoxRec lists a last weigh-in of 118.5 lb (53.8 kg). Gym, trainer and manager details are not publicly confirmed.";
+  const notes = "BoxRec profile #1372940: " + source + ". Tapology profile #516776: " + tapology + ". South African professional bantamweight (118 lb), Eastern Cape; fights out of Gqeberha. BoxRec lists last weigh-in 118.5 lb / 53.8 kg. Professional record 0-1-0, 0 KOs; career listed 2025-present. Debut: 23 Aug 2025 vs Lubabalo Soga, KO/TKO loss in round 1 of 4 at New Age Boxing Extravaganza, George Botha Community Hall, Gqeberha. Event promoted by Aphile Boxing Promotions. Daily Dispatch report: " + resultSource + ". NextKnockout event listing: " + eventSource + ". The Herald later independently states Soga stopped Mati in the first round of his professional debut. October 2025 social media item reportedly misreported the result/division; it is not relied upon. Gym, trainer and manager not publicly confirmed. Cape Clash listing for Ayabonga Kayv Maliza vs Mati on 28 June 2025 remains a scheduled bout only; no verified result, do not add to official record. Verification status remains in review.";
   const matches = await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='ayabulelamati' ORDER BY created_at NULLS LAST,id", [normalized]);
   if (!matches.rows.length) {
     console.log("ZERO43 Ayabulela Mati refresh skipped: existing Vault profile not found; no duplicate created.");
@@ -625,10 +627,10 @@ async function ensureAyabulelaMatiProfile() {
   await pool.query(`UPDATE zero43_national_fighters
     SET full_name=$2, normalized_name=$3, ring_name='Not publicly confirmed',
         gender='Male', career_type='professional', weight_division='Bantamweight',
-        location='Eastern Cape, South Africa', wins=0, losses=1, draws=0,
+        location='Gqeberha, Eastern Cape, South Africa', wins=0, losses=1, draws=0,
         no_contests=0, ko_wins=0, career_start_year=2025, career_end_year=2025,
         biography=$4, source_url=$6, profile_url=$6,
-        source_name='Daily Dispatch; NextKnockout; Cape Clash listing (scheduled bout only)',
+        source_name='BoxRec #1372940; Tapology #516776; Daily Dispatch; The Herald; NextKnockout',
         source_checked_at=NOW(), private_notes=$5,
         trainer='Unconfirmed', manager='Unconfirmed', gym='Unconfirmed',
         promoter='Unconfirmed', verification_status='in_review', updated_at=NOW()
@@ -636,7 +638,7 @@ async function ensureAyabulelaMatiProfile() {
   const opponent = "Lubabalo Soga";
   const date = "2025-08-23";
   const existing = await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2)) AND fight_date=$3::date ORDER BY id LIMIT 1", [fighterId, opponent, date]);
-  const boutNotes = "New Age Boxing Extravaganza; bantamweight bout. Venue reported as George Botha Community Hall / George Botha Community Sports Centre, Gqeberha. Result confirmed by Daily Dispatch; event listing records KO/TKO in round 1. Referee, judges and scorecards omitted.";
+  const boutNotes = "New Age Boxing Extravaganza; Aphile Boxing Promotions; bantamweight, scheduled 4 rounds. George Botha Community Hall, Gqeberha. BoxRec last weigh-in: Mati 118.5 lb (53.8 kg). Daily Dispatch and The Herald report Soga stopped Mati in round 1; NextKnockout lists KO/TKO R1. Referee, judges and scorecards omitted.";
   if (existing.rows.length) {
     await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result='loss',method='Knockout',rounds='1',career_type='professional',notes=$5,source_url=$6 WHERE id=$1::uuid", [existing.rows[0].id,opponent,date,"New Age Boxing Extravaganza",boutNotes,source]);
   } else {
