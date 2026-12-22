@@ -554,6 +554,51 @@ async function ensureAyabongaSonjicaProfile() {
 }
 
 
+async function ensureAyabulelaMashibiniProfile() {
+  const name = "Ayabulela Mashibini";
+  const normalized = "ayabulela mashibini";
+  const biography = "Ayabulela Mashibini is a South African professional super bantamweight boxer. The supplied professional bout history records a points draw against Promise Ncube in Johannesburg in October 2026, following stoppage victories over Siphosethu Madasi and Bathandwa Mendela in 2025. His earlier recorded contest was a technical-knockout defeat to Lindokuhle Khuzwayo in East London in December 2023. The four supplied bouts give him a professional record of 2 wins, 1 loss and 1 draw, with 2 knockout victories. Manager, trainer, gym and promoter details have not been publicly confirmed in the supplied information.";
+  const notes = "Four professional bouts transcribed from the user's supplied BoxRec bout details. Current record from these results: 2-1-1, 2 KO wins. Weights and venues retained in bout notes; event titles and corner affiliations were not supplied and are not inferred. Verification status remains in review.";
+  const matches = await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='ayabulelamashibini' ORDER BY created_at NULLS LAST,id", [normalized]);
+  if (!matches.rows.length) {
+    console.log("ZERO43 Ayabulela Mashibini refresh skipped: existing Vault profile not found; no duplicate created.");
+    return;
+  }
+  const fighterId = matches.rows[0].id;
+  for (const duplicate of matches.rows.slice(1)) {
+    await pool.query("UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)", [fighterId, duplicate.id]);
+    await pool.query("DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid", [duplicate.id]);
+    await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid", [duplicate.id]);
+  }
+  await pool.query(`UPDATE zero43_national_fighters
+    SET full_name=$2, normalized_name=$3, career_type='professional',
+        weight_division='Super Bantamweight', wins=2, losses=1, draws=1,
+        no_contests=0, ko_wins=2, career_start_year=2023, career_end_year=2026,
+        biography=$4, source_name='User-supplied BoxRec bout details',
+        source_checked_at=NOW(), private_notes=$5,
+        verification_status='in_review', updated_at=NOW()
+    WHERE id=$1::uuid`, [fighterId, name, normalized, biography, notes]);
+  const bouts = [
+    ["Promise Ncube","2026-10-30","draw","Points decision","4/4","Gauteng, Johannesburg, Fourways Farmers Market","Mashibini 121½ lb; Ncube 122¼ lb."],
+    ["Siphosethu Madasi","2025-08-17","win","Technical knockout","1/6","Eastern Cape, Gqeberha, Lilian Ngoyi Sports Complex","Mashibini 121¼ lb; Madasi 118 lb."],
+    ["Bathandwa Mendela","2025-03-15","win","Knockout","2/4","Eastern Cape, Dutywa, King Hintsa TVET College Hall","Mashibini 125½ lb; Mendela 133¼ lb."],
+    ["Lindokuhle Khuzwayo","2023-12-15","loss","Technical knockout","3/6","Eastern Cape, East London, Orient Theatre","Mashibini 121½ lb; Khuzwayo 126 lb."]
+  ];
+  let inserted=0, refreshed=0;
+  for (const [opponent,date,result,method,rounds,event,weightNotes] of bouts) {
+    const existing = await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2)) AND fight_date=$3::date ORDER BY id LIMIT 1", [fighterId,opponent,date]);
+    const boutNotes = "Professional bout details supplied by the user; " + weightNotes + " Referee, judges and scorecards omitted.";
+    if (existing.rows.length) {
+      await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8 WHERE id=$1::uuid", [existing.rows[0].id,opponent,date,event,result,method,rounds,boutNotes]);
+      refreshed++;
+    } else {
+      await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8)", [fighterId,opponent,date,event,result,method,rounds,boutNotes]);
+      inserted++;
+    }
+  }
+  console.log("ZERO43 Ayabulela Mashibini refreshed in place; 2-1-1, 2 KOs; 4 professional bouts; inserted:",inserted,"refreshed:",refreshed,"duplicate profiles removed:",Math.max(0,matches.rows.length-1));
+}
+
 async function ensureAyabongaSeptemberProfile() {
   const name = "Ayabonga September";
   const normalized = "ayabonga september";
@@ -7847,6 +7892,12 @@ initializeNetworkTables()
           await ensureAyabongaSeptemberProfile();
         } catch (septemberError) {
           console.error('ZERO43 Ayabonga September profile refresh failed:', septemberError.stack || septemberError.message);
+        }
+        // Refresh Ayabulela Mashibini's existing Vault profile and four supplied professional bouts.
+        try {
+          await ensureAyabulelaMashibiniProfile();
+        } catch (mashibiniError) {
+          console.error('ZERO43 Ayabulela Mashibini profile refresh failed:', mashibiniError.stack || mashibiniError.message);
         }
         // Refresh Ayabonga Sonjica's existing Vault profile and all 15 supplied professional bouts.
         try {
