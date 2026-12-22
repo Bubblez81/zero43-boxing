@@ -426,6 +426,41 @@ async function ensureAxolileGabuzaProfile() {
 }
 
 
+async function ensureAyabongaMekoAmateurProfile() {
+  const name = "Ayabonga Meko";
+  const normalized = "ayabonga meko";
+  const source = "https://boxrec.com/";
+  const biography = "Ayabonga Meko is a South African amateur boxer from KwaNojoli (formerly Somerset East), Eastern Cape, who competes at lightweight (60 kg). He attended Johnson Nqonqoza High School and competes through the South African National Boxing Organisation (SANABO) pathway. BoxRec lists his 2025–2026 amateur record at 7 wins and 1 loss, with 2 knockouts, across 8 bouts; this record is retained as an amateur record and must not be combined with a professional record. Trainer Siyabulela Makala has been associated with his youth medal campaign. Coach Hans Britz commented on his debut with the elite team; this does not establish a current coaching appointment. His 2025 achievements include gold at the Region 5 Youth Games in Windhoek, the AFBC Africa Youth Boxing Championships in Conakry, and the Eurasian Dauria Youth Cup in Chita. In November 2026 he made his first reported international elite outing at the IBA President’s Cup in Istanbul and lost a split decision to Azerbaijan’s Tayfur Aliyev. Tapology lists him at approximately 5 ft 5 in and 132 lb. His manager and home gym have not been confirmed.";
+  const notes = "Amateur career only. Record supplied by user from BoxRec: 7-1-0, 2 KOs, 8 bouts (2025–2026); verification pending. November 2026 IBA President's Cup: loss by split decision to Tayfur Aliyev. 2025 youth gold achievements: Region 5 Youth Games (Windhoek), AFBC Africa Youth Boxing Championships (Conakry), Eurasian Dauria Youth Cup (Chita). Named tournament opponents supplied: Ivan Dobrynin, Ramazan Orynbassar, Umar Orusbaev and Yeronne Veitia (Eurasian Dauria); Mvokelelo Snyman, Mqheli C Moyo and Sarmento Mabunda Fernando (Region 5). Do not create individual bout rows until exact dates, results and event-to-opponent mapping are verified. Trainer association: Siyabulela Makala. Hans Britz commented on elite-team debut; current role not confirmed. Sources supplied/referenced: BoxRec, Tapology, IBA Boxing video and tournament reporting.";
+  const result = await pool.query(
+    `UPDATE zero43_national_fighters
+     SET full_name=$1, normalized_name=$2, career_type='amateur',
+         weight_division='Lightweight (60 kg)',
+         location='KwaNojoli (Somerset East), Eastern Cape, South Africa',
+         wins=7, losses=1, draws=0, no_contests=0, ko_wins=2,
+         career_start_year=2025, career_end_year=2026,
+         federation='South African National Boxing Organisation (SANABO)',
+         trainer='Siyabulela Makala',
+         coach='Hans Britz (elite-team debut comment; current role unconfirmed)',
+         manager='Not publicly confirmed',
+         gym='Not publicly confirmed',
+         promoter='Not publicly confirmed',
+         biography=$3, source_url=$4,
+         source_name='BoxRec amateur record; Tapology; IBA Boxing; 2025 youth tournament reporting',
+         source_checked_at=NOW(), private_notes=$5,
+         verification_status='in_review', updated_at=NOW()
+     WHERE normalized_name=$2 OR LOWER(TRIM(full_name))=LOWER(TRIM($1))
+     RETURNING id, full_name, wins, losses, ko_wins`,
+    [name, normalized, biography, source, notes]
+  );
+  if (!result.rows.length) {
+    console.log('ZERO43 Ayabonga Meko refresh: no existing Vault record found; no duplicate created.');
+    return;
+  }
+  console.log('ZERO43 Ayabonga Meko amateur profile refreshed in place:', result.rows);
+}
+
+
 async function initializeNetworkTables() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS zero43_fighters (
@@ -7669,6 +7704,12 @@ initializeNetworkTables()
           await ensureNhlakaniphoKuneneBoxRecProfile();
         } catch (kuneneError) {
           console.error('ZERO43 Nhlakanipho Kunene BoxRec refresh failed:', kuneneError.stack || kuneneError.message);
+        }
+        // Refresh Ayabonga Meko's existing amateur Vault profile after the supplied-boxer import.
+        try {
+          await ensureAyabongaMekoAmateurProfile();
+        } catch (mekoError) {
+          console.error('ZERO43 Ayabonga Meko amateur profile refresh failed:', mekoError.stack || mekoError.message);
         }
         // Always consolidate Anam Xuza duplicates after every profile importer has run.
         try {
