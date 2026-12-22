@@ -3190,6 +3190,22 @@ function openFighterProfile(f){
         const detail=document.createElement('p');detail.textContent=[date,event,method,rounds].join(' · ');
         item.append(title,detail);historyList.appendChild(item);
       });
+    }else if(fallbackName==='hlomla mona'){
+      const fallbackRows=[
+        ['WIN','Zusiphe Timakwe','11 Sep 2026','SN Gym, Diep River, Cape Town','Unanimous decision','6/6 rounds'],
+        ['WIN','Aviwe Kama','25 Jul 2026','SN Gym, Diep River, Cape Town','KO, round 1','1/4 rounds'],
+        ['WIN','Yibanati Magwa','13 Feb 2026','Retreat Civic Centre, Cape Town','Points decision','4/4 rounds'],
+        ['WIN','Niko Loli','13 Dec 2025','Westridge Civic Centre, Mitchells Plain, Cape Town','Unanimous decision','4/4 rounds']
+      ];
+      historyList.replaceChildren();
+      fallbackRows.forEach(([result,opponent,date,event,method,rounds])=>{
+        const item=document.createElement('div');item.className='fighter-fight-card fight-win';
+        const title=document.createElement('strong');
+        if(/\\b(ko|tko|technical knockout|knockout)\\b/i.test(method)){const star=document.createElement('span');star.textContent='★ ';star.style.cssText='color:#f2c94c;font-size:16px;margin-right:3px';star.setAttribute('aria-label','Knockout victory');title.appendChild(star);}
+        title.appendChild(document.createTextNode(result+' · '+opponent));
+        const detail=document.createElement('p');detail.textContent=[date,event,method,rounds].join(' · ');
+        item.append(title,detail);historyList.appendChild(item);
+      });
     }else{
       historyList.textContent='Fight history is temporarily unavailable.';
     }
