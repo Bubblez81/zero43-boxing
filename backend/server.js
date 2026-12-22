@@ -647,6 +647,57 @@ async function ensureAyabulelaMatiProfile() {
   console.log("ZERO43 Ayabulela Mati refreshed in place; 0-1-0, 0 KOs; 1 verified professional bout; duplicate profiles removed:",Math.max(0,matches.rows.length-1));
 }
 
+
+async function ensureAyabulelaMngxumaProfile() {
+  const name = "Ayabulela Mngxuma";
+  const normalized = "ayabulela mngxuma";
+  const source = "https://fightannex.com/en/fighters/ayabulela-mngxuma";
+  const bsaSource = "https://boxingsa.co.za/2026/03/08/boxing-south-africa-hails-resounding-success-of-development-tournament-in-port-alfred/";
+  const grocottsSource = "https://grocotts.ru.ac.za/2024/11/27/local-boxers-represent-makhanda-in-kariega-boxing-tourney/";
+  const biography = "Ayabulela Mngxuma is a South African professional featherweight boxer licensed in the Eastern Cape. His currently listed professional record is 0 wins, 3 losses and 1 draw, with no knockout wins, across four bouts from 2024 to 2026. His contests include stoppage defeats to Hilton Mugowa and Siphesihle Mpolweni, a points draw with Uyathandwa Mtongana, and a split-decision defeat to Malibongwe Balakisi. Boxing South Africa identifies him with the Ndlambe/Port Alfred area. His manager, trainer, gym and personal promotional affiliation have not been independently confirmed.";
+  const notes = "FightAnnex profile: " + source + ". Boxing South Africa approved licensees list identifies Ayabulela Mngxuma as a male Eastern Cape boxer (licensee listing #592): https://boxingsa.co.za/approved-licensees/?bsa_page=6&bsa_view=table. FightAnnex lists featherweight (126 lb / 57.2 kg), professional debut 1 June 2024, record 0-3-1, 0 KOs, four bouts. Bout listings: 1 Jun 2024 vs Hilton Mugowa, L-TKO R2/4, Blackpool Hall, Salt River, Cape Town; 23 Nov 2024 vs Siphesihle Mpolweni, L-TKO R3/4, Tamboville Community Centre, Kariega (Grocott's Mail article describes the contest and reports Mpolweni stopped Mngxuma in round 3; its venue wording differs, so venue retained from FightAnnex); 23 Aug 2025 vs Uyathandwa Mtongana, draw on points over 4 rounds, George Botha Community Hall, Gqeberha; 7 Mar 2026 vs Malibongwe Balakisi, L-SD over 4 rounds, Titi Jonas Community Hall, Port Alfred. BSA's 8 Mar 2026 report independently confirms Balakisi's points victory over Mngxuma and identifies Mngxuma with Ndlambe/Port Alfred. Grocott's Mail report: " + grocottsSource + ". No BoxRec ID or BoxRec profile URL independently verified in this research. Manager, trainer, gym and personal promoter remain unconfirmed; do not confuse the event promoter Larenan Promotions with Mngxuma's personal promotional affiliation.";
+  const matches = await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='ayabulelamngxuma' ORDER BY created_at NULLS LAST,id", [normalized]);
+  if (!matches.rows.length) {
+    console.log("ZERO43 Ayabulela Mngxuma refresh skipped: existing Vault profile not found; no duplicate created.");
+    return;
+  }
+  const fighterId = matches.rows[0].id;
+  for (const duplicate of matches.rows.slice(1)) {
+    await pool.query("UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)", [fighterId, duplicate.id]);
+    await pool.query("DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid", [duplicate.id]);
+    await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid", [duplicate.id]);
+  }
+  await pool.query(`UPDATE zero43_national_fighters
+    SET full_name=$2, normalized_name=$3, gender='Male', career_type='professional',
+        weight_division='Featherweight', location='Ndlambe, Eastern Cape, South Africa',
+        wins=0, losses=3, draws=1, no_contests=0, ko_wins=0,
+        career_start_year=2024, career_end_year=2026,
+        biography=$4, source_url=$6, profile_url=$6,
+        source_name='FightAnnex; Boxing South Africa; Grocott\'s Mail',
+        source_checked_at=NOW(), private_notes=$5,
+        trainer='Unconfirmed', manager='Unconfirmed', gym='Unconfirmed',
+        promoter='Unconfirmed', verification_status='in_review', updated_at=NOW()
+    WHERE id=$1::uuid`, [fighterId, name, normalized, biography, notes, source]);
+  const bouts = [
+    ["Hilton Mugowa","2024-06-01","loss","Technical knockout","2/4","Blackpool Hall, Salt River, Cape Town, Western Cape","Featherweight bout. FightAnnex lists TKO in round 2 of 4."],
+    ["Siphesihle Mpolweni","2024-11-23","loss","Technical knockout","3/4","Tamboville Community Centre, Kariega, Eastern Cape","FightAnnex lists TKO in round 3 of 4. Grocott's Mail also reports Mpolweni stopped Mngxuma in round 3; its venue description differs from FightAnnex."],
+    ["Uyathandwa Mtongana","2025-08-23","draw","Points decision","4/4","George Botha Community Hall, Gqeberha, Eastern Cape","Four-round points draw, as listed by FightAnnex."],
+    ["Malibongwe Balakisi","2026-03-07","loss","Split decision","4/4","Titi Jonas Community Hall, Port Alfred, Eastern Cape","Boxing South Africa's 8 Mar 2026 results report confirms Balakisi's points victory over Mngxuma; FightAnnex and NextKnockout classify the decision as split."]
+  ];
+  let inserted=0, refreshed=0;
+  for (const [opponent,date,result,method,rounds,event,boutNotes] of bouts) {
+    const existing = await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2)) AND fight_date=$3::date ORDER BY id LIMIT 1", [fighterId,opponent,date]);
+    if (existing.rows.length) {
+      await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid", [existing.rows[0].id,opponent,date,event,result,method,rounds,boutNotes,source]);
+      refreshed++;
+    } else {
+      await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)", [fighterId,opponent,date,event,result,method,rounds,boutNotes,source]);
+      inserted++;
+    }
+  }
+  console.log("ZERO43 Ayabulela Mngxuma refreshed in place; 0-3-1, 0 KOs; 4 professional bouts; inserted:",inserted,"refreshed:",refreshed,"duplicate profiles removed:",Math.max(0,matches.rows.length-1));
+}
+
 async function ensureAyabongaSeptemberProfile() {
   const name = "Ayabonga September";
   const normalized = "ayabonga september";
@@ -7934,6 +7985,12 @@ initializeNetworkTables()
           await ensureAyabongaMekoAmateurProfile();
         } catch (mekoError) {
           console.error('ZERO43 Ayabonga Meko amateur profile refresh failed:', mekoError.stack || mekoError.message);
+        }
+        // Refresh Ayabulela Mngxuma's existing professional Vault profile and four verified bouts.
+        try {
+          await ensureAyabulelaMngxumaProfile();
+        } catch (mngxumaError) {
+          console.error('ZERO43 Ayabulela Mngxuma profile refresh failed:', mngxumaError.stack || mngxumaError.message);
         }
         // Refresh Ayabonga September's existing Vault profile and two supplied professional bouts.
         try {
