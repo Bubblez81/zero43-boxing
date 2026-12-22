@@ -2721,7 +2721,17 @@ function openFighterProfile(f){
   const isAmilaGongqa=(fighterFullNameKey.includes('amila gongqa')||fighterRingNameKey==='auditor general'||fighterRingNameKey==='auditor-general');
   const isTheOneNgoxoza=(fighterFullNameKey==='sibabalwe ngoxoza'||fighterRingNameKey==='the one');
   const internationalNameKey=fighterFullNameKey.replace(/\\s+/g,' ').trim();
-  const isInternationalCareer=['siseko teyise','siseko teyisi','nhlanhla tyirha','nhlanhla tyira','siyakholwa kuse'].includes(internationalNameKey)||f.international_experience===true||f.international_fights===true||Number(f.international_bouts||0)>0;
+  // ZERO43's confirmed international-experience cohort from the available Vault/profile research.
+  // Keep the record flags so newly verified international fighters qualify without a code change.
+  const internationalCareerNames=new Set([
+    'siseko teyise','siseko teyisi','nhlanhla tyira','nhlanhla tyirha','siyakholwa kuse',
+    'sivenathi nontshinga','siyabulela hem','akani sambu','akani phuzi','moyisi booi',
+    'landile ngxeke','sikho nqothole','ricardo malajika','lindelani sibisi','nkosingiphile sibisi',
+    'nhlakanipho kunene','mxolisi zuma','sharadene fortuin','brandon thysse','aphiwe boyiya',
+    'lerato dlamini','bathabile ziqubu','bhekizizwe maitse','bryan thysse','bongani mahlangu',
+    'asema hle bayeni','asem ahle bayeni','asemahle bayeni'
+  ]);
+  const isInternationalCareer=internationalCareerNames.has(internationalNameKey)||f.international_experience===true||f.international_fights===true||Number(f.international_bouts||0)>0;
   const displayFighterName=f.full_name||'Fighter';
   const displayRingName=(fighterFullNameKey.includes('ayabulela xatyana')?'Black Messiah':(fighterFullNameKey.includes('akani phuzi')?'Prime':(fighterFullNameKey.includes('aubin betu ndala')?'Warrior Boyka':(fighterFullNameKey.includes('amila gongqa')?'Auditor General':(fighterFullNameKey.includes('awonke tini')?'Cobra':(fighterFullNameKey.includes('avuyile lumkwana')?'CJ':(fighterFullNameKey.includes('amzolele dyeyi')?'Globe':(fighterFullNameKey.includes('aphiwe boyiya')?'Swagger':(isTheOneNgoxoza?'The One':(f.ring_name||''))))))))));
   let overlay=document.getElementById("fighterProfileOverlay");
