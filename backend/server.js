@@ -488,6 +488,71 @@ async function ensureAyabongaMekoAmateurProfile() {
 
 
 
+
+async function ensureAyabongaSonjicaProfile() {
+  const name = "Ayabonga Sonjica";
+  const normalized = "ayabonga sonjica";
+  const source = "https://boxrec.com/en/box-pro/795536";
+  const biography = "Known in the ring as JayJay, Ayabonga Sonjica is an East London-born South African orthodox professional boxer who built a 15-bout career across the super bantamweight division between 2017 and 2025. He announced himself with a run of victories in Gauteng and the Eastern Cape, developing from four-round contests into championship-distance boxing. His record includes a 12-round unanimous-decision victory over Innocent Mantengu in East London, followed by a knockout win over Kasimu Hamad Haji. After a 2022 knockout defeat to Bongani Mahlangu, Sonjica returned to winning form in 2025, collecting four victories in succession: unanimous decisions over Thato Bonokoane and Rofhiwa Nemushungwa, a knockout of Sanele Maduna, and a fourth-round retirement victory over Sabelo Ngebinyana. BoxRec profile #795536 lists him at 14 wins, 1 loss and no draws, with 10 knockout victories. His listed manager is Sean Smith. Sonjica's career reflects a long progression from his 2017 professional debut to established eight- and twelve-round competition.";
+  const notes = "BoxRec professional profile #795536 supplied by the user: 14-1-0, 10 KOs, 15 bouts, 69 rounds, 71.43% KO rate; career 2017-04-23 to 2025-11-08. BoxRec profile ranking displayed in supplied snapshot: #82 overall and #3 in division (Super Bantam). Male; South African; age displayed 35; orthodox stance; height 5 ft 8 in / 173 cm; residence and birthplace East London, Eastern Cape, South Africa; manager Sean Smith. The supplied profile also lists an amateur record of 6-8-0 from 2011-2016; amateur history is not mixed into the professional bout list. Fifteen professional bouts transcribed from the supplied BoxRec page. Public fight history omits referee, judges and scorecards.";
+  const matches = await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='ayabongasonjica' ORDER BY created_at NULLS LAST,id", [normalized]);
+  if (!matches.rows.length) {
+    console.log("ZERO43 Ayabonga Sonjica refresh skipped: existing Vault profile not found; no duplicate created.");
+    return;
+  }
+  const fighterId = matches.rows[0].id;
+  for (const duplicate of matches.rows.slice(1)) {
+    await pool.query("UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)", [fighterId, duplicate.id]);
+    await pool.query("DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid", [duplicate.id]);
+    await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid", [duplicate.id]);
+  }
+  await pool.query(`UPDATE zero43_national_fighters
+    SET full_name=$2, normalized_name=$3, ring_name='JayJay', gender='Male',
+        career_type='professional', weight_division='Super Bantamweight',
+        location='East London, Eastern Cape, South Africa', stance='Orthodox',
+        wins=14, losses=1, draws=0, no_contests=0, ko_wins=10,
+        career_start_year=2017, career_end_year=2025,
+        manager='Sean Smith', biography=$4, source_url=$5, profile_url=$5,
+        source_name='BoxRec professional profile #795536',
+        source_checked_at=NOW(),
+        private_notes=CASE WHEN COALESCE(private_notes,'') ILIKE '%BoxRec professional profile #795536 supplied by the user%'
+          THEN private_notes ELSE CONCAT_WS(E'\\n',NULLIF(private_notes,''),$6::text) END,
+        verification_status='in_review', updated_at=NOW()
+    WHERE id=$1::uuid`, [fighterId, name, normalized, biography, source, notes]);
+
+  const bouts = [
+    ["Rofhiwa Nemushungwa","2025-11-08","win","Unanimous decision","8/8","Gauteng, Pretoria, Silver Lakes Farm","Sonjica 122 lb; Nemushungwa 121½ lb."],
+    ["Sabelo Ngebinyana","2025-08-01","win","Retirement","4/6","Gauteng, Johannesburg, Galleria Events Venue","Sonjica 121½ lb; Ngebinyana 122 lb."],
+    ["Sanele Maduna","2025-05-01","win","Knockout","4/8","Gauteng, Pretoria, Sunbet Arena","Sonjica 122 lb; Maduna 120 lb."],
+    ["Thato Bonokoane","2025-03-15","win","Unanimous decision","6/6","Gauteng, Johannesburg, Galleria Events Venue","Sonjica 121¾ lb; Bonokoane 121¼ lb."],
+    ["Bongani Mahlangu","2022-07-03","loss","Knockout","6/12","Eastern Cape, East London, Orient Theatre","Sonjica 121 lb; Mahlangu 119½ lb."],
+    ["Kasimu Hamad Haji","2021-12-05","win","Knockout","2/10","Eastern Cape, East London, Orient Theatre","Both boxers 121¾ lb."],
+    ["Innocent Mantengu","2019-09-29","win","Unanimous decision","12/12","Eastern Cape, East London, Orient Theatre","Sonjica 121½ lb; Mantengu 120¾ lb."],
+    ["Asiphe Ntshili","2019-04-07","win","Technical knockout","8/10","Eastern Cape, Port Elizabeth, Nangoza Jebe Hall","Sonjica 120¾ lb; Ntshili 122 lb."],
+    ["Luthando Mbumbulwana","2018-12-09","win","Technical knockout","5/6","Eastern Cape, East London, Orient Theatre","Sonjica 121¾ lb; Mbumbulwana 120 lb."],
+    ["Nasiphe Mdlangaza","2018-10-21","win","Technical knockout","3/6","Gauteng, Pretoria, Time Square, Menlyn","Both boxers 122 lb."],
+    ["Deon Mbumbana","2018-08-10","win","Technical knockout","1/4","Gauteng, Kempton Park, Emperors Palace","Sonjica 121¾ lb; Mbumbana 119½ lb."],
+    ["Tumelo Matsane","2018-06-23","win","Technical knockout","1/4","Gauteng, Kempton Park, Emperors Palace","Sonjica 121¼ lb; Matsane 119¼ lb."],
+    ["Lihle Gingxana","2017-12-10","win","Technical knockout","3/4","Eastern Cape, East London, Orient Theatre","Sonjica 122 lb; Gingxana 121¾ lb."],
+    ["Alex Matlaila","2017-07-23","win","Points decision","4/4","Gauteng, Kempton Park, Emperors Palace","Sonjica 121¼ lb; Matlaila 120¼ lb."],
+    ["July Masuku","2017-04-23","win","Technical knockout","2/4","Gauteng, Kempton Park, Emperors Palace","Sonjica 122 lb; Masuku 121¾ lb."]
+  ];
+  let inserted=0, refreshed=0;
+  for (const [opponent,date,result,method,rounds,event,weightNotes] of bouts) {
+    const existing = await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2)) AND fight_date=$3::date ORDER BY id LIMIT 1", [fighterId,opponent,date]);
+    const boutNotes = "Transcribed from user-supplied BoxRec profile #795536; " + weightNotes + " Referee, judges and scorecards omitted.";
+    if (existing.rows.length) {
+      await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid", [existing.rows[0].id,opponent,date,event,result,method,rounds,boutNotes,source]);
+      refreshed++;
+    } else {
+      await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)", [fighterId,opponent,date,event,result,method,rounds,boutNotes,source]);
+      inserted++;
+    }
+  }
+  console.log("ZERO43 Ayabonga Sonjica refreshed in place; 14-1-0, 10 KOs; 15 professional bouts; inserted:",inserted,"refreshed:",refreshed,"duplicate profiles removed:",Math.max(0,matches.rows.length-1));
+}
+
+
 async function ensureAyabongaSeptemberProfile() {
   const name = "Ayabonga September";
   const normalized = "ayabonga september";
@@ -7781,6 +7846,12 @@ initializeNetworkTables()
           await ensureAyabongaSeptemberProfile();
         } catch (septemberError) {
           console.error('ZERO43 Ayabonga September profile refresh failed:', septemberError.stack || septemberError.message);
+        }
+        // Refresh Ayabonga Sonjica's existing Vault profile and all 15 supplied professional bouts.
+        try {
+          await ensureAyabongaSonjicaProfile();
+        } catch (sonjicaError) {
+          console.error('ZERO43 Ayabonga Sonjica profile refresh failed:', sonjicaError.stack || sonjicaError.message);
         }
         // Always consolidate Anam Xuza duplicates after every profile importer has run.
         try {
