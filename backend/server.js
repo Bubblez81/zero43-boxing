@@ -557,8 +557,10 @@ async function ensureAyabongaSonjicaProfile() {
 async function ensureAyabulelaMashibiniProfile() {
   const name = "Ayabulela Mashibini";
   const normalized = "ayabulela mashibini";
-  const biography = "Ayabulela Mashibini is a South African professional super bantamweight boxer. The supplied professional bout history records a points draw against Promise Ncube in Johannesburg in October 2026, following stoppage victories over Siphosethu Madasi and Bathandwa Mendela in 2025. His earlier recorded contest was a technical-knockout defeat to Lindokuhle Khuzwayo in East London in December 2023. The four supplied bouts give him a professional record of 2 wins, 1 loss and 1 draw, with 2 knockout victories. Manager, trainer, gym and promoter details have not been publicly confirmed in the supplied information.";
-  const notes = "Four professional bouts transcribed from the user's supplied BoxRec bout details. Current record from these results: 2-1-1, 2 KO wins. Weights and venues retained in bout notes; event titles and corner affiliations were not supplied and are not inferred. Verification status remains in review.";
+  const source = "https://boxrec.com/en/box-pro/1261030";
+  const tapology = "https://www.tapology.com/fightcenter/fighters/515367-ayabulela-mashibini";
+  const biography = "Ayabulela Mashibini is a South African professional super bantamweight (junior featherweight) boxer from the Eastern Cape. He fights orthodox and has a supplied professional record of 2 wins, 1 loss and 1 draw, with 2 knockout victories, across a career spanning 2023 to 2026. Promotional coverage has referred to him as “Pitbull”, although that ring name is not confirmed on the supplied BoxRec or Tapology profile references. His four listed professional contests include a points draw with Promise Ncube in Johannesburg, stoppage wins over Siphosethu Madasi and Bathandwa Mendela, and a technical-knockout defeat to Lindokuhle Khuzwayo. Manager, trainer, gym and promoter details have not yet been independently confirmed.";
+  const notes = "BoxRec profile #1261030: " + source + ". Tapology profile #515367: " + tapology + ". Supplied record: 2-1-1, 2 KOs; four professional bouts; 2023-2026; super bantamweight / junior featherweight (122 lb / 55.3 kg); orthodox stance; Eastern Cape, South Africa. “Pitbull” appears in promotional coverage but is not confirmed on the supplied major-database profile references; retain as an unverified promotional nickname only. Manager, trainer, gym and promoter remain unconfirmed. Verification status remains in review.";
   const matches = await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='ayabulelamashibini' ORDER BY created_at NULLS LAST,id", [normalized]);
   if (!matches.rows.length) {
     console.log("ZERO43 Ayabulela Mashibini refresh skipped: existing Vault profile not found; no duplicate created.");
@@ -571,13 +573,15 @@ async function ensureAyabulelaMashibiniProfile() {
     await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid", [duplicate.id]);
   }
   await pool.query(`UPDATE zero43_national_fighters
-    SET full_name=$2, normalized_name=$3, career_type='professional',
-        weight_division='Super Bantamweight', wins=2, losses=1, draws=1,
+    SET full_name=$2, normalized_name=$3, ring_name='Pitbull', stance='Orthodox',
+        career_type='professional', weight_division='Super Bantamweight',
+        location='Eastern Cape, South Africa', wins=2, losses=1, draws=1,
         no_contests=0, ko_wins=2, career_start_year=2023, career_end_year=2026,
-        biography=$4, source_name='User-supplied BoxRec bout details',
+        biography=$4, source_url=$6, profile_url=$6,
+        source_name='BoxRec profile #1261030; Tapology profile #515367',
         source_checked_at=NOW(), private_notes=$5,
         verification_status='in_review', updated_at=NOW()
-    WHERE id=$1::uuid`, [fighterId, name, normalized, biography, notes]);
+    WHERE id=$1::uuid`, [fighterId, name, normalized, biography, notes, source]);
   const bouts = [
     ["Promise Ncube","2026-10-30","draw","Points decision","4/4","Gauteng, Johannesburg, Fourways Farmers Market","Mashibini 121½ lb; Ncube 122¼ lb."],
     ["Siphosethu Madasi","2025-08-17","win","Technical knockout","1/6","Eastern Cape, Gqeberha, Lilian Ngoyi Sports Complex","Mashibini 121¼ lb; Madasi 118 lb."],
