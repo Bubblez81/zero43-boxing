@@ -3458,7 +3458,9 @@ function buildPromoterProfessionalShortlist(target,data,results){
  const domestic=Array.isArray(data.candidates)?data.candidates:[];
  const international=Array.isArray(data.international_opponents)?data.international_opponents:[];
  const cleanName=f=>String(f&& (f.full_name||f.name)||"").trim();
- const nameKey=f=>[String(f&&f.gender||"").toLowerCase(),cleanName(f).toLowerCase().replace(/\s+/g," ")].join("|");
+ const identityName=f=>cleanName(f).toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim().replace(/\\s+/g," ");
+ const nameKey=f=>[String(f&&f.gender||"").trim().toLowerCase(),identityName(f)].join("|");
+ const divisionKey=value=>{const d=String(value||"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ").replace(/\\s+/g," ").trim();const aliases={"junior featherweight":"super bantamweight","super bantamweight":"super bantamweight","junior lightweight":"super featherweight","super featherweight":"super featherweight","junior flyweight":"light flyweight","light flyweight":"light flyweight","mini flyweight":"mini flyweight"};return aliases[d]||d;};
  const key=f=>nameKey(f)||String(f&&f.id||"");
  const seen=new Set([key(target)]),pool=[];
  const promotionKey=f=>{
@@ -3502,7 +3504,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
   const f=item.fighter,r=record(f);
   if(!r.b||!tr.b)return false;
   if(String(f.gender||"").trim().toLowerCase()!==targetGender)return false;
-  if(String(f.weight_division||"").trim().toLowerCase()!==targetDivision)return false;
+  if(divisionKey(f.weight_division)!==divisionKey(target.weight_division))return false;
   if(/amateur/i.test(String(f.career_type||"")))return false;
   // Experience gap may not exceed 40% of the more experienced fighter's bout total.
   // A small two-bout tolerance avoids over-filtering early-career boxers, but never
