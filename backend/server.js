@@ -5864,7 +5864,7 @@ async function removeHlomlaOkuhleMonaEverywhere() {
 async function ensureAthanathiMxoliProfile() {
   const name='Athanathi Mxoli';
   const normalized='athanathi mxoli';
-  const source='https://fightannex.com/en/fighters/athanathi-mxoli';
+  const source='https://boxrec.com/en/box-pro/1142089';
   try {
     const matches=await pool.query(
       "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at NULLS LAST,id",
@@ -5903,12 +5903,12 @@ async function ensureAthanathiMxoliProfile() {
            coach='Dumisa Danisa',gym='East London Youth Boxing Club, Duncan Village',
            promoter='Xaba Promotions (promoted the June 2026 title event; exclusive representation not confirmed)',
            source_url=$4,profile_url=$4,
-           source_name='FightAnnex; The Herald; Boxing South Africa; Daily Dispatch',
+           source_name='BoxRec; The Herald; Boxing South Africa; Daily Dispatch',
            source_checked_at=NOW(),verification_status='in_review',
            private_notes=$5,updated_at=NOW()
        WHERE id=$6::uuid`,
       [normalized,name,biography,source,
-       'FightAnnex lists six professional bouts and a 3-2-1 record. The 16 March 2025 loss to Nhlakanipho Kunene is retained as the official listed result; trainer Dumisa Danisa publicly disputed it in The Herald on 22 June 2026. BSA male ratings dated 8 June 2026 listed Athanathi Mxoli No. 1 in Mini Flyweight. Xaba Promotions promoted his 26 June 2026 SA title challenge; no exclusive promotional contract confirmed.',
+       'BoxRec profile #1142089 lists six professional bouts and a 3-2-1 record. The 16 March 2025 loss to Nhlakanipho Kunene is retained as the official listed result; trainer Dumisa Danisa publicly disputed it in The Herald on 22 June 2026. BSA male ratings dated 8 June 2026 listed Athanathi Mxoli No. 1 in Mini Flyweight. Xaba Promotions promoted his 26 June 2026 SA title challenge; no exclusive promotional contract confirmed.',
        fighterId]
     );
     const bouts=[
@@ -5926,10 +5926,10 @@ async function ensureAthanathiMxoliProfile() {
         [fighterId,b[0],b[1]]
       );
       const notes=b[0]==='Nhlakanipho Kunene'
-        ? 'FightAnnex lists a unanimous-decision loss. Athanathi Mxoli’s trainer publicly disputed the decision in The Herald on 22 June 2026; the recorded result is retained.'
+        ? 'BoxRec lists a unanimous-decision loss. Athanathi Mxoli’s trainer publicly disputed the decision in The Herald on 22 June 2026; the recorded result is retained.'
         : b[0]==='Thinumzi Gqola'
           ? 'South African Mini-Flyweight title challenge. FightAnnex lists a unanimous-decision loss; The Herald reported the judges’ scores after the bout.'
-          : 'FightAnnex professional bout history; opponent, date, result, method and scheduled rounds transcribed from the public profile.';
+          : 'BoxRec professional bout history (profile #1142089); opponent, date, result, method and scheduled rounds transcribed from the public profile.';
       if(existing.rows.length) {
         await pool.query(
           `UPDATE zero43_national_fight_history
