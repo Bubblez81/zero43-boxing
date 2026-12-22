@@ -4131,7 +4131,7 @@ app.get("/api/matchmaker/search",async(req,res)=>{
       return res.json({success:true,target,candidates:[],bsa_matches:bsa.rows,licensee_matches:licensees.rows,bsa_matchmaking_suggestions:[],message:"The boxer was found, but gender and/or weight division could not be confirmed. ZERO43 will not suggest cross-division or mismatched-gender bouts."});
     }
 
-    const divisionRatings=await pool.query(`SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes,
+    const divisionRatings=await pool.query(`SELECT normalized_name,gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes,
       (SELECT nf.photo_url FROM zero43_national_fighters nf WHERE nf.normalized_name=zero43_bsa_rankings.normalized_name AND LOWER(TRIM(nf.full_name))=LOWER(TRIM(zero43_bsa_rankings.full_name)) AND LOWER(COALESCE(nf.gender,''))=LOWER(zero43_bsa_rankings.gender) AND COALESCE(nf.photo_url,'')<>'' ORDER BY CASE nf.verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 ELSE 2 END LIMIT 1) AS photo_url
       FROM zero43_bsa_rankings
       WHERE gender=$1 AND LOWER(weight_division)=LOWER($2) AND designation IN ('champion','ranked')
@@ -4222,11 +4222,25 @@ app.get("/api/matchmaker/search",async(req,res)=>{
       return raw;
     };
     const targetPromotion=promotionKey(target.promoter);
-    const promoterRows=await pool.query("SELECT normalized_name,promoter FROM zero43_national_fighters WHERE COALESCE(BTRIM(promoter),'')<>''");
-    const promoterByName=new Map(promoterRows.rows.map(row=>[String(row.normalized_name||"").trim().toLowerCase(),row.promoter]));
+    const vaultRows=await pool.query(`SELECT normalized_name,full_name,ring_name,gender,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(COALESCE(wins,0)+COALESCE(losses,0)+COALESCE(draws,0)+COALESCE(no_contests,0))::int AS total_bouts,photo_url,verification_status,promoter,trainer,manager,coach,gym,federation,boxrec_current_active,boxrec_last_fight_date FROM zero43_national_fighters`);
+    const vaultByIdentity=new Map();
+    for(const profile of vaultRows.rows){
+      const identity=String(profile.full_name||"").trim().toLowerCase().replace(/\\s+/g," ");
+      const key=[String(profile.gender||"").trim().toLowerCase(),identity].join("|");
+      const existing=vaultByIdentity.get(key);
+      if(!existing || Number(profile.total_bouts||0)>Number(existing.total_bouts||0))vaultByIdentity.set(key,profile);
+    }
     const annotateEligibleRankings=rows=>rows.map(row=>{
-      const key=String(row.full_name||"").trim().toLowerCase().replace(/\\s+/g," ");
-      return {...row,promoter:row.promoter||promoterByName.get(key)||""};
+      const identity=String(row.full_name||"").trim().toLowerCase().replace(/\\s+/g," ");
+      const profile=vaultByIdentity.get([String(row.gender||"").trim().toLowerCase(),identity].join("|"));
+      const merged=profile?{...profile,...row,
+        wins:profile.wins??row.wins,losses:profile.losses??row.losses,draws:profile.draws??row.draws,no_contests:profile.no_contests??row.no_contests,
+        total_bouts:profile.total_bouts??row.total_bouts,weight_division:row.weight_division||profile.weight_division,
+        promoter:profile.promoter||row.promoter||"",trainer:profile.trainer||row.trainer||"",manager:profile.manager||row.manager||"",gym:profile.gym||row.gym||"",
+        photo_url:profile.photo_url||row.photo_url||"",verification_status:profile.verification_status||row.verification_status||"bsa_ranking_only",
+        source_type:"BSA_RANKING",vault_profile_found:true
+      }:{...row,promoter:row.promoter||"",source_type:"BSA_RANKING",vault_profile_found:false};
+      return merged;
     }).filter(row=>!(targetPromotion&&promotionKey(row.promoter)===targetPromotion));
     const eligibleSuggestions=annotateEligibleRankings(suggestions);
     const eligibleBsaDivisionOpponents=annotateEligibleRankings(bsaDivisionOpponents);
