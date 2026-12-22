@@ -3880,8 +3880,10 @@ function buildPromoterProfessionalShortlist(target,data,results){
   return labels.join(" · ");
  };
  const recordLabel=f=>{
-  if(f.source_type==="BSA_RANKING"||f.verification_status==="bsa_ranking_only")return "Professional record not confirmed in ZERO43";
-  const r=record(f);return r.w+"-"+r.l+"-"+r.d+"-"+r.nc+" · "+r.b+" bouts";
+  const r=record(f);
+  // A BSA ranking tag must not hide a professional record already stored in the ZERO43 Vault.
+  if(r.b===0)return "Professional record not confirmed in ZERO43";
+  return r.w+"-"+r.l+"-"+r.d+"-"+r.nc+" · "+r.b+" bouts";
  };
  const loc=f=>String(f.province||f.location||"").trim();
  const section=matchmakerEl("section","matchmaker-professional-shortlist");
