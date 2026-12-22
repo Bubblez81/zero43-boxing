@@ -5861,6 +5861,100 @@ async function removeHlomlaOkuhleMonaEverywhere() {
   });
 }
 
+async function ensureAthanathiMxoliProfile() {
+  const name='Athanathi Mxoli';
+  const normalized='athanathi mxoli';
+  const source='https://fightannex.com/en/fighters/athanathi-mxoli';
+  try {
+    const matches=await pool.query(
+      "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at NULLS LAST,id",
+      [normalized,name]
+    );
+    if(!matches.rows.length) {
+      console.log('ZERO43 Athanathi Mxoli refresh skipped: existing Vault profile not found; no duplicate created.');
+      return;
+    }
+    const fighterId=matches.rows[0].id;
+    for(const duplicate of matches.rows.slice(1)) {
+      await pool.query(
+        `UPDATE zero43_national_fight_history h
+         SET national_fighter_id=$1::uuid
+         WHERE h.national_fighter_id=$2::uuid
+           AND NOT EXISTS (
+             SELECT 1 FROM zero43_national_fight_history x
+             WHERE x.national_fighter_id=$1::uuid
+               AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name))
+               AND x.fight_date IS NOT DISTINCT FROM h.fight_date
+           )`,
+        [fighterId,duplicate.id]
+      );
+      await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[duplicate.id]);
+      await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[duplicate.id]);
+    }
+    const biography='Athanathi Mxoli is a South African professional minimumweight boxer from Duncan Village, East London, in the Eastern Cape. FightAnnex records three wins, two losses and one draw from six professional bouts, with no knockout wins listed. His professional debut was recorded in March 2023. His victories include points wins over Liyema Bolo and Qhamani Mhlana, followed by a unanimous-decision win over Anele Hashe in Gqeberha in August 2025. He later challenged Thinumzi Gqola for the South African Mini-Flyweight title at the Orient Theatre in KuGompo City on 26 June 2026, losing by unanimous decision. His March 2025 unanimous-decision loss to Nhlakanipho Kunene remains recorded as a loss, although his trainer publicly disputed the result. Boxing South Africa ratings dated 8 June 2026 listed Mxoli at No. 1 in the Mini-Flyweight division; this is a historical ranking, not a current ranking. The Herald identified Dumisa Danisa as his trainer and East London Youth Boxing Club in Duncan Village as his boxing gym. Xaba Promotions promoted the 2026 title event; an exclusive promotional contract is not confirmed. His ring name and separate manager are not publicly confirmed.';
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name=$2,normalized_name=$1,ring_name='Not publicly confirmed',
+           gender='Male',career_type='professional',weight_division='Minimumweight',
+           location='Duncan Village, East London, Eastern Cape, South Africa',
+           wins=3,losses=2,draws=1,no_contests=0,ko_wins=0,
+           career_start_year=2023,career_end_year=2026,biography=$3,
+           manager='Not publicly confirmed',trainer='Dumisa Danisa',
+           coach='Dumisa Danisa',gym='East London Youth Boxing Club, Duncan Village',
+           promoter='Xaba Promotions (promoted the June 2026 title event; exclusive representation not confirmed)',
+           source_url=$4,profile_url=$4,
+           source_name='FightAnnex; The Herald; Boxing South Africa; Daily Dispatch',
+           source_checked_at=NOW(),verification_status='in_review',
+           private_notes=$5,updated_at=NOW()
+       WHERE id=$6::uuid`,
+      [normalized,name,biography,source,
+       'FightAnnex lists six professional bouts and a 3-2-1 record. The 16 March 2025 loss to Nhlakanipho Kunene is retained as the official listed result; trainer Dumisa Danisa publicly disputed it in The Herald on 22 June 2026. BSA male ratings dated 8 June 2026 listed Athanathi Mxoli No. 1 in Mini Flyweight. Xaba Promotions promoted his 26 June 2026 SA title challenge; no exclusive promotional contract confirmed.',
+       fighterId]
+    );
+    const bouts=[
+      ['Liyema Bolo','2023-03-12','win','Points decision','4/4','Babs Madlakane Hall, Uitenhage, Eastern Cape'],
+      ['Qhamani Mhlana','2023-12-15','win','Points decision','6/6','Orient Theatre, East London, Eastern Cape'],
+      ['Qhamani Mhlana','2024-11-23','draw','Points draw','6/6','Orient Theatre, East London, Eastern Cape'],
+      ['Nhlakanipho Kunene','2025-03-16','loss','Unanimous decision','6/6','Town Hall, Estcourt, KwaZulu-Natal'],
+      ['Anele Hashe','2025-08-23','win','Unanimous decision','6/6','George Botha Community Hall, Gqeberha, Eastern Cape'],
+      ['Thinumzi Gqola','2026-06-26','loss','Unanimous decision','12/12','Orient Theatre, KuGompo City, Eastern Cape (South African Mini-Flyweight title challenge)']
+    ];
+    let added=0,refreshed=0;
+    for(const b of bouts) {
+      const existing=await pool.query(
+        "SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",
+        [fighterId,b[0],b[1]]
+      );
+      const notes=b[0]==='Nhlakanipho Kunene'
+        ? 'FightAnnex lists a unanimous-decision loss. Athanathi Mxoli’s trainer publicly disputed the decision in The Herald on 22 June 2026; the recorded result is retained.'
+        : b[0]==='Thinumzi Gqola'
+          ? 'South African Mini-Flyweight title challenge. FightAnnex lists a unanimous-decision loss; The Herald reported the judges’ scores after the bout.'
+          : 'FightAnnex professional bout history; opponent, date, result, method and scheduled rounds transcribed from the public profile.';
+      if(existing.rows.length) {
+        await pool.query(
+          `UPDATE zero43_national_fight_history
+           SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,
+               rounds=$7,career_type='professional',notes=$8,source_url=$9
+           WHERE id=$1::uuid`,
+          [existing.rows[0].id,b[0],b[1],b[5],b[2],b[3],b[4],notes,source]
+        );
+        refreshed++;
+      } else {
+        await pool.query(
+          `INSERT INTO zero43_national_fight_history
+           (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+           VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,
+          [fighterId,b[0],b[1],b[5],b[2],b[3],b[4],notes,source]
+        );
+        added++;
+      }
+    }
+    console.log('ZERO43 Athanathi Mxoli refreshed in place; 3-2-1, six professional bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1),'trainer: Dumisa Danisa; gym: East London Youth Boxing Club.');
+  } catch(error) {
+    console.error('ZERO43 Athanathi Mxoli refresh failed:',error.stack||error.message);
+  }
+}
+
 async function ensureHlomlaMonaFightHistory() {
   const name = 'Hlomla Mona';
   const normalized = 'hlomla mona';
@@ -8105,6 +8199,10 @@ initializeNetworkTables()
     // Run Anele's profile refresh immediately and independently of the larger startup import queue.
     void ensureAneleGcwabazaProfile().catch((aneleError) => {
       console.error("ZERO43 Anele Gcwabaza immediate profile refresh failed:", aneleError.stack || aneleError.message);
+    });
+    // Refresh Athanathi Mxoli independently; keep the correctly named Vault record and ensure all six bouts are visible.
+    void ensureAthanathiMxoliProfile().catch((athanathiError) => {
+      console.error('ZERO43 Athanathi Mxoli independent profile and fight-history refresh failed:', athanathiError.stack || athanathiError.message);
     });
     // Refresh Hlomla Mona independently so unrelated biography imports cannot skip his verified bout history.
     void ensureHlomlaMonaFightHistory().catch((hlomlaError) => {
