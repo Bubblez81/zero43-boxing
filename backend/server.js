@@ -8025,6 +8025,12 @@ initializeNetworkTables()
       } catch (error) {
         console.error("ZERO43 boxer biography refresh failed:", error.message);
       } finally {
+        // Run Tumelo Mphahlele independently so an earlier biography import error cannot skip his seven-bout history.
+        try {
+          await ensureTumeloMphahleleProfile();
+        } catch (tumeloError) {
+          console.error('ZERO43 Tumelo Mphahlele profile and fight history refresh failed:', tumeloError.stack || tumeloError.message);
+        }
         // Keep Nqaba's profile refresh independent of unrelated startup imports.
         try {
           await ensureNqabaDantileCurrentProfile();
