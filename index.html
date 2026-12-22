@@ -1279,7 +1279,7 @@ button{touch-action:manipulation}
 .matchmaker-premium-recommendation .matchmaker-shortlist-card-head{display:flex;align-items:center;gap:11px}
 @media(max-width:560px){.matchmaker-zero43-card-logo{width:70px;height:27px}.matchmaker-premium-recommendation .matchmaker-shortlist-card-head{gap:8px}}
 </style>
-</head>
+\n<style id="zero43-international-premium">\n/* Distinct premium presentation for sourced international challenge opponents. */\n.matchmaker-international-premium{position:relative;overflow:hidden;border:1px solid #b99a5b!important;background:linear-gradient(135deg,#211b10 0%,#0b0b0b 58%,#17130c 100%)!important;box-shadow:inset 0 0 0 1px rgba(214,173,85,.12),0 10px 28px rgba(0,0,0,.28)}\n.matchmaker-international-premium:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#f3dfaa,#9c7838,#f3dfaa)}\n.matchmaker-international-premium .matchmaker-shortlist-role{color:#f0d99d!important;letter-spacing:1.15px!important}\n.matchmaker-international-premium .matchmaker-shortlist-number{color:#e3c47d!important}\n.matchmaker-international-premium .matchmaker-alternative-details h4{color:#f2dfb1!important;letter-spacing:.35px}\n.matchmaker-international-premium .matchmaker-alternative-row .matchmaker-face-frame{border-color:#a98a4d!important;box-shadow:0 0 18px rgba(214,173,85,.12)}\n@media(max-width:700px){.matchmaker-international-premium{padding:12px!important}.matchmaker-international-premium .matchmaker-shortlist-card-head{margin-bottom:8px}}\n</style>\n</head>
 
 <body>
 
@@ -3477,7 +3477,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
  suggestions.forEach(f=>add(f,"EXISTING RANKED MATCHUP",ranked));
  divisionRanks.forEach(f=>add(f,"BSA RANKED OPPONENT",ranked));
  domestic.forEach(f=>add(f,"DOMESTIC ALTERNATIVE",vault));
- international.forEach(f=>add(f,"INTERNATIONAL ALTERNATIVE",vault));
+ international.forEach(f=>add(f,"INTERNATIONAL CHALLENGE",vault));
  const record=f=>({w:Number(f.wins||0),l:Number(f.losses||0),d:Number(f.draws||0),nc:Number(f.no_contests||0),b:Number(f.total_bouts!=null?f.total_bouts:(Number(f.wins||0)+Number(f.losses||0)+Number(f.draws||0)+Number(f.no_contests||0)))});
  const tr=record(target);
  const score=item=>{
@@ -3572,8 +3572,8 @@ function buildPromoterProfessionalShortlist(target,data,results){
  const others=matchmakerEl("section","matchmaker-other-opponents");
  others.append(matchmakerEl("h3","","OTHER OPPONENT OPTIONS"));
  selected.slice(1).forEach((item,i)=>{
-  const f=item.fighter,n=i+2,card=matchmakerEl("article","matchmaker-alternative-card"+(n===3?" matchmaker-premium-recommendation":"")),head=matchmakerEl("div","matchmaker-shortlist-card-head");
-  head.append(matchmakerEl("span","matchmaker-shortlist-number",String(n).padStart(2,"0")),matchmakerEl("span","matchmaker-shortlist-role",n===3?"ZERO43 RECOMMENDED ALTERNATIVE":"ALTERNATIVE OPPONENT"));
+  const f=item.fighter,n=i+2,isInternational=item.kind==="INTERNATIONAL CHALLENGE",card=matchmakerEl("article","matchmaker-alternative-card"+(n===3?" matchmaker-premium-recommendation":"")+(isInternational?" matchmaker-international-premium": "")),head=matchmakerEl("div","matchmaker-shortlist-card-head");
+  head.append(matchmakerEl("span","matchmaker-shortlist-number",String(n).padStart(2,"0")),matchmakerEl("span","matchmaker-shortlist-role",isInternational?"INTERNATIONAL CHALLENGE":n===3?"ZERO43 RECOMMENDED ALTERNATIVE":"ALTERNATIVE OPPONENT"));
   if(n===3){const brand=document.createElement("img");brand.className="matchmaker-zero43-card-logo";brand.src=(typeof logo!=="undefined"&&logo)?logo:"https://oyjxrnwewqryzakyxmmj.supabase.co/storage/v1/object/public/zero43-media/branding/zero43-logo";brand.alt="ZERO43";brand.loading="lazy";head.appendChild(brand);}
   const row=matchmakerEl("div","matchmaker-alternative-row"),details=matchmakerEl("div","matchmaker-alternative-details");
   row.appendChild(image(f,cleanName(f)));
@@ -3584,7 +3584,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
   if(r.w||r.l||r.d)why+="The recorded "+r.w+"-"+r.l+"-"+r.d+" record should be reviewed alongside recent results before judging competitive balance. ";
   if(same)why+="The shared regional connection may help build a local rivalry. ";
   else if(loc(f)&&target.location)why+="The "+target.location+" and "+loc(f)+" connection offers a potential cross-region event angle. ";
-  if(item.kind==="INTERNATIONAL ALTERNATIVE")why+="An international pairing could add a cross-border dimension, subject to travel, sanctioning and licensing checks. ";
+  if(isInternational)why+="BSA Champion status opens the International Challenge pathway. Confirm the applicable sanctioning body, ranking, licensing, travel and bout terms before negotiations. ";
   const market=same?"A local rivalry angle could help draw supporters from the same boxing community.":loc(f)&&target.location?"The "+target.location+" versus "+loc(f)+" angle could give the event a broader regional identity.":"The matchup can be promoted around the division and fighters' competitive records once verified.";
   const verdict=n===3?"ZERO43's strongest available alternative by the current profile-based screening; this is a research recommendation, not a prediction or confirmed fight.":"A secondary option worth comparing against the lead matchup on form, style, weight and availability.";
   details.append(matchmakerEl("h5","","WHY THIS FIGHT MAKES SENSE"),matchmakerEl("p","",why.trim()||"The profile matches the searched boxer's recorded division and gender. Further fight-history checks are needed."),matchmakerEl("h5","","WHAT MAKES IT MARKETABLE"),matchmakerEl("p","",market),matchmakerEl("h5","","ZERO43 VERDICT"),matchmakerEl("p","",verdict));
