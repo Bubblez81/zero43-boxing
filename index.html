@@ -1507,6 +1507,17 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 </style>
 
+<style id="zero43-fast-video-start">
+#player{scroll-margin-top:12px}
+#playerFrame{position:relative;min-height:0}
+#playerFrame iframe,#playerFrame video{display:block;width:100%;max-width:100%;aspect-ratio:16/9;background:#000;border:0}
+.zero43-player-status{display:flex;align-items:center;justify-content:center;gap:11px;min-height:54px;margin:0 0 9px;padding:12px 14px;border:1px solid rgba(214,173,85,.35);border-radius:8px;background:linear-gradient(110deg,#17130c,#0c0c0c);color:#e8cf91;font-size:11px;font-weight:800;letter-spacing:.45px;line-height:1.45;text-align:center}
+.zero43-player-status.is-delayed{color:#f0dcae;flex-wrap:wrap}
+.zero43-player-spinner{width:17px;height:17px;flex:0 0 17px;border:2px solid rgba(214,173,85,.25);border-top-color:#f0d58e;border-radius:50%;animation:z43spin .8s linear infinite}
+@keyframes z43spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.zero43-player-spinner{animation:none}}
+</style>
+
 </head>
 
 <body>
@@ -4798,31 +4809,54 @@ function openPlayer(video,fromPopState=false) {
     frame.appendChild(message);
   } else if(isDirect) {
     const playerVideo = document.createElement("video");
-    playerVideo.src = video.link;
     playerVideo.controls = true;
     playerVideo.autoplay = video.category !== "MANAGER ACADEMY";
     playerVideo.playsInline = true;
-    playerVideo.preload = "metadata";
+    playerVideo.preload = "auto";
+    playerVideo.setAttribute("playsinline","");
+    playerVideo.setAttribute("webkit-playsinline","");
+    playerVideo.src = video.link;
+    playerVideo.addEventListener("error",function(){
+      const failed=document.createElement("p");
+      failed.className="zero43-player-status";
+      failed.textContent="This video could not be loaded from its host. Please use OPEN ORIGINAL VIDEO below.";
+      frame.insertBefore(failed,frame.firstChild);
+    },{once:true});
     frame.appendChild(playerVideo);
+    if(playerVideo.autoplay) playerVideo.play().catch(()=>{});
   } else {
-    const iframe = document.createElement("iframe");
     const isManagerAcademy = video.category === "MANAGER ACADEMY";
-    iframe.src = isManagerAcademy
+    const iframe = document.createElement("iframe");
+    const embedUrl = isManagerAcademy
       ? getEmbed(video.link,video.platform,true)
       : (video.embed || getEmbed(video.link,video.platform));
+    const loading = document.createElement("div");
+    loading.className = "zero43-player-status";
+    loading.innerHTML = '<span class="zero43-player-spinner" aria-hidden="true"></span><span>CONNECTING TO BROADCAST…</span>';
+    frame.appendChild(loading);
+    iframe.src = embedUrl;
     iframe.title = video.title;
+    iframe.loading = "eager";
+    iframe.setAttribute("fetchpriority","high");
     iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
     iframe.allowFullscreen = true;
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.addEventListener("load",function(){loading.remove();},{once:true});
+    window.setTimeout(function(){
+      if(loading.isConnected) {
+        loading.textContent="THE STREAM IS TAKING LONGER THAN USUAL. You can wait or open it on the original platform below.";
+        loading.classList.add("is-delayed");
+      }
+    },7000);
 
     // Give the Manager Academy player a real 16:9 touch area on mobile.
     if(isManagerAcademy) {
       const videoBox = document.createElement("div");
       videoBox.className = "manager-academy-embed";
       videoBox.appendChild(iframe);
-      frame.appendChild(videoBox);
+      frame.insertBefore(videoBox,loading.nextSibling);
     } else {
-      frame.appendChild(iframe);
+      frame.insertBefore(iframe,loading.nextSibling);
     }
   }
 
@@ -4843,7 +4877,7 @@ function openPlayer(video,fromPopState=false) {
   player.style.display = "block";
   updateCommentComposer();
   loadComments(video.id);
-  player.scrollIntoView({behavior:"smooth",block:"start"});
+  player.scrollIntoView({behavior:"auto",block:"start"});
 }
 
 function closePlayer(fromPopState=false) {
