@@ -4778,7 +4778,7 @@ function openPlayer(video,fromPopState=false) {
   // Give every selected video a clean viewing screen with no cards underneath.
   if(!zero43PlayerHiddenDisplays) {
     zero43PlayerHiddenDisplays = {};
-    ["hero","viewerAccountBar","content","networkSection"].forEach(id => {
+    ["hero","viewerAccountBar","content","networkSection","categorySection"].forEach(id => {
       const element = document.getElementById(id);
       if(element) {
         zero43PlayerHiddenDisplays[id] = element.style.display;
