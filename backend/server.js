@@ -2599,7 +2599,7 @@ async function ensureUserSuppliedNationalBoxers() {
     { name: "Siphiwe Base", normalized: "siphiwe base", gender: "Male", division: "Junior Flyweight", wins: 1, losses: 0, draws: 0, noContests: 0, koWins: 1, note: "" },
     { name: "Siyamthanda Mbali", normalized: "siyamthanda mbali", gender: "Male", division: "Flyweight", wins: 4, losses: 0, draws: 1, noContests: 0, koWins: 2, note: "Eastern Cape champion (user-supplied; verification pending)." },
     // Lubabalo Kweyi is an existing Vault boxer: update only his division and title; never create a new record or overwrite his fight record.
-    { name: "Lubabalo Kweyi", normalized: "lubabalo kweyi", gender: "Male", division: "Junior Lightweight", wins: null, losses: null, draws: null, noContests: null, koWins: null, note: "Eastern Cape champion (user-supplied; verification pending).", updateOnly: true },
+    { name: "Lubabalo Kweyi", normalized: "lubabalo kweyi", gender: "Male", division: "Lightweight", wins: null, losses: null, draws: null, noContests: null, koWins: null, note: "Eastern Cape champion (user-supplied; verification pending).", updateOnly: true },
     { name: "Nolwazi Mabaso", normalized: "nolwazi mabaso", gender: "Female", division: "Featherweight", wins: 3, losses: 3, draws: 0, noContests: 0, koWins: null, note: "KwaZulu-Natal champion (user-supplied; verification pending)." }
   ];
   const sharedVaultResults = [];
@@ -5960,6 +5960,78 @@ async function removeRequestedSibabalweEntriesEverywhere() {
   });
 }
 
+async function refreshLubabaloKweyiFromBoxRec() {
+  const name = "Lubabalo Kweyi";
+  const boxrecUrl = "https://boxrec.com/en/box-pro/1104563";
+  const bio = "Lubabalo Kweyi is a South African professional boxer from East London, Eastern Cape. BoxRec profile #1104563 lists him in the lightweight division at 4 wins, 2 losses and 2 draws, with four knockouts, across eight bouts from 2022 to 2026. His record includes four stoppage victories, two defeats and two draws. On 13 August 2026 he lost a six-round split decision to Philani Mfaku in Johannesburg. He previously challenged Asanda Gingqi for the South African super-featherweight title on 19 December 2025, losing by unanimous decision over twelve rounds. His Eastern Cape championship status is retained in ZERO43 from the user's earlier supplied information; the exact sanctioning/title record is not independently confirmed here.";
+  const existing = await pool.query(
+    "SELECT id FROM zero43_national_fighters WHERE normalized_name='lubabalo kweyi' OR LOWER(TRIM(full_name))='lubabalo kweyi' ORDER BY created_at,id LIMIT 1"
+  );
+  if (!existing.rows.length) {
+    console.warn("ZERO43 Lubabalo Kweyi refresh skipped: existing Vault profile not found; no duplicate created.");
+    return;
+  }
+  const fighterId = existing.rows[0].id;
+  await pool.query(`
+    UPDATE zero43_national_fighters
+    SET full_name='Lubabalo Kweyi', normalized_name='lubabalo kweyi',
+        gender='Male', career_type='professional',
+        weight_division='Lightweight',
+        location='East London, Eastern Cape, South Africa',
+        wins=4, losses=2, draws=2, no_contests=0, ko_wins=4,
+        career_start_year=2022, career_end_year=2026,
+        biography=$1, source_url=$2,
+        source_name='BoxRec #1104563; user-supplied ZERO43 Eastern Cape champion detail',
+        source_checked_at=NOW(),
+        private_notes=CASE
+          WHEN COALESCE(private_notes,'') ILIKE '%Eastern Cape champion%'
+            THEN private_notes
+          ELSE CONCAT_WS(E'\\n',NULLIF(private_notes,''),'Eastern Cape champion (user-supplied ZERO43 detail; sanctioning and date not independently confirmed). BoxRec profile #1104563: Lightweight, 4-2-2, 4 KOs, eight bouts; career 2022-2026; BoxRec ranking #399 overall and #8 in division.')
+        END,
+        verification_status='in_review', updated_at=NOW()
+    WHERE id=$3::uuid
+  `, [bio, boxrecUrl, fighterId]);
+
+  const bouts = [
+    {opponent:"Philani Mfaku",date:"2026-08-13",result:"loss",method:"Split Decision",rounds:"6/6",venue:"Katy's Palace, Johannesburg, Gauteng",notes:"BoxRec L-SD. Kweyi 131½ lb; Mfaku 132 lb."},
+    {opponent:"Asanda Gingqi",date:"2025-12-19",result:"loss",method:"Unanimous Decision",rounds:"12/12",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec L-UD. Kweyi 129 lb; Gingqi 129½ lb. Boxing South Africa South African Super Featherweight title bout."},
+    {opponent:"Bandile Daniels",date:"2025-10-25",result:"win",method:"Technical Knockout",rounds:"1/10",venue:"Lilian Ngoyi Sports Complex, Gqeberha, Eastern Cape",notes:"BoxRec W-TKO. Kweyi 129¼ lb; Daniels 128¾ lb."},
+    {opponent:"Bulelani Ngondeka",date:"2024-10-13",result:"win",method:"Technical Knockout",rounds:"3/10",venue:"Communal Hall NU 10, East London, Eastern Cape",notes:"BoxRec W-TKO. Kweyi 129¼ lb; Ngondeka 133¼ lb."},
+    {opponent:"Bulelani Ngondeka",date:"2024-03-31",result:"draw",method:"Technical Draw",rounds:"3/10",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec D-TD. Kweyi 128½ lb; Ngondeka 127¾ lb. Bout ended following an accidental clash of heads."},
+    {opponent:"Khayalethu Ngqani",date:"2023-04-16",result:"win",method:"Technical Knockout",rounds:"1/4",venue:"Gqeberha, Eastern Cape",notes:"BoxRec W-TKO. Kweyi 129½ lb; Ngqani 129¼ lb."},
+    {opponent:"Bongani Thole",date:"2023-03-19",result:"win",method:"Technical Knockout",rounds:"1/4",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec W-TKO. Kweyi 128¼ lb; Thole 128½ lb."},
+    {opponent:"Hlumelo Gingxana",date:"2022-07-03",result:"draw",method:"Points Draw",rounds:"4/4",venue:"Orient Theatre, East London, Eastern Cape",notes:"BoxRec D-PTS. Kweyi 133 lb; Gingxana 133½ lb. Professional debut."}
+  ];
+  let added=0, refreshed=0;
+  for (const bout of bouts) {
+    const prior=await pool.query(`
+      SELECT id FROM zero43_national_fight_history
+      WHERE national_fighter_id=$1::uuid
+        AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2))
+        AND fight_date=$3::date AND career_type='professional'
+      ORDER BY id LIMIT 1
+    `,[fighterId,bout.opponent,bout.date]);
+    const note=bout.venue + '. ' + bout.notes;
+    if(prior.rows.length) {
+      await pool.query(`
+        UPDATE zero43_national_fight_history
+        SET opponent_name=$2,fight_date=$3::date,event_name='Professional bout',
+            result=$4,method=$5,rounds=$6,source_url=$7,notes=$8,career_type='professional'
+        WHERE id=$1::uuid
+      `,[prior.rows[0].id,bout.opponent,bout.date,bout.result,bout.method,bout.rounds,boxrecUrl,note]);
+      refreshed++;
+    } else {
+      await pool.query(`
+        INSERT INTO zero43_national_fight_history
+        (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,source_url,notes,career_type)
+        VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,'Professional bout',$4,$5,$6,$7,$8,'professional')
+      `,[fighterId,bout.opponent,bout.date,bout.result,bout.method,bout.rounds,boxrecUrl,note]);
+      added++;
+    }
+  }
+  console.log("ZERO43 Lubabalo Kweyi BoxRec refresh complete:",{fighterId,record:"4-2-2",koWins:4,division:"Lightweight",bouts:8,added,refreshed,boxrecId:"1104563"});
+}
+
 async function forceRefreshAsandaGingqiProfile() {
   const boxrecUrl = "https://boxrec.com/en/box-pro/842960";
   const fightannexUrl = "https://fightannex.com/en/fighters/asanda-gingqi";
@@ -7883,6 +7955,7 @@ initializeNetworkTables()
       await ensureAyabongaKayvMalizaProfile();
       // Run the user-supplied boxer recovery before the legacy Baleni refresh, which may fail on older SQL.
       await ensureUserSuppliedNationalBoxers();
+      await refreshLubabaloKweyiFromBoxRec();
       await ensureAlexKabanguProfile();
       await ensureSiphamandlaBaleniProfile();
       await ensureAnamXuzaProfile();
