@@ -4768,12 +4768,24 @@ function renderLiveHub() {
 }
 
 /* VIDEO PLAYER */
+let zero43PlayerHiddenDisplays = null;
 function openPlayer(video,fromPopState=false) {
   if(!fromPopState && window.history && window.history.pushState){
     const screen=zero43CurrentScreenState();
     window.history.pushState({...screen,player:true,videoId:video.id},"",window.location.href);
   }
   currentVideoId = video.id;
+  // Give every selected video a clean viewing screen with no cards underneath.
+  if(!zero43PlayerHiddenDisplays) {
+    zero43PlayerHiddenDisplays = {};
+    ["hero","viewerAccountBar","content","networkSection"].forEach(id => {
+      const element = document.getElementById(id);
+      if(element) {
+        zero43PlayerHiddenDisplays[id] = element.style.display;
+        element.style.display = "none";
+      }
+    });
+  }
   // Hide the Manager Desk behind its lesson player on every screen size.
   // On phones, also release the fixed full-screen layer while the player is open.
   if(video.category === "MANAGER ACADEMY" && activeNetworkPage === "MANAGER") {
@@ -4909,6 +4921,13 @@ function closePlayer(fromPopState=false) {
     if(activeNetworkPage === "MANAGER" && window.matchMedia("(max-width: 700px)").matches) {
       setZero43NetworkPhoneMode(true);
     }
+  }
+  if(zero43PlayerHiddenDisplays) {
+    Object.entries(zero43PlayerHiddenDisplays).forEach(([id,display]) => {
+      const element = document.getElementById(id);
+      if(element) element.style.display = display;
+    });
+    zero43PlayerHiddenDisplays = null;
   }
 }
 
