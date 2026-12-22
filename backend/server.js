@@ -5895,7 +5895,7 @@ async function ensureHlomlaMonaFightHistory() {
       `UPDATE zero43_national_fighters
        SET full_name=$2,normalized_name=$1,gender='Male',career_type='professional',
            weight_division='Minimumweight',location='Western Cape, South Africa',
-           wins=4,losses=0,draws=0,ko_wins=NULL,
+           wins=4,losses=0,draws=0,ko_wins=1,
            manager='Not publicly confirmed',trainer='Not publicly confirmed',
            gym='Not publicly confirmed',
            source_url=$3,source_name='FightAnnex; Boxing South Africa; SA Sports Press',
@@ -5906,6 +5906,7 @@ async function ensureHlomlaMonaFightHistory() {
     const bouts = [
       ['Niko Loli','2025-12-13','win','Unanimous decision','4/4','Westridge Civic Centre, Mitchells Plain, Cape Town, Western Cape'],
       ['Yibanati Magwa','2026-02-13','win','Points decision','4/4','Retreat Civic Centre, Cape Town, Western Cape (Battle in the Plains 2)'],
+      ['Aviwe Kama','2026-07-25','win','KO','1/4','SN Gym, Diep River, Cape Town, Western Cape'],
       ['Zusiphe Timakwe','2026-09-11','win','Unanimous decision','6/6','SN Gym, Diep River, Cape Town, Western Cape']
     ];
     let added=0,refreshed=0;
@@ -5914,7 +5915,7 @@ async function ensureHlomlaMonaFightHistory() {
         "SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",
         [fighterId,b[0],b[1]]
       );
-      const notes='FightAnnex professional record; bout details transcribed from the public profile. The source lists a 4-0 record but displays only three of the four wins; the remaining bout is not identified here.';
+      const notes='FightAnnex professional record; bout details transcribed from the public profile. Four professional wins confirmed from the supplied bout history and public profile; bout record details reconciled in ZERO43 Vault.';
       if(existing.rows.length) {
         await pool.query(
           `UPDATE zero43_national_fight_history
@@ -5934,7 +5935,7 @@ async function ensureHlomlaMonaFightHistory() {
         added++;
       }
     }
-    console.log('ZERO43 Hlomla Mona refreshed in place; 4-0-0; three verified fight-history entries; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1),'fourth bout: not exposed by source.');
+    console.log('ZERO43 Hlomla Mona refreshed in place; 4-0-0, 1 KO; four verified fight-history entries; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1),'fourth bout: Aviwe Kama (KO, round 1 of 4).');
   } catch (error) {
     console.error('ZERO43 Hlomla Mona refresh failed:',error.message);
   }
