@@ -5861,6 +5861,85 @@ async function removeHlomlaOkuhleMonaEverywhere() {
   });
 }
 
+async function ensureHlomlaMonaFightHistory() {
+  const name = 'Hlomla Mona';
+  const normalized = 'hlomla mona';
+  const source = 'https://fightannex.com/en/fighters/hlomhla-mona';
+  try {
+    const matches = await pool.query(
+      "SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR LOWER(TRIM(full_name))=LOWER(TRIM($2)) ORDER BY created_at NULLS LAST,id",
+      [normalized,name]
+    );
+    if (!matches.rows.length) {
+      console.log('ZERO43 Hlomla Mona refresh skipped: existing Vault profile not found; no duplicate created.');
+      return;
+    }
+    const fighterId = matches.rows[0].id;
+    for (const duplicate of matches.rows.slice(1)) {
+      await pool.query(
+        `UPDATE zero43_national_fight_history h
+         SET national_fighter_id=$1::uuid
+         WHERE h.national_fighter_id=$2::uuid
+           AND NOT EXISTS (
+             SELECT 1 FROM zero43_national_fight_history x
+             WHERE x.national_fighter_id=$1::uuid
+               AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name))
+               AND x.fight_date IS NOT DISTINCT FROM h.fight_date
+           )`,
+        [fighterId,duplicate.id]
+      );
+      await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[duplicate.id]);
+      await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[duplicate.id]);
+    }
+    await pool.query(
+      `UPDATE zero43_national_fighters
+       SET full_name=$2,normalized_name=$1,gender='Male',career_type='professional',
+           weight_division='Minimumweight',location='Western Cape, South Africa',
+           wins=4,losses=0,draws=0,ko_wins=NULL,
+           manager='Not publicly confirmed',trainer='Not publicly confirmed',
+           gym='Not publicly confirmed',
+           source_url=$3,source_name='FightAnnex; Boxing South Africa; SA Sports Press',
+           source_checked_at=NOW(),updated_at=NOW()
+       WHERE id=$4::uuid`,
+      [normalized,name,source,fighterId]
+    );
+    const bouts = [
+      ['Niko Loli','2025-12-13','win','Unanimous decision','4/4','Westridge Civic Centre, Mitchells Plain, Cape Town, Western Cape'],
+      ['Yibanati Magwa','2026-02-13','win','Points decision','4/4','Retreat Civic Centre, Cape Town, Western Cape (Battle in the Plains 2)'],
+      ['Zusiphe Timakwe','2026-09-11','win','Unanimous decision','6/6','SN Gym, Diep River, Cape Town, Western Cape']
+    ];
+    let added=0,refreshed=0;
+    for (const b of bouts) {
+      const existing=await pool.query(
+        "SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",
+        [fighterId,b[0],b[1]]
+      );
+      const notes='FightAnnex professional record; bout details transcribed from the public profile. The source lists a 4-0 record but displays only three of the four wins; the remaining bout is not identified here.';
+      if(existing.rows.length) {
+        await pool.query(
+          `UPDATE zero43_national_fight_history
+           SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,
+               career_type='professional',notes=$8,source_url=$9
+           WHERE id=$1::uuid`,
+          [existing.rows[0].id,b[0],b[1],b[5],b[2],b[3],b[4],notes,source]
+        );
+        refreshed++;
+      } else {
+        await pool.query(
+          `INSERT INTO zero43_national_fight_history
+           (id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+           VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,
+          [fighterId,b[0],b[1],b[5],b[2],b[3],b[4],notes,source]
+        );
+        added++;
+      }
+    }
+    console.log('ZERO43 Hlomla Mona refreshed in place; 4-0-0; three verified fight-history entries; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1),'fourth bout: not exposed by source.');
+  } catch (error) {
+    console.error('ZERO43 Hlomla Mona refresh failed:',error.message);
+  }
+}
+
 async function ensureFourthTenDecember2026BoxerProfiles() {
   const profiles = [{"name":"Indiphile Ntshangase","ring":"","division":"Minimumweight","location":"Eastern Cape, South Africa","wins":2,"losses":1,"draws":0,"kos":null,"trainer":"Not independently confirmed","manager":"Not independently confirmed","gym":"Not independently confirmed","source":"https://inksport.co.za/2026/11/22/ntsangani-no-match-for-ntshangase/","sourceName":"Ink Sport; Boxing South Africa; FightAnnex","bio":"Indiphile Ntshangase is an Eastern Cape professional minimumweight boxer who developed through the amateur ranks before turning professional in June 2026. He opened his professional career with victories over Alulutho Zizo and Siphesihle Sityo. In November 2026 he faced Thando Ntsangani in Middelburg and suffered his first professional defeat. The available bout reports therefore show two wins and one loss.\n\nBoxing South Africa lists Ntshangase as an Eastern Cape male boxer on its 2026/2027 approved licensee register. The sources reviewed do not reliably identify his current trainer, manager or original boxing club, so those details are not guessed."},{"name":"Tumelo Mphahlele","ring":"","division":"Super Featherweight","location":"Thembisa / Birchleigh North, Gauteng, South Africa","wins":6,"losses":0,"draws":0,"kos":4,"trainer":"Not independently confirmed","manager":"Not independently confirmed","gym":"Not independently confirmed","source":"https://fightannex.com/en/fighters/tumelo-mphahlele","sourceName":"FightAnnex; Kempton Express; Boxing South Africa","bio":"Tumelo Mphahlele is a South African professional super-featherweight boxer from Gauteng. He began boxing after a friend encouraged him to try a gym session and developed into an unbeaten professional prospect. FightAnnex records six professional wins without a defeat, including four stoppages, while Boxing South Africa’s 2026 ratings report notes that he captured the Gauteng title.\n\nMphahlele has spoken publicly about the sacrifices involved in pursuing boxing while dealing with limited resources. He has described his ambition as winning the belts in his weight division and becoming a world champion. The sources reviewed do not independently confirm his current trainer, manager or gym name."},{"name":"Ethan Peters","ring":"The Villain","division":"Heavyweight","location":"Johannesburg, Gauteng, South Africa","wins":5,"losses":0,"draws":0,"kos":4,"trainer":"Manny Fernandez","manager":"Not independently confirmed","gym":"BRD Boxing; previously reported at Brian Mitchell Boxing Academy","source":"https://fightannex.com/en/fighters/ethan-peters","sourceName":"FightAnnex; Citizen; SABC Sport","bio":"Ethan “The Villain” Peters is a South African heavyweight prospect from Johannesburg, Gauteng. He turned professional in November 2025 after a successful amateur career and quickly built an unbeaten record. Following his November 2026 victory over Nyiko Nkuna, the available professional record lists him at five wins without a defeat, with four knockouts.\n\nPeters stands 1.98 metres tall and has been described as one of South Africa’s leading young heavyweight prospects. Coach Manny Fernandez of BRD Boxing has publicly spoken about his development. Earlier coverage also reported that Peters trained at the Brian Mitchell Boxing Academy in Edenvale. A separate personal manager has not been independently confirmed."},{"name":"Lwando Mtshontshi","ring":"","division":"Light Flyweight","location":"South Africa","wins":3,"losses":1,"draws":0,"kos":null,"trainer":"Not independently confirmed","manager":"Not independently confirmed","gym":"Not independently confirmed","source":"https://fightannex.com/en/fighters/lwando-mtshontshi","sourceName":"FightAnnex; Boxing South Africa; SA Sportspress","bio":"Lwando Mtshontshi is a South African professional light-flyweight boxer. FightAnnex records three wins and one defeat and notes that he entered the IBO ratings in 2026, reaching number 84 before being listed at number 85 in November. His most recent result shown in the available record is a six-round split-decision victory over Lukhangele Majali at SN Gym in Diep River, Cape Town, in July 2026.\n\nBoxing South Africa lists Mtshontshi as a licensed male boxer for the 2026/2027 season. The published ratings and licensee records differ on his provincial association, so this profile avoids assigning a specific home town. The sources reviewed do not reliably identify his current trainer, manager or original club."},{"name":"Sivenathi Adonis","ring":"","division":"Flyweight","location":"Vergenoeg, East London, Eastern Cape, South Africa","wins":3,"losses":0,"draws":0,"kos":2,"trainer":"Vuyani Bungu","manager":"Not independently confirmed","gym":"Not independently confirmed","source":"https://www.dailydispatch.co.za/sport/boxing-mecca/2025-10-26-east-london-boxers-too-good-for-bay-rivals/","sourceName":"Daily Dispatch; Ready to Fight; Boxing South Africa","bio":"Sivenathi Adonis is an Eastern Cape professional flyweight boxer from Vergenoeg. He turned professional in 2025 and made an immediate impression with consecutive stoppage victories. A Daily Dispatch report identified boxing legend Vuyani Bungu as his trainer and described Adonis as a promising young fighter from the East London area. His professional results listing shows three wins without a defeat, including two knockouts, through March 2026.\n\nAdonis is listed as a male Eastern Cape boxer on Boxing South Africa’s 2026/2027 approved licensee register. The sources reviewed identify Vuyani Bungu as his trainer; they do not independently confirm a separate manager or the name of his original club."},{"name":"Siza Ngiba","ring":"","division":"Bantamweight","location":"KwaZulu-Natal, South Africa","wins":3,"losses":0,"draws":0,"kos":1,"trainer":"Not independently confirmed","manager":"Not independently confirmed","gym":"Not independently confirmed","source":"https://fightannex.com/en/fighters/siza-ngiba","sourceName":"FightAnnex; Boxing South Africa; SA Sportspress","bio":"Siza Ngiba is a South African professional bantamweight boxer from KwaZulu-Natal. FightAnnex records him unbeaten at three wins and no defeats, with one knockout. His latest result listed in the sources reviewed is a first-round knockout victory over Ntokozo Mthonti in Durban in February 2026. He made his professional debut in August 2024 and has continued to build experience on the KwaZulu-Natal circuit.\n\nBoxing South Africa’s 2026 ratings report identifies Ngiba among the new entrants to the national ratings at bantamweight, and the approved licensee register lists him as a male KwaZulu-Natal boxer. The sources reviewed do not reliably confirm his current trainer, manager or original gym."},{"name":"Shaun Mzayifani","ring":"","division":"Welterweight","location":"Eastern Cape, South Africa","wins":3,"losses":0,"draws":0,"kos":3,"trainer":"Not independently confirmed","manager":"Not independently confirmed","gym":"Not independently confirmed","source":"https://fightannex.com/en/fighters/shaun-mzayifani","sourceName":"FightAnnex; Boxing South Africa; SA Sportspress","bio":"Shaun Mzayifani is an Eastern Cape professional welterweight boxer. FightAnnex records him unbeaten at three wins, all by knockout, after a third-round technical knockout victory over Khayalethu Ngqani at Ncumisa Kondlo Hall in Peddie in February 2026. His earlier professional wins came in Whittlesea, showing his activity on the Eastern Cape boxing circuit.\n\nBoxing South Africa lists Mzayifani as a male Eastern Cape boxer on its 2026/2027 approved licensee register. He was also named among the welterweights entering the national ratings in the 2026 Boxing SA Ratings Committee report. The sources reviewed do not reliably identify his current trainer, manager or original boxing club."},{"name":"Hlomla Mona","ring":"","division":"Minimumweight","location":"Western Cape, South Africa","wins":4,"losses":0,"draws":0,"kos":null,"trainer":"Not independently confirmed","manager":"Not independently confirmed","gym":"SN Gym, Diep River (fight venue; training affiliation not confirmed)","source":"https://fightannex.com/en/fighters/hlomhla-mona","sourceName":"FightAnnex; Boxing South Africa; SA Sportspress","bio":"Hlomla Mona is an unbeaten South African professional minimumweight boxer based in the Western Cape. FightAnnex records four professional victories without a defeat. His listed results include wins over Niko Loli, Yibanati Magwa and Zusiphe Timakwe, with his latest recorded outing a six-round unanimous-decision victory at SN Gym in Diep River, Cape Town, in September 2026.\n\nBoxing South Africa’s 2026 ratings report highlighted Mona as one of the unbeaten Western Cape prospects to watch. The sources reviewed do not reliably identify his current trainer, manager or original boxing club, so those details are not guessed."},{"name":"Alive Ntozakhe","ring":"","division":"Super Bantamweight","location":"KuGompo City / East London, Eastern Cape, South Africa","wins":3,"losses":0,"draws":0,"kos":3,"trainer":"Not independently confirmed","manager":"Not independently confirmed","gym":"Not independently confirmed","source":"https://fightannex.com/en/fighters/alive-ntozakhe","sourceName":"FightAnnex; Boxing South Africa; SA Sportspress","bio":"Alive Ntozakhe is an Eastern Cape professional super-bantamweight boxer who turned professional in April 2026. He made a strong start with three consecutive stoppage victories, including a first-round knockout of Loyiso Bolo at the Orient Theatre in East London and later stoppage wins over Kholisile Besi and Malibongwe Balakisi in KuGompo City. FightAnnex records him at three wins without a defeat, all by knockout.\n\nBoxing South Africa’s 2026 ratings report singled out Ntozakhe as an Eastern Cape prospect to watch, noting his early run of knockout victories. The approved licensee register also lists him as an Eastern Cape male boxer. The sources reviewed do not reliably confirm his current trainer, manager or original gym."},{"name":"Jose Kadima","ring":"","division":"Heavyweight","location":"Democratic Republic of the Congo; based in South Africa","wins":9,"losses":0,"draws":0,"kos":7,"trainer":"Not independently confirmed","manager":"Not independently confirmed","gym":"Golden Gloves stable (promotional association; gym not confirmed)","source":"https://wbcboxing.com/en/jose-kadima-snags-the-wbc-africa-heavyweight-title-with-spectacular-ko/","sourceName":"WBC; The Ring; FightAnnex","bio":"José Kadima is a Congolese professional heavyweight boxer based in South Africa and competing on the South African boxing circuit. He captured the WBC Africa heavyweight title in July 2026 with a first-round knockout of Uganda’s Herbert Matovu at Emperors Palace in Johannesburg. The WBC and The Ring reported that the victory improved his professional record to nine wins without a defeat, with seven knockouts.\n\nKadima has been identified as a rising heavyweight prospect by the WBC and The Ring, and he has appeared in African regional heavyweight ratings. He represents the Democratic Republic of the Congo rather than South Africa internationally, but is based in South Africa for his professional career. The sources reviewed do not independently confirm his current trainer or a separate personal manager."}];
   const results=[];
@@ -8048,6 +8127,7 @@ initializeNetworkTables()
 
       await ensureThirdTenDecember2026BoxerProfiles();
       await ensureFourthTenDecember2026BoxerProfiles();
+      await ensureHlomlaMonaFightHistory();
       await ensureTumeloMphahleleProfile();
       await ensureFifthTenDecember2026BoxerProfiles();
       await ensureSixthTenDecember2026BoxerProfiles();
