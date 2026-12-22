@@ -260,6 +260,42 @@ async function ensureAdditionalAAmateurProfiles() {
 }
 
 
+async function ensureNhlakaniphoKuneneBoxRecProfile() {
+  const name='Nhlakanipho Kunene', normalized='nhlakanipho kunene';
+  const source='https://boxrec.com/en/box-pro/1180147';
+  const wbfSource='https://worldboxingfederation.org/boxers/nhlakanipho-kunene/';
+  const biography='Nhlakanipho “GTI” Kunene is a South African professional minimumweight boxer from Dundee, KwaZulu-Natal. The supplied BoxRec profile #1180147 records nine completed professional bouts between 26 August 2023 and 23 May 2026: eight wins, one loss and four knockout victories. His victories include a technical-knockout win over Rofhiwa Maphupha for the KZN Mini-Flyweight title and a split-decision win over Ally Ngwando for the WBF Intercontinental Strawweight title. His most recent completed bout in the supplied record was a technical-decision defeat to Nhlanhla Tyirha in an IBO World Minimumweight title contest. A separate 18 December 2026 listing against Siphelele Myeza at Howick Indoor Centre is marked as held/result pending in the supplied information; it is not included in his official record until a result is confirmed.';
+  const notes='BoxRec profile supplied by the user: https://boxrec.com/en/box-pro/1180147 (BoxRec ID 1180147). Supplied BoxRec figures: 8-1-0, 4 KOs, 9 completed bouts, 53 rounds; BoxRec rating #71/315 overall and #9/43 in the division. Division: Minimumweight (Mini-Flyweight / Strawweight naming varies by source). WBF profile: '+wbfSource+'. Fight history transcribed from the supplied BoxRec page; referees, judges and scorecards omitted. 18 Dec 2026 vs Siphelele Myeza, Howick Indoor Centre, Howick, KwaZulu-Natal, scheduled 10 rounds: user-supplied update says the fight was held but official result remains unconfirmed. Keep this event separate from completed bout history and do not alter the 8-1-0 record until an authoritative result is published. Team fields currently carried in the Vault seed: trainer Nkosinathi Hlatshwayo and Nkosinathi Thusi; manager Hlula Dladla; Sibongile Boxing Gym, Dundee. Hlula Boxing Promotions is associated with the Howick event; do not imply an exclusive promotional contract without confirmation. Rankings are source/date-specific: do not merge BoxRec rating with WBC, IBO or BSA rankings.';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='nhlakaniphokunene' ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){console.log('ZERO43 Nhlakanipho Kunene BoxRec refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query("UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)",[fighterId,d.id]);
+    await pool.query("DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid",[d.id]);
+    await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid",[d.id]);
+  }
+  await pool.query(`UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name='GTI',gender='Male',career_type='professional',weight_division='Minimumweight',location='Dundee, KwaZulu-Natal, South Africa',wins=8,losses=1,draws=0,no_contests=0,ko_wins=4,career_start_year=2023,career_end_year=2026,biography=$4,source_url=$5,profile_url=$5,source_name='BoxRec profile #1180147; World Boxing Federation; FightAnnex; Sowetan',source_checked_at=NOW(),manager='Hlula Dladla',trainer='Nkosinathi Hlatshwayo and Nkosinathi Thusi',coach='Nkosinathi Hlatshwayo and Nkosinathi Thusi',gym='Sibongile Boxing Gym, Dundee',promoter='Hlula Boxing Promotions (event affiliation; exclusive representation unconfirmed)',private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),$6),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,name,normalized,biography,source,notes]);
+  const bouts=[
+    ['Thembinkosi Mthembu','2023-08-26','win','Technical knockout','2/4','Estcourt Town Hall, Estcourt, KwaZulu-Natal'],
+    ['Bongelanizulu Zulu','2023-12-09','win','Technical knockout','3/4','Olive Convention Centre, Durban, KwaZulu-Natal'],
+    ['Usazi Lebona','2024-07-13','win','Technical knockout','2/4','Moth Hall, Dundee, KwaZulu-Natal'],
+    ['Rofhiwa Maphupha','2024-12-15','win','Technical knockout','9/10','Dundee, KwaZulu-Natal (KZN Mini-Flyweight title bout)'],
+    ['Athanathi Mxoli','2025-03-16','win','Unanimous decision','6/6','Estcourt Town Hall, Estcourt, KwaZulu-Natal'],
+    ['Mthobile Quvile','2025-06-07','win','Points decision','6/6','Dundee Town Hall, Dundee, KwaZulu-Natal'],
+    ['George Kandulo','2025-10-11','win','Unanimous decision','6/6','Estcourt Town Hall, Estcourt, KwaZulu-Natal'],
+    ['Ally Ngwando','2026-03-28','win','Split decision','10/10','Estcourt Town Hall, Estcourt, KwaZulu-Natal (WBF Intercontinental title bout)'],
+    ['Nhlanhla Tyirha','2026-05-23','loss','Technical decision','9/12','Jan Smuts Stadium, East London, Eastern Cape (IBO World Minimumweight title bout)']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from BoxRec profile supplied by the user; referee, judges and scorecard details omitted.',source];
+    if(e.rows.length){await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid`,[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,params);added++;}
+  }
+  console.log('ZERO43 Nhlakanipho Kunene refreshed in place; 8-1-0, 4 KOs; 9 completed bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
+}
+
 async function ensureMalibongweBalakisiProfile() {
   const name='Malibongwe Balakisi', normalized='malibongwe balakisi', source='https://fightannex.com/en/fighters/malibongwe-balakisi';
   const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='malibongwebalakisi' ORDER BY created_at NULLS LAST,id",[normalized]);
@@ -7590,6 +7626,12 @@ initializeNetworkTables()
           await ensureAnamXuzaBoxRecProfile();
         } catch (anamError) {
           console.error('ZERO43 Anam Xuza BoxRec refresh failed:', anamError.stack || anamError.message);
+        }
+        // Refresh Nhlakanipho “GTI” Kunene's existing Vault profile and nine BoxRec bouts independently.
+        try {
+          await ensureNhlakaniphoKuneneBoxRecProfile();
+        } catch (kuneneError) {
+          console.error('ZERO43 Nhlakanipho Kunene BoxRec refresh failed:', kuneneError.stack || kuneneError.message);
         }
         // Always consolidate Anam Xuza duplicates after every profile importer has run.
         try {
