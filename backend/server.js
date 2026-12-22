@@ -638,11 +638,11 @@ async function ensureAyabulelaMatiProfile() {
   const opponent = "Lubabalo Soga";
   const date = "2025-08-23";
   const existing = await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2)) AND fight_date=$3::date ORDER BY id LIMIT 1", [fighterId, opponent, date]);
-  const boutNotes = "New Age Boxing Extravaganza; Aphile Boxing Promotions; bantamweight, scheduled 4 rounds. George Botha Community Hall, Gqeberha. BoxRec last weigh-in: Mati 118.5 lb (53.8 kg). Daily Dispatch and The Herald report Soga stopped Mati in round 1; NextKnockout lists KO/TKO R1. Referee, judges and scorecards omitted.";
+  const boutNotes = "New Age Boxing Extravaganza; event promoter listed as Aphile Boxing Promotions. Bantamweight, 4 rounds scheduled. George Botha Community Hall, Gqeberha. BoxRec bout weights: Ayabulela Mati 118½ lb (53.8 kg); Lubabalo Soga 116½ lb. BoxRec records L-TKO, round 1 of 4; Daily Dispatch and The Herald also report Soga stopped Mati in round 1. Referee, judges and scorecards omitted.";
   if (existing.rows.length) {
-    await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result='loss',method='Knockout',rounds='1',career_type='professional',notes=$5,source_url=$6 WHERE id=$1::uuid", [existing.rows[0].id,opponent,date,"New Age Boxing Extravaganza",boutNotes,source]);
+    await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result='loss',method='Technical knockout',rounds='1/4',career_type='professional',notes=$5,source_url=$6 WHERE id=$1::uuid", [existing.rows[0].id,opponent,date,"New Age Boxing Extravaganza",boutNotes,source]);
   } else {
-    await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,'loss','Knockout','1','professional',$5,$6)", [fighterId,opponent,date,"New Age Boxing Extravaganza",boutNotes,source]);
+    await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,'loss','Technical knockout','1/4','professional',$5,$6)", [fighterId,opponent,date,"New Age Boxing Extravaganza",boutNotes,source]);
   }
   console.log("ZERO43 Ayabulela Mati refreshed in place; 0-1-0, 0 KOs; 1 verified professional bout; duplicate profiles removed:",Math.max(0,matches.rows.length-1));
 }
