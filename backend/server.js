@@ -491,8 +491,9 @@ async function ensureAyabongaMekoAmateurProfile() {
 async function ensureAyabongaSeptemberProfile() {
   const name = "Ayabonga September";
   const normalized = "ayabonga september";
+  const source = "https://boxrec.com/en/box-pro/1289024";
   const biography = "Ayabonga September is an Eastern Cape professional bantamweight boxer whose recorded professional contests include two four-round outings in the region. His first listed bout came in Kariega, where he went the distance against Uyanda Mtongana before the contest was awarded by majority decision. He returned to the ring in Port Elizabeth against Ubukho Mbonde, with the bout ending by technical knockout in the second round. The supplied bout record places his professional career between 2024 and 2026 and currently lists him at 0 wins, 2 losses and no draws. His manager, trainer and home gym have not yet been publicly confirmed.";
-  const notes = "Two professional bouts transcribed from the BoxRec bout details supplied by the user. No BoxRec profile ID, biography, manager, trainer or gym details supplied. Fight weights and venues retained in individual bout notes.";
+  const notes = "Two professional bouts transcribed from the BoxRec bout details supplied by the user. BoxRec profile #1289024; Tapology profile #471048. Manager, trainer and gym are not publicly listed in the supplied records. Fight weights and venues retained in individual bout notes.";
   const matches = await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='ayabongaseptember' ORDER BY created_at NULLS LAST,id", [normalized]);
   if (!matches.rows.length) {
     console.log("ZERO43 Ayabonga September refresh skipped: existing Vault profile not found; no duplicate created.");
@@ -504,18 +505,18 @@ async function ensureAyabongaSeptemberProfile() {
     await pool.query("DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid", [duplicate.id]);
     await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid", [duplicate.id]);
   }
-  await pool.query("UPDATE zero43_national_fighters SET full_name=$2, normalized_name=$3, career_type='professional', weight_division='Bantamweight', wins=0, losses=2, draws=0, no_contests=0, career_start_year=2024, career_end_year=2026, biography=$4, source_name='BoxRec bout details supplied by user', source_checked_at=NOW(), private_notes=$5, updated_at=NOW() WHERE id=$1::uuid", [fighterId, name, normalized, biography, notes]);
+  await pool.query("UPDATE zero43_national_fighters SET full_name=$2, normalized_name=$3, career_type='professional', weight_division='Bantamweight', location='Gqeberha, Eastern Cape, South Africa', wins=0, losses=2, draws=0, no_contests=0, ko_wins=0, career_start_year=2024, career_end_year=2026, biography=$4, source_url=$6, profile_url=$6, source_name='BoxRec profile #1289024; Tapology profile #471048', source_checked_at=NOW(), private_notes=$5, updated_at=NOW() WHERE id=$1::uuid", [fighterId, name, normalized, biography, notes, source]);
   const bouts = [
-    ["Ubukho Mbonde","2026-03-28","loss","Technical knockout","2/4","Eastern Cape, Port Elizabeth, Walmer Multi Purpose Hall","September 119 lb; Mbonde 121 lb."],
+    ["Ubukho Mbonde","2026-03-28","loss","Technical knockout","2/4","Eastern Cape, Gqeberha, Walmer Multi-Purpose Hall","September 119 lb; Mbonde 121 lb."],
     ["Uyanda Mtongana","2024-11-23","loss","Majority decision","4/4","Eastern Cape, Kariega, Tamboville Community Centre","September 115¼ lb; Mtongana 116½ lb."]
   ];
   let inserted=0, refreshed=0;
   for (const [opponent,date,result,method,rounds,event,weightNotes] of bouts) {
     const existing = await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2)) AND fight_date=$3::date ORDER BY id LIMIT 1", [fighterId,opponent,date]);
-    const source = "https://boxrec.com/";
+    const boutSource = source;
     const boutNotes = "Professional bout details supplied by the user; " + weightNotes + " Referee, judges and scorecards omitted.";
     if (existing.rows.length) {
-      await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid", [existing.rows[0].id,opponent,date,event,result,method,rounds,boutNotes,source]);
+      await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid", [existing.rows[0].id,opponent,date,event,result,method,rounds,boutNotes,boutSource]);
       refreshed++;
     } else {
       await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)", [fighterId,opponent,date,event,result,method,rounds,boutNotes,source]);
