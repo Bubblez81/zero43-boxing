@@ -603,6 +603,48 @@ async function ensureAyabulelaMashibiniProfile() {
   console.log("ZERO43 Ayabulela Mashibini refreshed in place; 2-1-1, 2 KOs; 4 professional bouts; inserted:",inserted,"refreshed:",refreshed,"duplicate profiles removed:",Math.max(0,matches.rows.length-1));
 }
 
+
+async function ensureAyabulelaMatiProfile() {
+  const name = "Ayabulela Mati";
+  const normalized = "ayabulela mati";
+  const source = "https://www.dailydispatch.co.za/sport/boxing-mecca/2025-08-24-mthi-to-submit-sa-title-challenge-after-short-notice-victory/";
+  const eventSource = "https://www.nextknockout.com/events/new-age-boxing-extravaganza-391296";
+  const biography = "Ayabulela Mati is a South African professional boxer from the Eastern Cape. A Daily Dispatch report published on 24 August 2025 records that he lost to Gqeberha boxer Lubabalo Soga by knockout in the first round at the New Age Boxing Extravaganza the previous evening. The bout was reported in the bantamweight division. His manager, trainer, home gym and promoter have not yet been independently confirmed.";
+  const notes = "Verified professional bout: 23 August 2025, Lubabalo Soga defeated Ayabulela Mati by KO in round 1 at the New Age Boxing Extravaganza in Gqeberha. Daily Dispatch (24 Aug 2025) reports the result and bantamweight division; NextKnockout event listing confirms the event date, opponent and KO/TKO R1 result. Venue is listed as George Botha Community Hall by NextKnockout and George Botha Community Sports Centre in the Daily Dispatch report. Cape Clash listing previously showed Mati scheduled to face Ayabonga 'Kayv' Maliza on 28 June 2025 at junior featherweight, but no result has been verified; do not include it in the official record. Ring name, manager, trainer, gym and promoter remain unconfirmed. BoxRec record previously supplied as 0-1-0; verification status remains in review.";
+  const matches = await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='ayabulelamati' ORDER BY created_at NULLS LAST,id", [normalized]);
+  if (!matches.rows.length) {
+    console.log("ZERO43 Ayabulela Mati refresh skipped: existing Vault profile not found; no duplicate created.");
+    return;
+  }
+  const fighterId = matches.rows[0].id;
+  for (const duplicate of matches.rows.slice(1)) {
+    await pool.query("UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)", [fighterId, duplicate.id]);
+    await pool.query("DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid", [duplicate.id]);
+    await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid", [duplicate.id]);
+  }
+  await pool.query(`UPDATE zero43_national_fighters
+    SET full_name=$2, normalized_name=$3, ring_name='Not publicly confirmed',
+        gender='Male', career_type='professional', weight_division='Bantamweight',
+        location='Eastern Cape, South Africa', wins=0, losses=1, draws=0,
+        no_contests=0, ko_wins=0, career_start_year=2025, career_end_year=2025,
+        biography=$4, source_url=$6, profile_url=$6,
+        source_name='Daily Dispatch; NextKnockout; Cape Clash listing (scheduled bout only)',
+        source_checked_at=NOW(), private_notes=$5,
+        trainer='Unconfirmed', manager='Unconfirmed', gym='Unconfirmed',
+        promoter='Unconfirmed', verification_status='in_review', updated_at=NOW()
+    WHERE id=$1::uuid`, [fighterId, name, normalized, biography, notes, source]);
+  const opponent = "Lubabalo Soga";
+  const date = "2025-08-23";
+  const existing = await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2)) AND fight_date=$3::date ORDER BY id LIMIT 1", [fighterId, opponent, date]);
+  const boutNotes = "New Age Boxing Extravaganza; bantamweight bout. Venue reported as George Botha Community Hall / George Botha Community Sports Centre, Gqeberha. Result confirmed by Daily Dispatch; event listing records KO/TKO in round 1. Referee, judges and scorecards omitted.";
+  if (existing.rows.length) {
+    await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result='loss',method='Knockout',rounds='1',career_type='professional',notes=$5,source_url=$6 WHERE id=$1::uuid", [existing.rows[0].id,opponent,date,"New Age Boxing Extravaganza",boutNotes,source]);
+  } else {
+    await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,'loss','Knockout','1','professional',$5,$6)", [fighterId,opponent,date,"New Age Boxing Extravaganza",boutNotes,source]);
+  }
+  console.log("ZERO43 Ayabulela Mati refreshed in place; 0-1-0, 0 KOs; 1 verified professional bout; duplicate profiles removed:",Math.max(0,matches.rows.length-1));
+}
+
 async function ensureAyabongaSeptemberProfile() {
   const name = "Ayabonga September";
   const normalized = "ayabonga september";
@@ -7896,6 +7938,12 @@ initializeNetworkTables()
           await ensureAyabongaSeptemberProfile();
         } catch (septemberError) {
           console.error('ZERO43 Ayabonga September profile refresh failed:', septemberError.stack || septemberError.message);
+        }
+        // Refresh Ayabulela Mati's existing Vault profile and verified professional bout.
+        try {
+          await ensureAyabulelaMatiProfile();
+        } catch (matiError) {
+          console.error('ZERO43 Ayabulela Mati profile refresh failed:', matiError.stack || matiError.message);
         }
         // Refresh Ayabulela Mashibini's existing Vault profile and four supplied professional bouts.
         try {
