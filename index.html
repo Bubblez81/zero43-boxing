@@ -3559,8 +3559,41 @@ function buildPromoterProfessionalShortlist(target,data,results){
   const kind=item.kind==="INTERNATIONAL CHALLENGE"?2:0;
   return verified+active+experience+recordBalance+powerBalance+rank+kind;
  };
+ // BSA ranking order takes precedence over profile-score sorting. A boxer ranked
+ // immediately below the searched boxer is the natural next challenger; subsequent
+ // BSA positions follow in ladder order. Other organisations are never mixed into
+ // the BSA ladder and unranked Vault options remain alternatives.
+ const bsaRank=f=>{
+  const gender=String(f&&f.gender||"").trim().toLowerCase();
+  const division=divisionKey(f&&f.weight_division);
+  const rows=[];
+  if(Array.isArray(f&&f.bsa_rankings))f.bsa_rankings.forEach(x=>{
+   if((!gender||!x.gender||String(x.gender).trim().toLowerCase()===gender)&&
+      (!division||!x.weight_division||divisionKey(x.weight_division)===division))rows.push(x);
+  });
+  if(Array.isArray(f&&f.official_rankings))f.official_rankings.forEach(x=>{
+   if(/^(bsa|boxing south africa)$/i.test(String(x.organization||"").trim())&&
+      (!gender||!x.gender||String(x.gender).trim().toLowerCase()===gender)&&
+      (!division||!x.weight_division||divisionKey(x.weight_division)===division))rows.push(x);
+  });
+  if(String(f&&f.source_type||"")==="BSA_RANKING"&&f.rank_position!=null)rows.push(f);
+  const ranked=rows.filter(x=>x.designation!=="champion"&&Number.isFinite(Number(x.rank_position))&&Number(x.rank_position)>0)
+   .sort((a,b)=>String(b.source_date||"").localeCompare(String(a.source_date||"")));
+  return ranked.length?Number(ranked[0].rank_position):null;
+ };
+ const targetBsaRank=bsaRank(target);
  const eligible=pool.filter(isEligible);
- eligible.sort((a,b)=>score(b)-score(a)||Math.abs(record(a.fighter).b-tr.b)-Math.abs(record(b.fighter).b-tr.b));
+ eligible.sort((a,b)=>{
+  const ar=bsaRank(a.fighter),br=bsaRank(b.fighter);
+  if(ar!=null&&br!=null&&targetBsaRank!=null){
+   const ad=Math.abs(ar-targetBsaRank),bd=Math.abs(br-targetBsaRank);
+   if(ad!==bd)return ad-bd;
+   // On an equal-distance tie, prefer the lower-ranked challenger in the ladder.
+   if(ar!==br)return br-ar;
+  }else if(ar!=null&&br==null)return -1;
+  else if(ar==null&&br!=null)return 1;
+  return score(b)-score(a)||Math.abs(record(a.fighter).b-tr.b)-Math.abs(record(b.fighter).b-tr.b);
+ });
  const selected=eligible.slice(0,4);
  // Only use the image URL returned on this exact fighter record.
  const photoUrl=f=>{
