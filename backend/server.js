@@ -8105,6 +8105,10 @@ initializeNetworkTables()
     void ensureAneleGcwabazaProfile().catch((aneleError) => {
       console.error("ZERO43 Anele Gcwabaza immediate profile refresh failed:", aneleError.stack || aneleError.message);
     });
+    // Refresh Hlomla Mona independently so unrelated biography imports cannot skip his verified bout history.
+    void ensureHlomlaMonaFightHistory().catch((hlomlaError) => {
+      console.error('ZERO43 Hlomla Mona independent profile and fight-history refresh failed:', hlomlaError.stack || hlomlaError.message);
+    });
     // Seed and refresh Vault biographies after the API starts accepting requests.
     // This keeps Render's health check responsive while the larger import pass runs.
     void (async () => {
@@ -8127,7 +8131,7 @@ initializeNetworkTables()
 
       await ensureThirdTenDecember2026BoxerProfiles();
       await ensureFourthTenDecember2026BoxerProfiles();
-      await ensureHlomlaMonaFightHistory();
+
       await ensureTumeloMphahleleProfile();
       await ensureFifthTenDecember2026BoxerProfiles();
       await ensureSixthTenDecember2026BoxerProfiles();
