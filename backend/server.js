@@ -5963,7 +5963,7 @@ async function removeRequestedSibabalweEntriesEverywhere() {
 async function refreshLubabaloKweyiFromBoxRec() {
   const name = "Lubabalo Kweyi";
   const boxrecUrl = "https://boxrec.com/en/box-pro/1104563";
-  const bio = "Lubabalo Kweyi is a South African professional boxer from East London, Eastern Cape. BoxRec profile #1104563 lists him in the lightweight division at 4 wins, 2 losses and 2 draws, with four knockouts, across eight bouts from 2022 to 2026. His record includes four stoppage victories, two defeats and two draws. On 13 August 2026 he lost a six-round split decision to Philani Mfaku in Johannesburg. He previously challenged Asanda Gingqi for the South African super-featherweight title on 19 December 2025, losing by unanimous decision over twelve rounds. His Eastern Cape championship status is retained in ZERO43 from the user's earlier supplied information; the exact sanctioning/title record is not independently confirmed here.";
+  const bio = "Lubabalo “The Machine” Kweyi is a South African professional boxer from East London, Eastern Cape. BoxRec profile #1104563 lists him in the lightweight division at 4 wins, 2 losses and 2 draws, with four knockouts, across eight bouts from 2022 to 2026. His record includes four stoppage victories, two defeats and two draws. On 13 August 2026 he lost a six-round split decision to Philani Mfaku in Johannesburg. He previously challenged Asanda Gingqi for the South African super-featherweight title on 19 December 2025, losing by unanimous decision over twelve rounds. His Eastern Cape championship status is retained in ZERO43 from the user's earlier supplied information; the exact sanctioning/title record is not independently confirmed here. Ring name “The Machine” supplied by the user; independent public confirmation is pending.";
   const existing = await pool.query(
     "SELECT id FROM zero43_national_fighters WHERE normalized_name='lubabalo kweyi' OR LOWER(TRIM(full_name))='lubabalo kweyi' ORDER BY created_at,id LIMIT 1"
   );
@@ -5974,7 +5974,7 @@ async function refreshLubabaloKweyiFromBoxRec() {
   const fighterId = existing.rows[0].id;
   await pool.query(`
     UPDATE zero43_national_fighters
-    SET full_name='Lubabalo Kweyi', normalized_name='lubabalo kweyi',
+    SET full_name='Lubabalo Kweyi', normalized_name='lubabalo kweyi', ring_name='The Machine',
         gender='Male', career_type='professional',
         weight_division='Lightweight',
         location='East London, Eastern Cape, South Africa',
