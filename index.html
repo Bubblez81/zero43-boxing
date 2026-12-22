@@ -1279,7 +1279,19 @@ button{touch-action:manipulation}
 .matchmaker-premium-recommendation .matchmaker-shortlist-card-head{display:flex;align-items:center;gap:11px}
 @media(max-width:560px){.matchmaker-zero43-card-logo{width:70px;height:27px}.matchmaker-premium-recommendation .matchmaker-shortlist-card-head{gap:8px}}
 </style>
-\n<style id="zero43-international-premium">\n/* Distinct premium presentation for sourced international challenge opponents. */\n.matchmaker-international-premium{position:relative;overflow:hidden;border:1px solid #b99a5b!important;background:linear-gradient(135deg,#211b10 0%,#0b0b0b 58%,#17130c 100%)!important;box-shadow:inset 0 0 0 1px rgba(214,173,85,.12),0 10px 28px rgba(0,0,0,.28)}\n.matchmaker-international-premium:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#f3dfaa,#9c7838,#f3dfaa)}\n.matchmaker-international-premium .matchmaker-shortlist-role{color:#f0d99d!important;letter-spacing:1.15px!important}\n.matchmaker-international-premium .matchmaker-shortlist-number{color:#e3c47d!important}\n.matchmaker-international-premium .matchmaker-alternative-details h4{color:#f2dfb1!important;letter-spacing:.35px}\n.matchmaker-international-premium .matchmaker-alternative-row .matchmaker-face-frame{border-color:#a98a4d!important;box-shadow:0 0 18px rgba(214,173,85,.12)}\n@media(max-width:700px){.matchmaker-international-premium{padding:12px!important}.matchmaker-international-premium .matchmaker-shortlist-card-head{margin-bottom:8px}}\n</style>\n</head>
+\n<style id="zero43-international-premium">\n/* Distinct premium presentation for sourced international challenge opponents. */\n.matchmaker-international-premium{position:relative;overflow:hidden;border:1px solid #b99a5b!important;background:linear-gradient(135deg,#211b10 0%,#0b0b0b 58%,#17130c 100%)!important;box-shadow:inset 0 0 0 1px rgba(214,173,85,.12),0 10px 28px rgba(0,0,0,.28)}\n.matchmaker-international-premium:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#f3dfaa,#9c7838,#f3dfaa)}\n.matchmaker-international-premium .matchmaker-shortlist-role{color:#f0d99d!important;letter-spacing:1.15px!important}\n.matchmaker-international-premium .matchmaker-shortlist-number{color:#e3c47d!important}\n.matchmaker-international-premium .matchmaker-alternative-details h4{color:#f2dfb1!important;letter-spacing:.35px}\n.matchmaker-international-premium .matchmaker-alternative-row .matchmaker-face-frame{border-color:#a98a4d!important;box-shadow:0 0 18px rgba(214,173,85,.12)}\n@media(max-width:700px){.matchmaker-international-premium{padding:12px!important}.matchmaker-international-premium .matchmaker-shortlist-card-head{margin-bottom:8px}}\n</style>\n
+<style id="zero43-international-class-premium">
+/* Premium gold identity for every sourced international fighter, including a lead matchup. */
+.matchmaker-international-premium{position:relative;isolation:isolate;overflow:hidden;border:1px solid #c5a45e!important;border-radius:7px!important;background:radial-gradient(ellipse at 92% 0%,rgba(214,173,85,.16),transparent 42%),linear-gradient(132deg,#211b10 0%,#0a0a0a 54%,#19140b 100%)!important;box-shadow:inset 0 0 0 1px rgba(255,226,160,.09),0 12px 30px rgba(0,0,0,.34),0 0 22px rgba(214,173,85,.07)}
+.matchmaker-international-premium:before{content:"";position:absolute;z-index:-1;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#fff0bf 0%,#c59a45 45%,#f4dfaa 100%)}
+.matchmaker-international-premium .matchmaker-shortlist-role{color:#f5dfa9!important;letter-spacing:1.2px!important;text-shadow:0 0 12px rgba(214,173,85,.18)}
+.matchmaker-international-premium .matchmaker-shortlist-number{color:#f1d28a!important}
+.matchmaker-international-premium .matchmaker-alternative-details h4,.matchmaker-international-premium .matchmaker-matchup-title{color:#f6e5bd!important;letter-spacing:.35px}
+.matchmaker-international-premium .matchmaker-alternative-row .matchmaker-face-frame,.matchmaker-international-premium .matchmaker-face-frame{border:1px solid #c5a45e!important;box-shadow:0 0 18px rgba(214,173,85,.16)}
+.matchmaker-international-premium .matchmaker-shortlist-card-head{border-bottom:1px solid rgba(214,173,85,.22);padding-bottom:9px}
+@media(max-width:700px){.matchmaker-international-premium{padding:13px!important}.matchmaker-international-premium .matchmaker-shortlist-card-head{margin-bottom:8px}}
+</style>
+</head>
 
 <body>
 
@@ -3574,7 +3586,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
  section.append(heading,matchmakerEl("div","matchmaker-shortlist-count",selected.length+" OPPONENT OPTIONS · FOURTH OPTION SHOWN AS 04"));
  if(!selected.length){section.appendChild(matchmakerEl("p","matchmaker-shortlist-warning","NO SUITABLE MATCH FOUND. Current sourced records do not show an opponent with a sufficiently comparable professional record and experience level. ZERO43 will not force a mismatch. Add or verify more boxer records to widen the search."));results.appendChild(section);return;}
  if(selected.length){
-  const lead=selected[0],f=lead.fighter,hero=matchmakerEl("article","matchmaker-featured-matchup");
+  const lead=selected[0],f=lead.fighter,hero=matchmakerEl("article","matchmaker-featured-matchup"+(lead.kind==="INTERNATIONAL CHALLENGE"?" matchmaker-international-premium":""));
   const htop=matchmakerEl("div","matchmaker-shortlist-card-head");
   htop.append(matchmakerEl("span","matchmaker-shortlist-number","01"),matchmakerEl("span","matchmaker-shortlist-role",lead.kind==="EXISTING RANKED MATCHUP"?"EXISTING RANKED MATCHUP":"LEAD MATCHUP PROPOSAL"));
   hero.append(htop,matchmakerEl("h2","matchmaker-matchup-title",cleanName(target)+" vs "+cleanName(f)),matchmakerEl("div","matchmaker-matchup-division",(target.weight_division||"DIVISION NOT CONFIRMED").toUpperCase()+" · "+(target.location||"LOCATION NOT LISTED").toUpperCase()+" vs "+(loc(f)||"LOCATION NOT LISTED").toUpperCase()));
@@ -3595,7 +3607,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
  others.append(matchmakerEl("h3","","OTHER OPPONENT OPTIONS"));
  selected.slice(1).forEach((item,i)=>{
   const f=item.fighter,n=i+2,isInternational=item.kind==="INTERNATIONAL CHALLENGE",card=matchmakerEl("article","matchmaker-alternative-card"+(n===3?" matchmaker-premium-recommendation":"")+(isInternational?" matchmaker-international-premium": "")),head=matchmakerEl("div","matchmaker-shortlist-card-head");
-  head.append(matchmakerEl("span","matchmaker-shortlist-number",String(n).padStart(2,"0")),matchmakerEl("span","matchmaker-shortlist-role",isInternational?"INTERNATIONAL CHALLENGE":n===3?"ZERO43 RECOMMENDED ALTERNATIVE":"ALTERNATIVE OPPONENT"));
+  head.append(matchmakerEl("span","matchmaker-shortlist-number",String(n).padStart(2,"0")),matchmakerEl("span","matchmaker-shortlist-role",isInternational?"INTERNATIONAL CLASS · CHALLENGE":n===3?"ZERO43 RECOMMENDED ALTERNATIVE":"ALTERNATIVE OPPONENT"));
   const row=matchmakerEl("div","matchmaker-alternative-row"),details=matchmakerEl("div","matchmaker-alternative-details");
   row.appendChild(image(f,cleanName(f)));
   details.append(matchmakerEl("h4","",cleanName(f)),matchmakerEl("p","matchmaker-help",[rankLabel(f),f.weight_division||target.weight_division,loc(f),recordLabel(f)].filter(Boolean).join(" · ")));
