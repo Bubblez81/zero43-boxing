@@ -322,39 +322,49 @@ n {padding:30px 5% 80px}
   .video-grid {grid-template-columns:1fr}
 }
 
-/* ANDROID / SMALL-SCREEN NAVIGATION: keep every feature reachable by horizontal swipe */
+/* ANDROID / SMALL-SCREEN NAVIGATION: show every feature together without swiping */
 @media (max-width:700px) {
   #mainNavigation {
-    display:flex !important;
-    flex-direction:row !important;
-    flex-wrap:nowrap !important;
-    justify-content:flex-start !important;
+    display:grid !important;
+    grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+    grid-auto-flow:row;
+    justify-content:stretch !important;
     align-items:stretch;
-    gap:6px !important;
+    gap:5px !important;
     width:100%;
     max-width:100%;
-    overflow-x:auto !important;
-    overflow-y:hidden;
-    -webkit-overflow-scrolling:touch;
-    scrollbar-width:thin;
-    padding:2px 1px 8px;
+    overflow:visible !important;
+    padding:3px 0 7px;
   }
   #mainNavigation button {
-    flex:0 0 auto !important;
-    width:auto !important;
-    min-width:64px !important;
+    display:flex !important;
+    flex:initial !important;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    width:100% !important;
+    min-width:0 !important;
     max-width:none !important;
-    padding:8px 10px !important;
-    white-space:nowrap;
+    min-height:39px;
+    padding:6px 2px !important;
+    white-space:normal !important;
+    text-align:center;
+    line-height:1.12;
   }
-  #mainNavigation button:nth-child(n+7) { min-width:max-content !important; }
   #mainNavigation .nav-label {
     display:block;
-    white-space:nowrap;
-    font-size:9px !important;
-    line-height:1.2;
-    letter-spacing:.2px !important;
+    white-space:normal !important;
+    overflow-wrap:anywhere;
+    font-size:clamp(7px,2.15vw,9px) !important;
+    line-height:1.15;
+    letter-spacing:0 !important;
+    text-align:center;
   }
+}
+@media (max-width:360px) {
+  #mainNavigation {gap:4px !important}
+  #mainNavigation button {min-height:36px;padding:5px 1px !important}
+  #mainNavigation .nav-label {font-size:7px !important}
 }
 
 /* PUBLIC NAVIGATION NEVER SHOWS AN ADMIN BUTTON */
