@@ -333,10 +333,10 @@ async function ensureMalibongweBalakisiProfile() {
 
 
 async function ensureNjabuloMhlunguProfile() {
-  const name='Njabulo Mhlungu', normalized='njabulo mhlungu';
+  const name='Sikhumbuzo Njabulo Mhlungu', normalized='njabulo mhlungu';
   const source='https://boxrec.com/en/box-pro/1106120';
   const profileSource='https://boxrec.com/en/box-pro/1106120';
-  const biography='Njabulo “Gods Weapon” Mhlungu is a South African professional super-featherweight boxer based in the Johannesburg area. His documented record is five wins, four losses and three draws, with two knockout victories. On 26 November 2026 he earned a six-round majority-points victory over Lucky Monyebane, taking his record to 5-4-3. The published career ledger documents 12 professional bouts from May 2022 through November 2026. He is listed as orthodox. BoxRec profile #1106120 ranks him #370 overall and #5 of 32 in the super-featherweight division. His current manager, trainer and gym have not been independently confirmed; a December 2026 local report describes him as being from Tedderfield.';
+  const biography='Sikhumbuzo “Njabulo” Mhlungu, known in the ring as “God’s Weapon”, is a South African professional super-featherweight (junior lightweight) boxer from Gauteng, associated with Warrior Ascent Promotions. He has a 5-4-3 professional record with two knockout wins and is on a three-fight winning streak. He fights orthodox and has 12 listed professional bouts from his 22 May 2022 debut through November 2026. BoxRec profile #1106120 ranks him #370 overall and #5 of 32 in the super-featherweight division. His manager, trainer and current gym have not been independently confirmed.';
   const notes='BoxRec professional profile #1106120 https://boxrec.com/en/box-pro/1106120 supplied by the user lists 5-4-3, 2 KO wins, 1 KO loss, Super Featherweight, orthodox stance, 12 bouts, 56 rounds, career 2022-2026, ranking #370 of 1,933 overall and #5 of 32 in the division, and the full 12-bout ledger. Ready to Fight profile https://rtfight.com/boxing-profiles/boxer-professional-Njabulo-Mhlungu-22uay independently lists 5-4-3, 2 KO wins and 4 KO losses; its KO-loss count differs from BoxRec. Alberton Record (4 Dec 2026) reports the 26 Nov 2026 majority-points victory over Lucky Monyebane with scores 59-53, 57-55, 57-55. Warrior Ascent / BoxRec-sourced career ledger https://warriorascent.africa/fighters/njabulo-mhlungu also records the preceding bouts. FightAnnex profile https://fightannex.com/en/fighters/njabulo-mhlungu currently appears stale at 4-4-3 and stops at 13 Aug 2026. BSA 2026/27 licensee register lists Njabulo Mhlungu as a male Gauteng boxer. Manager, trainer and gym not publicly confirmed.';
   const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='njabulomhlungu' ORDER BY created_at NULLS LAST,id",[normalized]);
   if(!matches.rows.length){console.log('ZERO43 Njabulo Mhlungu refresh skipped: existing Vault profile not found; no duplicate created.');return;}
@@ -347,10 +347,10 @@ async function ensureNjabuloMhlunguProfile() {
     await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid",[duplicate.id]);
   }
   const bouts=[
-    ['Lucky Monyebane','2026-11-26','win','Majority decision','6/6','Sol Castro, Emperors Palace, Johannesburg, Gauteng'],
-    ['Sandile Dumisa','2026-08-13','win','Unanimous decision','6/6',"Katy's Palace, Johannesburg, Gauteng"],
-    ['Vuyo Maphosa','2026-03-21','win','Split decision','6/6','Fourways Farmers Market, Johannesburg, Gauteng'],
-    ['Shameeg Williams','2025-09-21','loss','Split decision','6/6','Fourways Farmers Market, Johannesburg, Gauteng'],
+    ['Lucky Monyebane','2026-11-26','win','Unanimous decision','6/6','Shaya Thursday — Emperors Palace, Kempton Park, Gauteng'],
+    ['Sandile Dumisa','2026-08-13','win','Unanimous decision','6/6',"The Fight for Education — Katy's Palace, Johannesburg, Gauteng"],
+    ['Vuyo Maphosa','2026-03-21','win','Split decision','6/6','Mayhem at the Market III — Fourways Farmers Market, Johannesburg, Gauteng'],
+    ['Shameeg Williams','2025-09-21','loss','Split decision','6/6','Mayhem at the Market — Fourways Farmers Market, Johannesburg, Gauteng'],
     ['Baron Kalonda','2025-02-23','loss','Technical knockout','5/6','Chapiteau de Kolwezi, Kolwezi, Democratic Republic of the Congo'],
     ['Steven Dewu','2024-10-19','win','Technical knockout','1/4','Alexandra Stadium, Johannesburg, Gauteng'],
     ['Lerato Kgole','2024-06-29','win','Technical knockout','4/4','Turffontein, Johannesburg, Gauteng'],
@@ -370,7 +370,7 @@ async function ensureNjabuloMhlunguProfile() {
       await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)",params);added++;
     }
   }
-  await pool.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name='Gods Weapon',gender='Male',career_type='professional',weight_division='Super Featherweight',location='Tedderfield / Johannesburg, Gauteng, South Africa',wins=5,losses=4,draws=3,no_contests=0,ko_wins=2,career_start_year=2022,career_end_year=2026,biography=$4,source_url=$5,profile_url=$6,manager='Not publicly confirmed',trainer='Not publicly confirmed',gym='Not publicly confirmed',source_name='BoxRec profile #1106120; Ready to Fight; Warrior Ascent Promotions; FightAnnex; Boxing South Africa; Alberton Record',source_checked_at=NOW(),private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),$7::text),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid",[fighterId,name,normalized,biography,source,profileSource,notes]);
+  await pool.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name='God’s Weapon',gender='Male',career_type='professional',weight_division='Super Featherweight',location='Johannesburg / Tembisa, Gauteng, South Africa',wins=5,losses=4,draws=3,no_contests=0,ko_wins=2,career_start_year=2022,career_end_year=2026,biography=$4,source_url=$5,profile_url=$6,manager='Not publicly confirmed',trainer='Not publicly confirmed',gym='Not publicly confirmed',promoter='Warrior Ascent Promotions (association; exclusive representation not confirmed)',source_name='BoxRec profile #1106120; Ready to Fight; Warrior Ascent Promotions; FightAnnex; Boxing South Africa; Alberton Record',source_checked_at=NOW(),private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),$7::text),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid",[fighterId,name,normalized,biography,source,profileSource,notes]);
   console.log('ZERO43 Njabulo Mhlungu refreshed in place; 5-4-3, 2 KOs; 12 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
 }
 
