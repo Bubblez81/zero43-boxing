@@ -330,6 +330,49 @@ async function ensureMalibongweBalakisiProfile() {
   console.log('ZERO43 Malibongwe Balakisi refreshed in place; 2-6-0, 0 KOs; 8 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
 }
 
+
+async function ensureTumeloMphahleleProfile() {
+  const name='Tumelo Mphahlele', normalized='tumelo mphahlele';
+  const source='https://boxrec.com/en/box-pro/1169165';
+  const profileSource='https://fightannex.com/en/fighters/tumelo-mphahlele';
+  const biography='Tumelo “Slow Poison” Mphahlele is an unbeaten South African professional boxer from Tembisa / Birchleigh North, Gauteng. His current documented record is 7 wins, no losses and no draws, with 5 knockout victories, across 7 professional bouts from 2023 to 2026. He competes around the super-featherweight / junior-lightweight limit; FightAnnex lists him as Super Featherweight, while BoxRec currently labels him Featherweight. He won the Gauteng Junior Lightweight title by stopping Sphamandla Manqatha in March 2026 and later extended his unbeaten run with victories over Luke Hendrikz and Msawakhe Mncwabe. Published coverage identifies Simon “Senatla” Mamphoka as his trainer and Thembisa Boxing Club as his training base. A separate personal manager has not been independently confirmed.';
+  const notes='BoxRec profile #1169165: https://boxrec.com/en/box-pro/1169165 — 7-0-0, 5 KOs, 7 bouts, 31 rounds, career 2023–2026, residence Tembisa, Gauteng. FightAnnex profile https://fightannex.com/en/fighters/tumelo-mphahlele lists Super Featherweight (130 lb) and the same 7-0-0, 5 KO record. BoxRec currently labels his division Featherweight; Sowetan reports he won the Gauteng Junior Lightweight title in March 2026. FightAnnex fight history transcribed: 7 Nov 2026 vs Msawakhe Mncwabe — W-TKO, round 1 of 6, Sandton Convention Center, Johannesburg; 25 Jul 2026 vs Luke Hendrikz — W-TKO, round 5 of 6, Galleria Events Venue, Johannesburg; 8 Mar 2026 vs Sphamandla Manqatha — W-TKO, round 7 of 10, Faranani Hall, Tsakani; 27 Jun 2025 vs Boifang Kenaope — W-UD, 6 rounds, Khoroni Hotel, Thohoyandou; 11 Oct 2024 vs Thuso Nemuranzhela — W-TKO, round 2 of 6, Thaba Moshate Casino, Burgersfort / Mpumalanga; 17 Aug 2024 vs Carl Van Blerk — W-TKO, round 6, Matlosana Banquet Hall, Klerksdorp; 21 Jul 2023 vs Sacha Thesner — W-UD, 4 rounds, Portuguese Hall, Turffontein. FightAnnex identifies his ring name as “Slow Poison” in event coverage. Sowetan, 9 March 2026, identifies Simon “Senatla” Mamphoka as trainer and Thembisa Boxing Club as his gym. Manager not independently confirmed.';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='tumelomphahlele' ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){
+    console.log('ZERO43 Tumelo Mphahlele refresh skipped: existing Vault profile not found; no duplicate created.');
+    return;
+  }
+  const fighterId=matches.rows[0].id;
+  for(const duplicate of matches.rows.slice(1)){
+    await pool.query("UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)",[fighterId,duplicate.id]);
+    await pool.query("DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid",[duplicate.id]);
+    await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid",[duplicate.id]);
+  }
+  const bouts=[
+    ['Msawakhe Mncwabe','2026-11-07','win','Technical knockout','1/6','Sandton Convention Center, Sandton, Johannesburg, Gauteng'],
+    ['Luke Hendrikz','2026-07-25','win','Technical knockout','5/6','Galleria Events Venue, Johannesburg, Gauteng'],
+    ['Sphamandla Manqatha','2026-03-08','win','Technical knockout','7/10','Faranani Hall, Tsakani, Gauteng'],
+    ['Boifang Kenaope','2025-06-27','win','Unanimous decision','6/6','Khoroni Hotel, Thohoyandou, Limpopo'],
+    ['Thuso Nemuranzhela','2024-10-11','win','Technical knockout','2/6','Thaba Moshate Casino, Burgersfort, Mpumalanga'],
+    ['Carl Van Blerk','2024-08-17','win','Technical knockout','6/6','Matlosana Banquet Hall, Klerksdorp, North-West'],
+    ['Sacha Thesner','2023-07-21','win','Unanimous decision','4/4','Portuguese Hall, Turffontein, Gauteng']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const existing=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],'Transcribed from FightAnnex and BoxRec profile #1169165; published reporting cross-checked where available. Referees and judges omitted.',profileSource];
+    if(existing.rows.length){
+      await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid",[existing.rows[0].id,...params.slice(1)]);
+      refreshed++;
+    } else {
+      await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)",params);
+      added++;
+    }
+  }
+  await pool.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name='Slow Poison',gender='Male',career_type='professional',weight_division='Super Featherweight',location='Tembisa / Birchleigh North, Gauteng, South Africa',wins=7,losses=0,draws=0,no_contests=0,ko_wins=5,career_start_year=2023,career_end_year=2026,biography=$4,source_url=$5,profile_url=$6,trainer='Simon “Senatla” Mamphoka',coach='Simon “Senatla” Mamphoka',manager='Not publicly confirmed',gym='Thembisa Boxing Club',promoter='Not publicly confirmed',source_name='BoxRec #1169165; FightAnnex; Sowetan; Boxing South Africa; Kempton Express',source_checked_at=NOW(),private_notes=CONCAT_WS(E'\\n',NULLIF(private_notes,''),$7::text),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid",[fighterId,name,normalized,biography,source,profileSource,notes]);
+  console.log('ZERO43 Tumelo Mphahlele refreshed in place; 7-0-0, 5 KOs; 7 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
+}
+
 async function ensureMsawakheMncwabeProfile() {
   const name='Msawakhe Mncwabe', normalized='msawakhe mncwabe', source='https://boxrec.com/en/box-pro/';
   const biography='Msawakhe “King Kong” Mncwabe is a South African professional boxer competing in the Super Featherweight division. His documented professional record is 1 win and 1 loss, with no recorded knockout wins. SuperSport fight coverage and event listings associate him with Aquila Boxing Promotions. His manager, trainer and home gym have not been publicly confirmed in the sources reviewed.';
@@ -7962,6 +8005,7 @@ initializeNetworkTables()
 
       await ensureThirdTenDecember2026BoxerProfiles();
       await ensureFourthTenDecember2026BoxerProfiles();
+      await ensureTumeloMphahleleProfile();
       await ensureFifthTenDecember2026BoxerProfiles();
       await ensureSixthTenDecember2026BoxerProfiles();
       await ensureSeventhTenDecember2026BoxerProfiles();
