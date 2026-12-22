@@ -1447,6 +1447,66 @@ button{touch-action:manipulation}
   .fighter-profile-team-tabs button{font-size:10px!important;min-height:42px!important;padding:8px 4px!important}
 }
 </style>
+
+<style id="zero43-signature-premium-ui">
+/* Signature premium finish: consistent across every ZERO43 workspace */
+:root{
+ --z43-gold:#d6ad55;--z43-gold-hi:#f4dfa7;--z43-black:#070707;
+ --z43-panel:#111214;--z43-panel-hi:#191a1c;--z43-stroke:rgba(214,173,85,.25);
+ --z43-text:#f5f2eb;--z43-muted:#aaa49a;--z43-shadow:0 14px 38px rgba(0,0,0,.32);
+}
+body{background:radial-gradient(ellipse at 50% -18%,rgba(214,173,85,.075),transparent 42%),var(--z43-black);color:var(--z43-text)}
+h1,h2,h3,h4{letter-spacing:-.025em}
+p{ text-wrap:pretty }
+section,.page-section{min-width:0}
+#networkSection,#categorySection,#liveHub,#admin,main{scroll-margin-top:120px}
+.section-title,#categoryTitle{display:flex;align-items:center;gap:11px;border-left:0;padding-left:0}
+.section-title:before,#categoryTitle:before{content:"";width:3px;height:25px;flex:0 0 3px;border-radius:3px;background:linear-gradient(180deg,var(--z43-gold-hi),#9d762f)}
+.network-card,.video-card,.partner-opportunity,.matchmaker-panel,.matchmaker-candidate,.network-record,
+.fighter-profile-panel,.auth-panel,#admin,#commentsSection,.live-hub-intro,.partner-band{
+ border:1px solid var(--z43-stroke)!important;
+ border-radius:12px!important;
+ box-shadow:var(--z43-shadow);
+}
+.network-card,.matchmaker-panel,.matchmaker-candidate,.network-record,.fighter-profile-panel,
+.auth-panel,#admin,#commentsSection{
+ background:linear-gradient(150deg,rgba(27,27,27,.98),rgba(11,11,11,.98))!important;
+}
+.video-card{background:linear-gradient(155deg,#1b1c1d,#0c0d0e)!important;overflow:hidden}
+.video-card:hover,.network-card:hover{border-color:rgba(244,223,167,.58)!important;box-shadow:0 18px 42px rgba(0,0,0,.42),0 0 22px rgba(214,173,85,.06)}
+.gold-btn,.admin-btn,.viewer-btn,.open-original{
+ background:linear-gradient(135deg,#f1d58e 0%,#d6ad55 52%,#ad8136 100%)!important;
+ color:#090909!important;border:1px solid #f0d38b!important;border-radius:8px!important;
+ box-shadow:0 5px 16px rgba(214,173,85,.13);font-weight:900;
+}
+.outline-btn,.close-player,.auth-link{
+ border-radius:8px!important;
+}
+button,a,input,select,textarea{transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease,transform .18s ease}
+input:focus,select:focus,textarea:focus{border-color:var(--z43-gold-hi)!important;box-shadow:0 0 0 3px rgba(214,173,85,.12)!important;outline:0}
+.network-tabs button,.live-hub-tabs button{
+ border:1px solid var(--z43-stroke)!important;border-radius:8px!important;
+ background:linear-gradient(180deg,#1b1b1b,#101010)!important;color:#d8d2c5!important;
+}
+.network-tabs button.active,.live-hub-tabs button.active{
+ background:linear-gradient(135deg,#f1d58e,#c99e4c)!important;color:#080808!important;
+ border-color:#f1d58e!important;box-shadow:0 5px 18px rgba(214,173,85,.15)
+}
+.tag,.eyebrow,.network-card .card-number{color:var(--z43-gold-hi)}
+footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!important}
+@media(max-width:700px){
+ body{padding-bottom:env(safe-area-inset-bottom,0px)}
+ header{box-shadow:0 8px 26px rgba(0,0,0,.42)}
+ #mainNavigation button{border:1px solid rgba(214,173,85,.19)!important;border-radius:8px!important;background:linear-gradient(180deg,#181818,#0c0c0c)!important}
+ #mainNavigation button.active{border-color:rgba(244,223,167,.72)!important;background:linear-gradient(180deg,rgba(214,173,85,.2),rgba(214,173,85,.06))!important}
+ main{padding-left:max(13px,env(safe-area-inset-left));padding-right:max(13px,env(safe-area-inset-right))}
+ .network-card,.video-card,.matchmaker-panel,.matchmaker-candidate,.network-record,.fighter-profile-panel{border-radius:10px!important}
+ button,.gold-btn,.outline-btn,.admin-btn,.viewer-btn{touch-action:manipulation}
+}
+@media(hover:none){.video-card:hover,.network-card:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+</style>
+
 </head>
 
 <body>
