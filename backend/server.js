@@ -4139,6 +4139,7 @@ app.get("/api/matchmaker/search",async(req,res)=>{
       [target.gender,target.weight_division]);
 
     const targetRating=divisionRatings.rows.find(x=>x.full_name.toLowerCase()===target.full_name.toLowerCase())||targetBsa;
+    const isBsaChampion=targetRating?.designation==="champion"||targetBsa?.designation==="champion";
     const targetRank=targetRating?.rank_position==null?null:Number(targetRating.rank_position);
     // Intelligent Matchmaker: show the immediate adjacent ranking positions on BOTH sides.
     // Champion -> #1 below; #1 -> champion above and #2 below; #2 -> #1 above and #3 below.
@@ -4157,7 +4158,7 @@ app.get("/api/matchmaker/search",async(req,res)=>{
       if(below)suggestions.push({...below,matchmaking_side:"lower",matchmaking_reason:"Ranked #"+(targetRank+1)+" — immediately below",matchmaking_priority:2,source_type:"BSA_RANKING"});
     }
 
-    const internationalResult=await pool.query(`SELECT id,full_name,ring_name,gender,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(COALESCE(wins,0)+COALESCE(losses,0)+COALESCE(draws,0)+COALESCE(no_contests,0))::int AS total_bouts,photo_url,verification_status,source_url,source_name,source_checked_at,profile_url,
+    const internationalResult=await pool.query(`SELECT id,full_name,ring_name,gender,career_type,weight_division,location,stance,wins,losses,draws,no_contests,(COALESCE(wins,0)+COALESCE(losses,0)+COALESCE(draws,0)+COALESCE(no_contests,0))::int AS total_bouts,photo_url,verification_status,source_url,source_name,source_checked_at,profile_url,promoter,
       (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('fight_date',fh.fight_date,'opponent_name',fh.opponent_name,'result',fh.result,'method',fh.method,'rounds',fh.rounds,'event_name',fh.event_name,'source_url',fh.source_url) ORDER BY fh.fight_date DESC NULLS LAST),'[]'::json) FROM zero43_national_fight_history fh WHERE fh.national_fighter_id=zero43_national_fighters.id) AS fight_history,
       (SELECT COALESCE(JSON_AGG(JSON_BUILD_OBJECT('organization',rr.organization,'weight_division',rr.weight_division,'rank_position',rr.rank_position,'designation',rr.designation,'effective_date',rr.effective_date,'source_url',rr.source_url) ORDER BY rr.organization,rr.rank_position),'[]'::json) FROM zero43_rankings rr WHERE rr.fighter_id=zero43_national_fighters.linked_public_fighter_id AND rr.status='published') AS official_rankings
       FROM zero43_national_fighters
@@ -4233,8 +4234,10 @@ app.get("/api/matchmaker/search",async(req,res)=>{
     res.json({
       success:true,target,candidates:eligibleCandidates,bsa_matches:bsa.rows,licensee_matches:licensees.rows,
       bsa_matchmaking_suggestions:eligibleSuggestions,bsa_division_opponents:eligibleBsaDivisionOpponents,
-      international_opponents:internationalResult.rows,
-      message:"ZERO43 checked same-gender, same-division BSA rankings and sourced international professional profiles. Overseas profiles are drawn from the ZERO43 Boxer Vault; they are not a live internet-wide search. Availability, medical clearance, licence status and fight agreements must be confirmed separately."
+      international_opponents:isBsaChampion?internationalResult.rows:[],
+      international_challenge_eligible:isBsaChampion,
+      international_challenge_message:isBsaChampion?"BSA CHAMPION — eligible for International Challenge screening.":"INTERNATIONAL CHALLENGE is reserved for confirmed BSA Champions. This boxer may still be assessed for suitable domestic bouts.",
+      message:"ZERO43 checked same-gender, same-division BSA rankings and sourced opponent profiles. International Challenge options are shown only for confirmed BSA Champions. Overseas profiles are drawn from the ZERO43 Boxer Vault; availability, medical clearance, licence status and fight agreements must be confirmed separately."
     });
   }catch(e){console.error("Matchmaker ratings and matchmaking search failed:",e.message);return sendError(res,500,"Unable to search boxer ratings and matchmaking suggestions.");}
 });
