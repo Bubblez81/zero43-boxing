@@ -321,6 +321,42 @@ n {padding:30px 5% 80px}
   .nav-icon {width:19px;height:19px}
   .video-grid {grid-template-columns:1fr}
 }
+
+/* ANDROID / SMALL-SCREEN NAVIGATION: keep every feature reachable by horizontal swipe */
+@media (max-width:700px) {
+  #mainNavigation {
+    display:flex !important;
+    flex-direction:row !important;
+    flex-wrap:nowrap !important;
+    justify-content:flex-start !important;
+    align-items:stretch;
+    gap:6px !important;
+    width:100%;
+    max-width:100%;
+    overflow-x:auto !important;
+    overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin;
+    padding:2px 1px 8px;
+  }
+  #mainNavigation button {
+    flex:0 0 auto !important;
+    width:auto !important;
+    min-width:64px !important;
+    max-width:none !important;
+    padding:8px 10px !important;
+    white-space:nowrap;
+  }
+  #mainNavigation button:nth-child(n+7) { min-width:max-content !important; }
+  #mainNavigation .nav-label {
+    display:block;
+    white-space:nowrap;
+    font-size:9px !important;
+    line-height:1.2;
+    letter-spacing:.2px !important;
+  }
+}
+
 /* PUBLIC NAVIGATION NEVER SHOWS AN ADMIN BUTTON */
 
 /* ZERO43 PREMIUM NETWORK UPGRADE */
