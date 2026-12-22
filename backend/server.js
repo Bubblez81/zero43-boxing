@@ -429,35 +429,61 @@ async function ensureAxolileGabuzaProfile() {
 async function ensureAyabongaMekoAmateurProfile() {
   const name = "Ayabonga Meko";
   const normalized = "ayabonga meko";
-  const source = "https://boxrec.com/";
-  const biography = "Ayabonga Meko is a South African amateur boxer from KwaNojoli (formerly Somerset East), Eastern Cape, who competes at lightweight (60 kg). He attended Johnson Nqonqoza High School and competes through the South African National Boxing Organisation (SANABO) pathway. BoxRec lists his 2025–2026 amateur record at 7 wins and 1 loss, with 2 knockouts, across 8 bouts; this record is retained as an amateur record and must not be combined with a professional record. Trainer Siyabulela Makala has been associated with his youth medal campaign. Coach Hans Britz commented on his debut with the elite team; this does not establish a current coaching appointment. His 2025 achievements include gold at the Region 5 Youth Games in Windhoek, the AFBC Africa Youth Boxing Championships in Conakry, and the Eurasian Dauria Youth Cup in Chita. In November 2026 he made his first reported international elite outing at the IBA President’s Cup in Istanbul and lost a split decision to Azerbaijan’s Tayfur Aliyev. Tapology lists him at approximately 5 ft 5 in and 132 lb. His manager and home gym have not been confirmed.";
-  const notes = "Amateur career only. Record supplied by user from BoxRec: 7-1-0, 2 KOs, 8 bouts (2025–2026); verification pending. November 2026 IBA President's Cup: loss by split decision to Tayfur Aliyev. 2025 youth gold achievements: Region 5 Youth Games (Windhoek), AFBC Africa Youth Boxing Championships (Conakry), Eurasian Dauria Youth Cup (Chita). Named tournament opponents supplied: Ivan Dobrynin, Ramazan Orynbassar, Umar Orusbaev and Yeronne Veitia (Eurasian Dauria); Mvokelelo Snyman, Mqheli C Moyo and Sarmento Mabunda Fernando (Region 5). Do not create individual bout rows until exact dates, results and event-to-opponent mapping are verified. Trainer association: Siyabulela Makala. Hans Britz commented on elite-team debut; current role not confirmed. Sources supplied/referenced: BoxRec, Tapology, IBA Boxing video and tournament reporting.";
-  const result = await pool.query(
-    `UPDATE zero43_national_fighters
-     SET full_name=$1, normalized_name=$2, career_type='amateur',
-         weight_division='Lightweight (60 kg)',
-         location='KwaNojoli (Somerset East), Eastern Cape, South Africa',
-         wins=7, losses=1, draws=0, no_contests=0, ko_wins=2,
-         career_start_year=2025, career_end_year=2026,
-         federation='South African National Boxing Organisation (SANABO)',
-         trainer='Siyabulela Makala',
-         coach='Hans Britz (elite-team debut comment; current role unconfirmed)',
-         manager='Not publicly confirmed',
-         gym='Not publicly confirmed',
-         promoter='Not publicly confirmed',
-         biography=$3, source_url=$4,
-         source_name='BoxRec amateur record; Tapology; IBA Boxing; 2025 youth tournament reporting',
-         source_checked_at=NOW(), private_notes=$5,
-         verification_status='in_review', updated_at=NOW()
-     WHERE normalized_name=$2 OR LOWER(TRIM(full_name))=LOWER(TRIM($1))
-     RETURNING id, full_name, wins, losses, ko_wins`,
-    [name, normalized, biography, source, notes]
-  );
-  if (!result.rows.length) {
-    console.log('ZERO43 Ayabonga Meko refresh: no existing Vault record found; no duplicate created.');
+  const source = "https://boxrec.com/en/box-am/1360014";
+  const biography = "Ayabonga Meko is a South African male amateur boxer from KwaNojoli (formerly Somerset East), Eastern Cape, who competes in the lightweight division. He attended Johnson Nqonqoza High School and competes through the South African National Boxing Organisation (SANABO) pathway. BoxRec profile #1360014 lists an amateur record of 7 wins and 1 loss, with 2 knockouts, across 8 bouts and 21 rounds from 8 July 2025 to 27 November 2026. His 2025 achievements include gold at the Region 5 Youth Games in Windhoek, the AFBC Africa Youth Boxing Championships in Conakry, and the Eurasian Dauria Youth Cup in Chita. At the 2026 IBA President's Cup in Istanbul he lost a split decision to Azerbaijan's Tayfur Aliyev. Siyabulela Makala has been associated with his youth medal campaign. Hans Britz commented on his elite-team debut; a current coaching appointment is not confirmed. Tapology lists him at approximately 5 ft 5 in and 132 lb. His manager and home gym have not been confirmed.";
+  const notes = "BoxRec amateur profile #1360014 supplied by user: 7-1-0, 2 KOs, 8 bouts, 21 rounds; career dates 2025-07-08 to 2026-11-27. The eight bouts below are transcribed from the supplied BoxRec record. BoxRec's W/L labels are recorded as shown. Region 5 bout against Mqheli C Moyo is shown as W-RSC, 2/3, despite a prior no-contest marker in the displayed last-six string; result follows the bout table. Youth gold achievements also include AFBC Africa Youth Boxing Championships, Conakry (2025), but individual bouts were not supplied here. Trainer association: Siyabulela Makala. Hans Britz commented on elite-team debut; current role not confirmed. Tapology physical listing approximately 5 ft 5 in / 132 lb.";
+  const matches = await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='ayabongameko' ORDER BY created_at NULLS LAST,id", [normalized]);
+  if (!matches.rows.length) {
+    console.log("ZERO43 Ayabonga Meko refresh skipped: existing Vault profile not found; no duplicate created.");
     return;
   }
-  console.log('ZERO43 Ayabonga Meko amateur profile refreshed in place:', result.rows);
+  const fighterId = matches.rows[0].id;
+  for (const d of matches.rows.slice(1)) {
+    await pool.query(`UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)`, [fighterId, d.id]);
+    await pool.query("DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid", [d.id]);
+    await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1::uuid", [d.id]);
+  }
+  await pool.query(`UPDATE zero43_national_fighters
+    SET full_name=$2, normalized_name=$3, career_type='amateur', gender='Male',
+        weight_division='Lightweight (60 kg)',
+        location='KwaNojoli (Somerset East), Eastern Cape, South Africa',
+        wins=7, losses=1, draws=0, no_contests=0, ko_wins=2,
+        career_start_year=2025, career_end_year=2026,
+        federation='South African National Boxing Organisation (SANABO)',
+        trainer='Siyabulela Makala',
+        coach='Hans Britz (elite-team debut comment; current role unconfirmed)',
+        manager='Not publicly confirmed', gym='Not publicly confirmed',
+        promoter='Not publicly confirmed', biography=$4,
+        source_url=$5, profile_url=$5,
+        source_name='BoxRec profile #1360014; Tapology; IBA Boxing; 2025 youth tournament reporting',
+        source_checked_at=NOW(), private_notes=$6,
+        verification_status='in_review', updated_at=NOW()
+    WHERE id=$1::uuid`, [fighterId, name, normalized, biography, source, notes]);
+
+  const bouts = [
+    ["Tayfur Aliyev","2026-11-27","loss","Split decision","3/3","IBA President's Cup 2026, Istanbul, Bagcilar Goztepe Sports Complex"],
+    ["Ivan Dobrynin","2025-09-13","win","Points decision","3/3","Eurasian Dauria Youth Cup - Finals, Chita"],
+    ["Ramazan Orynbassar","2025-09-12","win","Unanimous decision","3/3","Eurasian Dauria Youth Cup - Semifinals, Chita"],
+    ["Umar Orusbaev","2025-09-10","win","Unanimous decision","3/3","Eurasian Dauria Youth Cup - Quarterfinals, Chita"],
+    ["Yeronne Veitia","2025-09-09","win","Unanimous decision","3/3","Eurasian Dauria Youth Cup - Preliminaries, Chita"],
+    ["Mvokelelo Snyman","2025-07-12","win","RSC","1/3","2025 Region 5 Youth Games Finals, Windhoek"],
+    ["Mqheli C Moyo","2025-07-10","win","RSC","2/3","2025 Region 5 Youth Games, Windhoek"],
+    ["Sarmento Mabunda Fernanado","2025-07-08","win","Unanimous decision","3/3","2025 Region 5 Youth Games, Windhoek"]
+  ];
+  let inserted = 0, refreshed = 0;
+  for (const bout of bouts) {
+    const [opponent, date, result, method, rounds, event] = bout;
+    const existing = await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2)) AND fight_date=$3::date ORDER BY id LIMIT 1", [fighterId, opponent, date]);
+    const params = [fighterId, opponent, date, event, result, method, rounds, "Transcribed from BoxRec profile #1360014 supplied by the user; amateur bout; referee, judges and scorecards omitted.", source];
+    if (existing.rows.length) {
+      await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='amateur',notes=$8,source_url=$9 WHERE id=$1::uuid`, [existing.rows[0].id, ...params.slice(1)]);
+      refreshed++;
+    } else {
+      await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'amateur',$8,$9)`, params);
+      inserted++;
+    }
+  }
+  console.log("ZERO43 Ayabonga Meko refreshed in place; 7-1-0, 2 KOs; 8 amateur bouts, 21 rounds; inserted:", inserted, "refreshed:", refreshed, "duplicate profiles removed:", Math.max(0, matches.rows.length-1));
 }
 
 
