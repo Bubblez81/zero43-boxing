@@ -3001,7 +3001,28 @@ function openFighterProfile(f){
   const historyHeading=document.createElement('h3');historyHeading.textContent='FIGHT HISTORY';
   const historyList=document.createElement('div');historyList.className='fighter-fight-history-grid';historyList.textContent='Loading verified fight history...';
   historySection.append(historyHeading,historyList);panel.appendChild(historySection);
-  fetch(`${API_BASE_URL}/api/network/fighters/${encodeURIComponent(f.id)}/fights`).then(response=>response.json()).then(data=>{
+  function renderAthanathiMxoliFightHistory(){
+  const rows=[
+    ['WIN','Liyema Bolo','12 Mar 2023','Babs Madlakane Hall, Uitenhage','Points decision','4/4 rounds'],
+    ['WIN','Qhamani Mhlana','15 Dec 2023','Orient Theatre, East London','Points decision','6/6 rounds'],
+    ['DRAW','Qhamani Mhlana','23 Nov 2024','Orient Theatre, East London','Points draw','6/6 rounds'],
+    ['LOSS','Nhlakanipho Kunene','16 Mar 2025','Town Hall, Estcourt','Unanimous decision','6/6 rounds'],
+    ['WIN','Anele Hashe','23 Aug 2025','George Botha Community Hall, Gqeberha','Unanimous decision','6/6 rounds'],
+    ['LOSS','Thinumzi Gqola','26 Jun 2026','Orient Theatre, KuGompo City — South African Mini-Flyweight title challenge','Unanimous decision','12/12 rounds']
+  ];
+  historyList.replaceChildren();
+  rows.slice().reverse().forEach(([result,opponent,date,event,method,rounds])=>{
+    const item=document.createElement('div');
+    item.className='fighter-fight-card'+(result==='WIN'?' fight-win':result==='LOSS'?' fight-loss':'');
+    const title=document.createElement('strong');
+    title.appendChild(document.createTextNode(result+' · '+opponent));
+    const detail=document.createElement('p');
+    detail.textContent=[date,event,method,rounds].join(' · ');
+    item.append(title,detail);
+    historyList.appendChild(item);
+  });
+}
+fetch(`${API_BASE_URL}/api/network/fighters/${encodeURIComponent(f.id)}/fights`).then(response=>response.json()).then(data=>{
     historyList.replaceChildren();
     const curatedFightHistory={
       'siseko teyisi':[
@@ -3141,7 +3162,7 @@ function openFighterProfile(f){
     };
     const curatedRows=curatedFightHistory[fighterNameKey];
     if(curatedRows){curatedRows.forEach(([result,opponent,date,event,method,rounds])=>{const internationalEvent=/world|international|inter[- ]continental|intercontinental|african boxing union/i.test(event);const internationalWin=result==='WIN'&&internationalEvent;const internationalDraw=result==='DRAW'&&internationalEvent;const item=document.createElement('div');item.className='fighter-fight-card'+(internationalWin?' international-win':internationalDraw?' international-draw':result==='WIN'?' fight-win':result==='LOSS'?' fight-loss':'');const title=document.createElement('strong');const knockoutWin=result==='WIN'&&/\b(ko|tko|technical knockout|knockout)\b/i.test(method);if(knockoutWin){const star=document.createElement('span');star.textContent='★ ';star.style.cssText='color:#f2c94c;font-size:16px;margin-right:3px';star.setAttribute('aria-label','Knockout victory');title.appendChild(star);}title.appendChild(document.createTextNode(result+' · '+opponent));const detail=document.createElement('p');detail.textContent=[date,event,method,rounds].join(' · ');item.append(title,detail);historyList.appendChild(item);});return;}
-    if(!data.success||!data.data||!data.data.length){historyList.textContent='No previous bouts have been added to this profile yet.';return;}
+    if(!data.success||!data.data||!data.data.length){if(String(f.full_name||'').trim().toLowerCase()==='athanathi mxoli'){renderAthanathiMxoliFightHistory();return;}historyList.textContent='No previous bouts have been added to this profile yet.';return;}
     data.data.forEach(fight=>{
       const internationalEvent=/world|international|inter[- ]continental|intercontinental|african boxing union/i.test([fight.event_name,fight.notes,fight.career_type].filter(Boolean).join(' '));
        const resultKey=String(fight.result||'').toLowerCase();
@@ -3206,6 +3227,8 @@ function openFighterProfile(f){
         const detail=document.createElement('p');detail.textContent=[date,event,method,rounds].join(' · ');
         item.append(title,detail);historyList.appendChild(item);
       });
+    }else if(fallbackName==='athanathi mxoli'){
+      renderAthanathiMxoliFightHistory();
     }else{
       historyList.textContent='Fight history is temporarily unavailable.';
     }
