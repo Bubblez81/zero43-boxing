@@ -3482,6 +3482,36 @@ function loadPromoterDesk(){
  button.addEventListener("click",run);
  search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
 }
+async function openPromoterFighterProfile(f){
+ const name=String(f&& (f.full_name||f.name)||"").trim();
+ if(!name)return;
+ try{
+  const response=await fetch(API_BASE_URL+"/api/network/fighters?q="+encodeURIComponent(name));
+  const data=await response.json();
+  if(!response.ok||!data.success)throw new Error(data.error||"Unable to load this fighter profile.");
+  const matches=Array.isArray(data.data)?data.data:[];
+  const norm=v=>String(v||"").toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+  const wanted=norm(name);
+  const full=matches.find(x=>norm(x.full_name)===wanted)||matches.find(x=>norm(x.ring_name)===wanted)||matches[0];
+  if(!full)throw new Error("No published Fighter Search profile was found for "+name+".");
+  showNetworkPage("FIGHTERS");
+  openFighterProfile(full);
+ }catch(error){
+  console.error("ZERO43 Promoter Desk fighter navigation failed:",error);
+  alert(error.message||"Unable to open the fighter profile. Please try again.");
+ }
+}
+function makePromoterFighterNameClickable(element,f){
+ element.style.cursor="pointer";
+ element.style.textDecoration="underline";
+ element.style.textDecorationColor="#d6ad55";
+ element.title="Open full fighter profile in Fighter Search";
+ element.setAttribute("role","button");
+ element.setAttribute("tabindex","0");
+ const open=()=>openPromoterFighterProfile(f);
+ element.addEventListener("click",open);
+ element.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}});
+}
 function buildPromoterProfessionalShortlist(target,data,results){
  const suggestions=Array.isArray(data.bsa_matchmaking_suggestions)?data.bsa_matchmaking_suggestions:[];
  const divisionRanks=Array.isArray(data.bsa_division_opponents)?data.bsa_division_opponents:[];
@@ -3656,8 +3686,8 @@ function buildPromoterProfessionalShortlist(target,data,results){
   htop.append(matchmakerEl("span","matchmaker-shortlist-number","01"),matchmakerEl("span","matchmaker-shortlist-role",lead.kind==="EXISTING RANKED MATCHUP"?"EXISTING RANKED MATCHUP":"LEAD MATCHUP PROPOSAL"));
   hero.append(htop,matchmakerEl("h2","matchmaker-matchup-title",cleanName(target)+" vs "+cleanName(f)),matchmakerEl("div","matchmaker-matchup-division",(target.weight_division||"DIVISION NOT CONFIRMED").toUpperCase()+" · "+(target.location||"LOCATION NOT LISTED").toUpperCase()+" vs "+(loc(f)||"LOCATION NOT LISTED").toUpperCase()));
   const faces=matchmakerEl("div","matchmaker-faceoff");
-  const left=matchmakerEl("div","matchmaker-face-side");left.append(image(target,cleanName(target)),matchmakerEl("strong","",cleanName(target)),matchmakerEl("small","",[rankLabel(target),recordLabel(target),loc(target)].filter(Boolean).join(" · ")));
-  const right=matchmakerEl("div","matchmaker-face-side");right.append(image(f,cleanName(f)),matchmakerEl("strong","",cleanName(f)),matchmakerEl("small","",[rankLabel(f),recordLabel(f),loc(f)].filter(Boolean).join(" · ")));
+  const left=matchmakerEl("div","matchmaker-face-side");const targetName=matchmakerEl("strong","",cleanName(target));makePromoterFighterNameClickable(targetName,target);left.append(image(target,cleanName(target)),targetName,matchmakerEl("small","",[rankLabel(target),recordLabel(target),loc(target)].filter(Boolean).join(" · ")));
+  const right=matchmakerEl("div","matchmaker-face-side");const opponentName=matchmakerEl("strong","",cleanName(f));makePromoterFighterNameClickable(opponentName,f);right.append(image(f,cleanName(f)),opponentName,matchmakerEl("small","",[rankLabel(f),recordLabel(f),loc(f)].filter(Boolean).join(" · ")));
   faces.append(left,matchmakerEl("div","matchmaker-face-vs","VS"),right);hero.appendChild(faces);
   const copy=matchmakerEl("div","matchmaker-matchup-copy");
   const targetLoc=String(target.location||"").trim(),oppLoc=loc(f),regional=targetLoc&&oppLoc?(targetLoc.toLowerCase()===oppLoc.toLowerCase()?"The shared regional connection offers a natural local-event storyline.":"The "+targetLoc+" versus "+oppLoc+" angle gives promoters a clear regional storyline."):"The event geography can be developed once both fighters' current bases are confirmed.";
@@ -3675,7 +3705,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
   head.append(matchmakerEl("span","matchmaker-shortlist-number",String(n).padStart(2,"0")),matchmakerEl("span","matchmaker-shortlist-role",isInternational?"INTERNATIONAL CLASS · CHALLENGE":n===3?"ZERO43 RECOMMENDED ALTERNATIVE":"ALTERNATIVE OPPONENT"));
   const row=matchmakerEl("div","matchmaker-alternative-row"),details=matchmakerEl("div","matchmaker-alternative-details");
   row.appendChild(image(f,cleanName(f)));
-  details.append(matchmakerEl("h4","",cleanName(f)),matchmakerEl("p","matchmaker-help",[rankLabel(f),f.weight_division||target.weight_division,loc(f),recordLabel(f)].filter(Boolean).join(" · ")));
+  const alternativeName=matchmakerEl("h4","",cleanName(f));makePromoterFighterNameClickable(alternativeName,f);details.append(alternativeName,matchmakerEl("p","matchmaker-help",[rankLabel(f),f.weight_division||target.weight_division,loc(f),recordLabel(f)].filter(Boolean).join(" · ")));
   const r=record(f),same=loc(f)&&target.location&&loc(f).toLowerCase()===String(target.location).toLowerCase();
   let why=rankLabel(f)?cleanName(f)+" carries "+rankLabel(f)+" recognition, which gives this option a ranking-based context. ":"No published ranking is confirmed for "+cleanName(f)+", so this is a profile-based rather than ranking-led option. ";
   if(r.b&&tr.b)why+="The available bout totals ("+r.b+" versus "+tr.b+") provide an experience comparison. ";
