@@ -3574,7 +3574,6 @@ function buildPromoterProfessionalShortlist(target,data,results){
  selected.slice(1).forEach((item,i)=>{
   const f=item.fighter,n=i+2,isInternational=item.kind==="INTERNATIONAL CHALLENGE",card=matchmakerEl("article","matchmaker-alternative-card"+(n===3?" matchmaker-premium-recommendation":"")+(isInternational?" matchmaker-international-premium": "")),head=matchmakerEl("div","matchmaker-shortlist-card-head");
   head.append(matchmakerEl("span","matchmaker-shortlist-number",String(n).padStart(2,"0")),matchmakerEl("span","matchmaker-shortlist-role",isInternational?"INTERNATIONAL CHALLENGE":n===3?"ZERO43 RECOMMENDED ALTERNATIVE":"ALTERNATIVE OPPONENT"));
-  if(n===3){const brand=document.createElement("img");brand.className="matchmaker-zero43-card-logo";brand.src=(typeof logo!=="undefined"&&logo)?logo:"https://oyjxrnwewqryzakyxmmj.supabase.co/storage/v1/object/public/zero43-media/branding/zero43-logo";brand.alt="ZERO43";brand.loading="lazy";head.appendChild(brand);}
   const row=matchmakerEl("div","matchmaker-alternative-row"),details=matchmakerEl("div","matchmaker-alternative-details");
   row.appendChild(image(f,cleanName(f)));
   details.append(matchmakerEl("h4","",cleanName(f)),matchmakerEl("p","matchmaker-help",[rankLabel(f),f.weight_division||target.weight_division,loc(f),recordLabel(f)].filter(Boolean).join(" · ")));
