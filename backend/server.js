@@ -391,6 +391,38 @@ async function ensureNjabuloButheleziProfile() {
   console.log('ZERO43 Njabulo Buthelezi refreshed in place; 7-1-1, 3 KOs; 9 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
 }
 
+async function ensureAxolileGabuzaProfile() {
+  const name='Axolile Gabuza', normalized='axolile gabuza', source='https://fightannex.com/en/fighters/axolile-gabuza';
+  const matches=await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g') IN ('axolilegabuza','axolilegabuzagabuza') ORDER BY created_at NULLS LAST,id",[normalized]);
+  if(!matches.rows.length){console.log('ZERO43 Axolile Gabuza refresh skipped: existing Vault profile not found; no duplicate created.');return;}
+  const fighterId=matches.rows[0].id;
+  for(const d of matches.rows.slice(1)){
+    await pool.query(`UPDATE zero43_national_fight_history h SET national_fighter_id=$1::uuid WHERE h.national_fighter_id=$2::uuid AND NOT EXISTS (SELECT 1 FROM zero43_national_fight_history x WHERE x.national_fighter_id=$1::uuid AND LOWER(TRIM(x.opponent_name))=LOWER(TRIM(h.opponent_name)) AND x.fight_date IS NOT DISTINCT FROM h.fight_date)`,[fighterId,d.id]);
+    await pool.query('DELETE FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid',[d.id]);
+    await pool.query('DELETE FROM zero43_national_fighters WHERE id=$1::uuid',[d.id]);
+  }
+  const biography='Axolile Gabuza is a South African professional boxer from the Western Cape. The supplied six-bout record lists one split-decision victory and five defeats between August 2024 and April 2026. His latest listed contest was a six-round unanimous-decision loss to Brucely Mugutso in Cape Town on 12 April 2026. FightAnnex lists him as a lightweight with a 1-5 professional record. His manager, trainer, gym and current promoter are not independently confirmed.';
+  const notes='Axolile Gabuza six-bout record supplied by the user for ZERO43 Vault update. Six completed professional contests: 12 Apr 2026 vs Brucely Mugutso — loss by unanimous decision, 6/6, SN Gym, Diep River, Cape Town, Western Cape; boxer weight 139¾ lb, opponent 135 lb. 25 Oct 2025 vs Tristen Naidoo — loss by unanimous decision, 6/6, Cabo Beach, Cape Town, Western Cape; boxer weight 133¾ lb, opponent 134¾ lb. 2 Aug 2025 vs Sivenathi Nomtayi — loss by unanimous decision, 4/4, Cabo Beach, Cape Town, Western Cape; boxer weight 132½ lb, opponent 128¾ lb; opponent debut. 26 Apr 2025 vs Khulakahle Dlamini — loss by unanimous decision, 6/6, Cabo Beach, Cape Town, Western Cape; boxer weight 134½ lb, opponent 135¼ lb. 9 Dec 2024 vs Issa Telembuka — win by split decision, 4/4, Simon van der Stel School, Cape Town, Western Cape; boxer weight 127½ lb, opponent 127¾ lb. 30 Aug 2024 vs Philani Mfaku — loss by points decision, 4/4, Vibrant Sports Studio, Cape Town, Western Cape; boxer weight 132½ lb, opponent 132¾ lb; opponent debut. Record from these six supplied bouts: 1 win, 5 losses, 0 draws, 0 KO wins. Existing FightAnnex profile: '+source+'. Boxing South Africa 2026/2027 approved licensee register lists Axolile Gabuza Gabuza as a Western Cape boxer. Manager, trainer, gym and current promoter remain unconfirmed. Referee and judges omitted from public fight history.';
+  await pool.query(`UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,gender='Male',career_type='professional',weight_division='Lightweight',location='Western Cape, South Africa',wins=1,losses=5,draws=0,no_contests=0,ko_wins=0,career_start_year=2024,career_end_year=2026,biography=$4,source_url=$5,profile_url=$5,source_name='FightAnnex; Boxing South Africa; user-supplied bout details',source_checked_at=NOW(),private_notes=CASE WHEN COALESCE(private_notes,'') ILIKE '%Axolile Gabuza six-bout record supplied%' THEN private_notes ELSE CONCAT_WS(E'\\n',NULLIF(private_notes,''),$6::text) END,verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid`,[fighterId,name,normalized,biography,source,notes]);
+  const bouts=[
+    ['Brucely Mugutso','2026-04-12','loss','Unanimous decision','6/6','SN Gym, Diep River, Cape Town, Western Cape','139¾ lb vs 135 lb'],
+    ['Tristen Naidoo','2025-10-25','loss','Unanimous decision','6/6','Cabo Beach, Cape Town, Western Cape','133¾ lb vs 134¾ lb'],
+    ['Sivenathi Nomtayi','2025-08-02','loss','Unanimous decision','4/4','Cabo Beach, Cape Town, Western Cape','132½ lb vs 128¾ lb; opponent professional debut'],
+    ['Khulakahle Dlamini','2025-04-26','loss','Unanimous decision','6/6','Cabo Beach, Cape Town, Western Cape','134½ lb vs 135¼ lb'],
+    ['Issa Telembuka','2024-12-09','win','Split decision','4/4','Simon van der Stel School, Cape Town, Western Cape','127½ lb vs 127¾ lb'],
+    ['Philani Mfaku','2024-08-30','loss','Points decision','4/4','Vibrant Sports Studio, Cape Town, Western Cape','132½ lb vs 132¾ lb; opponent professional debut']
+  ];
+  let added=0,refreshed=0;
+  for(const b of bouts){
+    const e=await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",[fighterId,b[0],b[1]]);
+    const params=[fighterId,b[0],b[1],b[5],b[2],b[3],b[4],b[6]+'; supplied bout details; referee and judges omitted.',source];
+    if(e.rows.length){await pool.query(`UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid`,[e.rows[0].id,...params.slice(1)]);refreshed++;}
+    else{await pool.query(`INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,params);added++;}
+  }
+  console.log('ZERO43 Axolile Gabuza refreshed in place; 1-5-0, 0 KOs; 6 bouts; inserted:',added,'refreshed:',refreshed,'duplicate profiles removed:',Math.max(0,matches.rows.length-1));
+}
+
+
 async function initializeNetworkTables() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS zero43_fighters (
@@ -7492,6 +7524,7 @@ initializeNetworkTables()
       ['Lethukuthula Fakude', ensureLethukuthulaFakudeProfile],
       ['Lisakhanya Marenene', ensureLisakhanyaMareneneProfile],
       ['Malakhi Sobolo', ensureMalakhiSoboloProfile],
+      ['Axolile Gabuza', ensureAxolileGabuzaProfile],
       ['Njabulo Buthelezi', ensureNjabuloButheleziProfile],
       ['Msawakhe Mncwabe', ensureMsawakheMncwabeProfile],
       ['Malibongwe Balakisi', ensureMalibongweBalakisiProfile]
