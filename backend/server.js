@@ -493,8 +493,8 @@ async function ensureAyabongaSonjicaProfile() {
   const name = "Ayabonga Sonjica";
   const normalized = "ayabonga sonjica";
   const source = "https://boxrec.com/en/box-pro/795536";
-  const biography = "Known in the ring as JayJay, Ayabonga Sonjica is an East London-born South African orthodox professional boxer who built a 15-bout career across the super bantamweight division between 2017 and 2025. He announced himself with a run of victories in Gauteng and the Eastern Cape, developing from four-round contests into championship-distance boxing. His record includes a 12-round unanimous-decision victory over Innocent Mantengu in East London, followed by a knockout win over Kasimu Hamad Haji. After a 2022 knockout defeat to Bongani Mahlangu, Sonjica returned to winning form in 2025, collecting four victories in succession: unanimous decisions over Thato Bonokoane and Rofhiwa Nemushungwa, a knockout of Sanele Maduna, and a fourth-round retirement victory over Sabelo Ngebinyana. BoxRec profile #795536 lists him at 14 wins, 1 loss and no draws, with 10 knockout victories. His listed manager is Sean Smith. Sonjica's career reflects a long progression from his 2017 professional debut to established eight- and twelve-round competition.";
-  const notes = "BoxRec professional profile #795536 supplied by the user: 14-1-0, 10 KOs, 15 bouts, 69 rounds, 71.43% KO rate; career 2017-04-23 to 2025-11-08. BoxRec profile ranking displayed in supplied snapshot: #82 overall and #3 in division (Super Bantam). Male; South African; age displayed 35; orthodox stance; height 5 ft 8 in / 173 cm; residence and birthplace East London, Eastern Cape, South Africa; manager Sean Smith. The supplied profile also lists an amateur record of 6-8-0 from 2011-2016; amateur history is not mixed into the professional bout list. Fifteen professional bouts transcribed from the supplied BoxRec page. Public fight history omits referee, judges and scorecards.";
+  const biography = "Known as JayJay, Ayabonga Sonjica is an East London-born South African super bantamweight boxer whose career spans both the amateur and professional ranks. An accomplished amateur, he won bronze at the 2011 All-Africa Games, represented South Africa in the men's bantamweight division at the 2012 Olympic Games and reached the quarter-finals of the 2014 Commonwealth Games. As a professional, Sonjica captured the South African super bantamweight title with a unanimous-decision victory over Innocent Mantengu in 2019 and the IBF Africa title by stopping Kasimu Hamad Haji in 2021. After a 2022 knockout defeat to Bongani Mahlangu, he returned in 2025 with four consecutive wins over Thato Bonokoane, Sanele Maduna, Sabelo Ngebinyana and Rofhiwa Nemushungwa. He then challenged Namibia's Fillipus Nghitumbwa in Windhoek on 21 November 2026 in a WBO Global super bantamweight contest, losing by ninth-round knockout or technical knockout. The title remained vacant after Nghitumbwa missed weight. The supplied record now stands at 14 wins and 2 losses, with 10 knockout victories across 16 professional bouts. BoxRec lists Sean Smith as his manager. The Namibian Boxing Control Board suspension reported in the supplied update ran through 21 December 2026; that suspension end date has now passed. Sonjica's story is one of a decorated amateur Olympian who went on to win national and continental professional honours.";
+  const notes = "Updated from user-supplied BoxRec profile #795536 and career update: professional record 14-2-0, 10 KOs, 16 bouts; prior BoxRec snapshot showed 15 bouts and 69 rounds through 2025-11-08. New reported bout: 2026-11-21 vs Fillipus Nghitumbwa in Windhoek, loss by KO/TKO in round 9, WBO Global super bantamweight contest; title remained vacant after Nghitumbwa missed weight. Reported Namibian Boxing Control Board suspension through 2026-12-21. Amateur highlights: 2011 All-Africa Games bronze at bantamweight; 2012 Summer Olympics men's bantamweight competitor; 2014 Commonwealth Games quarter-finalist. Professional titles: South African super bantamweight title (UD over Innocent Mantengu, 2019-09-29); IBF Africa super bantamweight title (TKO over Kasimu Hamad Haji, 2021-12-05). Male; South African; born 1991-06-27 in East London; orthodox stance; 5 ft 8 in / 173 cm; residence East London, Eastern Cape; manager Sean Smith. Earlier BoxRec profile snapshot listed #82 overall/#3 division, and 14-1-0 through 2025. Amateur history is kept separate from professional bout totals. Public fight history omits referee, judges and scorecards.";
   const matches = await pool.query("SELECT id FROM zero43_national_fighters WHERE normalized_name=$1 OR regexp_replace(lower(COALESCE(full_name,'')),'[^a-z]','','g')='ayabongasonjica' ORDER BY created_at NULLS LAST,id", [normalized]);
   if (!matches.rows.length) {
     console.log("ZERO43 Ayabonga Sonjica refresh skipped: existing Vault profile not found; no duplicate created.");
@@ -510,8 +510,8 @@ async function ensureAyabongaSonjicaProfile() {
     SET full_name=$2, normalized_name=$3, ring_name='JayJay', gender='Male',
         career_type='professional', weight_division='Super Bantamweight',
         location='East London, Eastern Cape, South Africa', stance='Orthodox',
-        wins=14, losses=1, draws=0, no_contests=0, ko_wins=10,
-        career_start_year=2017, career_end_year=2025,
+        wins=14, losses=2, draws=0, no_contests=0, ko_wins=10,
+        career_start_year=2017, career_end_year=2026,
         manager='Sean Smith', biography=$4, source_url=$5, profile_url=$5,
         source_name='BoxRec professional profile #795536',
         source_checked_at=NOW(),
@@ -521,6 +521,7 @@ async function ensureAyabongaSonjicaProfile() {
     WHERE id=$1::uuid`, [fighterId, name, normalized, biography, source, notes]);
 
   const bouts = [
+    ["Fillipus Nghitumbwa","2026-11-21","loss","Knockout / technical knockout","9/?","Namibia, Windhoek","WBO Global super bantamweight bout; title remained vacant after opponent missed weight."],
     ["Rofhiwa Nemushungwa","2025-11-08","win","Unanimous decision","8/8","Gauteng, Pretoria, Silver Lakes Farm","Sonjica 122 lb; Nemushungwa 121½ lb."],
     ["Sabelo Ngebinyana","2025-08-01","win","Retirement","4/6","Gauteng, Johannesburg, Galleria Events Venue","Sonjica 121½ lb; Ngebinyana 122 lb."],
     ["Sanele Maduna","2025-05-01","win","Knockout","4/8","Gauteng, Pretoria, Sunbet Arena","Sonjica 122 lb; Maduna 120 lb."],
@@ -549,7 +550,7 @@ async function ensureAyabongaSonjicaProfile() {
       inserted++;
     }
   }
-  console.log("ZERO43 Ayabonga Sonjica refreshed in place; 14-1-0, 10 KOs; 15 professional bouts; inserted:",inserted,"refreshed:",refreshed,"duplicate profiles removed:",Math.max(0,matches.rows.length-1));
+  console.log("ZERO43 Ayabonga Sonjica refreshed in place; 14-2-0, 10 KOs; 16 professional bouts; inserted:",inserted,"refreshed:",refreshed,"duplicate profiles removed:",Math.max(0,matches.rows.length-1));
 }
 
 
