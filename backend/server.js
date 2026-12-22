@@ -593,10 +593,10 @@ async function ensureAyabulelaMashibiniProfile() {
     const existing = await pool.query("SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2)) AND fight_date=$3::date ORDER BY id LIMIT 1", [fighterId,opponent,date]);
     const boutNotes = "Professional bout details supplied by the user; " + weightNotes + " Referee, judges and scorecards omitted.";
     if (existing.rows.length) {
-      await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8 WHERE id=$1::uuid", [existing.rows[0].id,opponent,date,event,result,method,rounds,boutNotes]);
+      await pool.query("UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid", [existing.rows[0].id,opponent,date,event,result,method,rounds,boutNotes,source]);
       refreshed++;
     } else {
-      await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8)", [fighterId,opponent,date,event,result,method,rounds,boutNotes]);
+      await pool.query("INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url) VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)", [fighterId,opponent,date,event,result,method,rounds,boutNotes,source]);
       inserted++;
     }
   }
