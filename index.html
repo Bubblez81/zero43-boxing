@@ -1657,6 +1657,12 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
  .matchmaker-face-side strong.matchmaker-clickable-fighter-name:after{font-size:8px;letter-spacing:.75px}
 }
 </style>
+<style id="zero43-premium-navigation-icons">
+#mainNavigation .nav-icon{width:21px;height:21px;flex:0 0 21px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;opacity:.96}
+#mainNavigation .nav-icon-premium{width:27px;height:22px;flex-basis:27px;stroke-width:1.45}
+#mainNavigation button:hover .nav-icon,#mainNavigation button.active .nav-icon{filter:drop-shadow(0 0 3px rgba(226,201,143,.2))}
+@media(max-width:560px){#mainNavigation .nav-icon{width:20px;height:20px;flex-basis:20px}#mainNavigation .nav-icon-premium{width:25px;height:21px;flex-basis:25px}}
+</style>
 </head>
 
 <body>
@@ -1695,11 +1701,31 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
       <svg class="nav-icon" viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 7h8M8 11h8M8 15h4M8 18h8"/></svg>
       <span class="nav-label">NEWS</span>
     </button>
-    <button onclick="showNetworkPage('FIGHTERS',this)"><span class="nav-label">FIGHTERS</span></button>
-    <button onclick="showNetworkPage('MANAGER',this)"><span class="nav-label">MANAGER DESK</span></button>
-    <button onclick="showNetworkPage('EVENTS',this)"><span class="nav-label">PROMOTER DESK</span></button>
-    <button onclick="showNetworkPage('INDUSTRY',this)"><span class="nav-label">INDUSTRY</span></button>
-    <button onclick="showNetworkPage('PARTNERS',this)"><span class="nav-label">PARTNERS</span></button>
+    <button onclick="showNetworkPage('FIGHTERS',this)">
+      <svg class="nav-icon nav-icon-premium" viewBox="0 0 32 24" role="img" aria-label="Two boxers facing each other">
+        <circle cx="8.1" cy="5.1" r="2.45"/><circle cx="23.9" cy="5.1" r="2.45"/>
+        <path d="M5.5 8.2 3.7 10.4 5.1 13l3.1-1.4 2.1 1.2 1.4-2.5-2.5-2.1M26.5 8.2l1.8 2.2-1.4 2.6-3.1-1.4-2.1 1.2-1.4-2.5 2.5-2.1"/>
+        <path d="M8.1 8v2.1l-3.2 2.2-1.2 4.3 3.1 1.2 2.2-3.1 1.8 2.4-.7 4.2M23.9 8v2.1l3.2 2.2 1.2 4.3-3.1 1.2-2.2-3.1-1.8 2.4.7 4.2"/>
+        <path d="m10.2 12.1 2.1-1.2h3.7l1.8 1.2 1.8-1.2h2.2M10.2 12.1l1.4 4.3 4.4 2.1 4.4-2.1 1.4-4.3M12 18.1l-.5 3.1M20 18.1l.5 3.1"/>
+      </svg>
+      <span class="nav-label">FIGHTERS</span>
+    </button>
+    <button onclick="showNetworkPage('MANAGER',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="17" height="13" rx="1.8"/><path d="M9 7V4.5h6V7M3.5 12h17M10 12v2h4v-2"/></svg>
+      <span class="nav-label">MANAGER DESK</span>
+    </button>
+    <button onclick="showNetworkPage('EVENTS',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M2.5 20h19M8 20v-6h8v6M8 9h.01M12 9h.01M16 9h.01"/></svg>
+      <span class="nav-label">PROMOTER DESK</span>
+    </button>
+    <button onclick="showNetworkPage('INDUSTRY',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V9l6 3V9l6 3V5h6v16zM7 16h2M12 16h2M17 9h1M17 13h1M17 17h1"/></svg>
+      <span class="nav-label">INDUSTRY</span>
+    </button>
+    <button onclick="showNetworkPage('PARTNERS',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4.1"/><circle cx="16" cy="12" r="4.1"/><path d="M10.8 9.1 13.2 14.9M10.8 14.9l2.4-5.8"/></svg>
+      <span class="nav-label">PARTNERS</span>
+    </button>
   </nav>
 </header>
 
