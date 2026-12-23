@@ -6185,6 +6185,57 @@ async function renderAdmin() {
 
     list.innerHTML = "";
 
+    // Cloudflare R2 audit is deliberately report-only: no files are removed here.
+    const storageAudit = document.createElement("section");
+    storageAudit.style.cssText = "padding:16px;margin:0 0 18px;background:#111;border:1px solid #806333;border-radius:5px";
+    const auditTitle = document.createElement("strong");
+    auditTitle.textContent = "CLOUDFLARE STORAGE AUDIT";
+    const auditInfo = document.createElement("p");
+    auditInfo.style.cssText = "color:#bbb;font-size:13px;line-height:1.5";
+    auditInfo.textContent = "Scan ZERO43 Cloudflare files and identify objects not referenced by active records. This scan does not delete anything.";
+    const auditButton = document.createElement("button");
+    auditButton.className = "admin-btn";
+    auditButton.textContent = "SCAN CLOUD STORAGE";
+    const auditResults = document.createElement("div");
+    auditResults.style.cssText = "margin-top:12px;overflow-wrap:anywhere";
+    auditButton.onclick = async () => {
+      auditButton.disabled = true;
+      auditButton.textContent = "SCANNING...";
+      auditResults.textContent = "Checking Cloudflare R2 objects against ZERO43 records...";
+      try {
+        const audit = await networkAdminRequest("/api/admin/storage/audit");
+        const mib = value => (Number(value || 0) / (1024 * 1024)).toFixed(2) + " MB";
+        auditResults.innerHTML = "";
+        const summary = document.createElement("p");
+        summary.style.cssText = "color:#ddd;line-height:1.7";
+        summary.textContent = "Scanned: " + audit.scanned_objects + " files · In use/protected: " + audit.referenced_objects + " · Possible orphans: " + audit.orphan_candidates + " · Total storage: " + mib(audit.total_bytes) + " · Possible orphan storage: " + mib(audit.orphan_candidate_bytes);
+        auditResults.appendChild(summary);
+        const warning = document.createElement("p");
+        warning.style.cssText = "color:#d6ad55;font-size:12px";
+        warning.textContent = "REPORT ONLY — no files were deleted. Review every candidate before cleanup.";
+        auditResults.appendChild(warning);
+        if (!(audit.orphan_candidates || []).length) {
+          const none = document.createElement("p");
+          none.textContent = "No unreferenced files were found.";
+          auditResults.appendChild(none);
+        } else {
+          (audit.orphan_candidates || []).forEach(file => {
+            const row = document.createElement("div");
+            row.style.cssText = "padding:8px 0;border-top:1px solid #333;font-size:12px;color:#ddd";
+            row.textContent = file.key + " · " + mib(file.size) + (file.last_modified ? " · " + new Date(file.last_modified).toLocaleDateString() : "");
+            auditResults.appendChild(row);
+          });
+        }
+      } catch (error) {
+        auditResults.textContent = "Audit failed: " + error.message;
+      } finally {
+        auditButton.disabled = false;
+        auditButton.textContent = "SCAN CLOUD STORAGE";
+      }
+    };
+    storageAudit.append(auditTitle, auditInfo, auditButton, auditResults);
+    list.appendChild(storageAudit);
+
     data.forEach(itemData => {
       const item = document.createElement("div");
       item.style.padding = "12px";
