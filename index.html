@@ -3738,15 +3738,27 @@ fetch(`${API_BASE_URL}/api/network/fighters/${encodeURIComponent(f.id)}/fights`)
   const highlightVideos=matchedVideos.filter(v=>v.fighterMediaType==="FIGHT HIGHLIGHTS" || (!v.fighterMediaType && ["FEATURED","LIVE","VIDEOS"].includes(String(v.category||"").toUpperCase()) && !isLiveFightHighlight(v)));
   function addFighterVideoSection(title,list,emptyText){
     const section=document.createElement("section");section.className="fighter-profile-section";
-    const heading=document.createElement("h3");heading.textContent=title;section.appendChild(heading);
-    if(!list.length){const empty=document.createElement("p");empty.className="fighter-profile-bio";empty.textContent=emptyText;section.appendChild(empty);}
+    section.style.cssText="border:1px solid #806333;border-radius:8px;margin:12px 0;overflow:hidden";
+    const toggle=document.createElement("button");toggle.type="button";toggle.setAttribute("aria-expanded","false");
+    toggle.style.cssText="display:flex;justify-content:space-between;align-items:center;width:100%;padding:15px 14px;background:#111;color:#d6ad55;border:0;text-align:left;font-size:14px;font-weight:900;letter-spacing:.06em;cursor:pointer";
+    const titleText=document.createElement("span");titleText.textContent=title;
+    const indicator=document.createElement("span");indicator.textContent="＋";indicator.setAttribute("aria-hidden","true");
+    toggle.append(titleText,indicator);
+    const content=document.createElement("div");content.hidden=true;content.style.cssText="padding:4px 14px 12px;background:#090909";
+    if(!list.length){const empty=document.createElement("p");empty.className="fighter-profile-bio";empty.style.margin="10px 0";empty.textContent=emptyText;content.appendChild(empty);}
     list.forEach(video=>{
       const item=document.createElement("div");item.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #383020";
       const label=document.createElement("span");label.style.cssText="color:#eee;font-size:13px;font-weight:700";label.textContent=video.title||"ZERO43 video";
       const watch=document.createElement("button");watch.type="button";watch.className="fighter-profile-button";watch.style.cssText="width:auto;min-width:88px;margin:0;padding:9px 12px";watch.textContent="WATCH";
-      watch.addEventListener("click",()=>openPlayer(video));item.append(label,watch);section.appendChild(item);
+      watch.addEventListener("click",()=>openPlayer(video));item.append(label,watch);content.appendChild(item);
     });
-    panel.appendChild(section);
+    toggle.addEventListener("click",()=>{
+      const expanded=toggle.getAttribute("aria-expanded")==="true";
+      toggle.setAttribute("aria-expanded",String(!expanded));
+      content.hidden=expanded;
+      indicator.textContent=expanded?"＋":"−";
+    });
+    section.append(toggle,content);panel.appendChild(section);
   }
   addFighterVideoSection("TRAINING DRILLS",trainingVideos,"No training drills have been published for this fighter yet.");
   addFighterVideoSection("FIGHT HIGHLIGHTS",highlightVideos,"No fight highlights have been published for this fighter yet.");
