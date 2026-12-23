@@ -117,7 +117,7 @@ n {padding:30px 5% 80px}
 #player {display:none;background:#111;padding:20px;margin:20px 0;border:1px solid var(--gold);border-radius:6px}
 #player iframe,#player video {width:100%;aspect-ratio:16/9;border:0;background:#000}
 .zero43-rights-slide{position:absolute;z-index:30;left:0;right:0;bottom:12%;min-height:42px;overflow:hidden;display:flex;align-items:center;background:linear-gradient(90deg,rgba(8,8,8,.97),rgba(30,25,15,.97),rgba(8,8,8,.97));border-top:1px solid #d6ad55;border-bottom:1px solid #d6ad55;box-shadow:0 5px 22px rgba(0,0,0,.55)}
-.zero43-rights-slide a{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;color:#f6e4b5;text-decoration:none;font-size:clamp(12px,1.5vw,15px);font-weight:700;letter-spacing:.045em;padding:12px 0;animation:zero43RightsMarquee 18s linear forwards}
+.zero43-rights-slide a{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;color:#f6e4b5;text-decoration:none;font-size:clamp(12px,1.5vw,15px);font-weight:700;letter-spacing:.045em;padding:12px 0;animation:zero43RightsMarquee 14s linear forwards}
 .zero43-rights-slide .rights-tag{color:#d6ad55;letter-spacing:.12em}
 @keyframes zero43RightsMarquee{0%{transform:translateX(100vw)}100%{transform:translateX(-100%)}}
 #playerFrame{position:relative;overflow:hidden}
@@ -5005,11 +5005,11 @@ function openPlayer(video,fromPopState=false) {
       anchor.setAttribute("aria-label","Open original source website");
       const tag = document.createElement("span"); tag.className = "rights-tag"; tag.textContent = "SOURCE & RIGHTS";
       const message = document.createElement("span");
-      message.textContent = "This video is published by " + owner + ". ZERO43 is sharing a link to the original source — visit " + owner + " for the original content.";
+      message.textContent = "Content rights remain with " + owner + ". ZERO43 is sharing a link to the original source — visit " + owner + " for the original content.";
       const action = document.createElement("span"); action.className = "rights-tag"; action.textContent = "VISIT OFFICIAL SOURCE ↗";
       anchor.append(tag,message,action); strip.appendChild(anchor); frame.appendChild(strip);
       if(zero43RightsTickerTimeout) clearTimeout(zero43RightsTickerTimeout);
-      zero43RightsTickerTimeout = setTimeout(() => strip.remove(),6500);
+      zero43RightsTickerTimeout = setTimeout(() => strip.remove(),14500);
     };
     const intervalSeconds = Math.min(120,Math.max(10,Number(video.rightsInterval || 20)));
     showRightsSlide();
