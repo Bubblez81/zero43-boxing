@@ -1663,6 +1663,24 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
 #mainNavigation .nav-icon-premium{width:27px;height:22px;flex-basis:27px;stroke-width:1.45}
 #mainNavigation button:hover .nav-icon,#mainNavigation button:focus-visible .nav-icon,#mainNavigation button.active .nav-icon{stroke:#D7B875;filter:drop-shadow(0 0 3px rgba(215,184,117,.28))}
 @media(max-width:560px){#mainNavigation .nav-icon{width:20px;height:20px;flex-basis:20px}#mainNavigation .nav-icon-premium{width:25px;height:21px;flex-basis:25px}}
+
+/* ZERO43 LARGE FIGHTER PHOTOGRAPH PRESENTATION — desktop, Android and iPhone */
+.fighter-profile-top{grid-template-columns:minmax(300px,1fr) minmax(0,1.1fr);gap:28px;align-items:center}
+.fighter-profile-photo{display:block;width:100%;height:clamp(440px,48vw,600px);max-height:600px;aspect-ratio:4/5;object-fit:contain;object-position:center;background:linear-gradient(145deg,#171717,#080808);border:1px solid #b18b45;border-radius:7px;box-shadow:0 12px 34px rgba(0,0,0,.42),0 0 20px rgba(214,173,85,.12)}
+.fighter-profile-placeholder{min-height:440px}
+.promoter-boxer-photo{width:124px;height:148px;flex:0 0 124px;object-fit:contain;background:#101010;border:1px solid #b9954b;border-radius:7px}
+.zero43-fighter-search-result img{width:92px!important;height:110px!important;flex:0 0 92px!important;object-fit:contain!important;background:#101010!important;border:1px solid #b9954b!important}
+@media(max-width:700px){
+ .fighter-profile-top{grid-template-columns:minmax(0,1fr);gap:18px}
+ .fighter-profile-photo{width:100%;height:min(62svh,560px);min-height:360px;max-height:560px;aspect-ratio:4/5;object-fit:contain}
+ .fighter-profile-placeholder{min-height:360px}
+ .promoter-boxer-photo{width:112px;height:136px;flex:0 0 112px}
+}
+@media(max-width:380px){
+ .fighter-profile-photo{height:min(58svh,500px);min-height:320px}
+ .fighter-profile-placeholder{min-height:320px}
+}
+
 </style>
 </head>
 
