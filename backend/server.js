@@ -3,7 +3,7 @@ const express = require("express");
 const { Pool } = require("pg");
 const cors = require("cors");
 const helmet = require("helmet");
-const { S3Client, PutObjectCommand, GetObjectCommand } = require("@aws-sdk/client-s3");
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
 const BSA_NOVEMBER_2026_RANKINGS = require("./data/bsa-rankings-2026-11");
 const {
   randomUUID,
@@ -3508,6 +3508,73 @@ function validZero43MediaKey(key) {
     ZERO43_MEDIA_PREFIXES.some(prefix => key.startsWith(prefix));
 }
 
+// Extract only media objects owned by this ZERO43 R2 bucket. External URLs,
+// Supabase Storage URLs and arbitrary website images are never deleted here.
+function zero43R2KeyFromUrl(value) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.pathname !== "/api/media") return null;
+    const key = parsed.searchParams.get("key");
+    return validZero43MediaKey(key) ? key : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function collectZero43MediaUrls(value, found = []) {
+  if (typeof value === "string") {
+    if (zero43R2KeyFromUrl(value)) found.push(value);
+  } else if (Array.isArray(value)) {
+    value.forEach(item => collectZero43MediaUrls(item, found));
+  } else if (value && typeof value === "object") {
+    Object.values(value).forEach(item => collectZero43MediaUrls(item, found));
+  }
+  return found;
+}
+
+// Delete only after the database record has gone, and only if no remaining
+// ZERO43 record references the same R2 object. This protects shared images.
+async function deleteUnreferencedZero43Media(values) {
+  if (!r2Client) return { deleted: [], retained: [], failed: [] };
+  const urls = [...new Set(values.flatMap(value => collectZero43MediaUrls(value)))];
+  const keys = [...new Set(urls.map(zero43R2KeyFromUrl).filter(Boolean))];
+  const result = { deleted: [], retained: [], failed: [] };
+
+  for (const key of keys) {
+    const url = urls.find(value => zero43R2KeyFromUrl(value) === key);
+    try {
+      const refs = await pool.query(`
+        SELECT EXISTS (
+          SELECT 1 FROM zero43_content
+          WHERE media_url = $1 OR thumbnail_url = $1
+             OR COALESCE(metadata::text, '') LIKE '%' || $1 || '%'
+          UNION ALL
+          SELECT 1 FROM zero43_fighters WHERE photo_url = $1
+          UNION ALL
+          SELECT 1 FROM zero43_national_fighters WHERE photo_url = $1
+          UNION ALL
+          SELECT 1 FROM zero43_events WHERE poster_url = $1
+          UNION ALL
+          SELECT 1 FROM zero43_sponsors WHERE logo_url = $1
+          UNION ALL
+          SELECT 1 FROM zero43_industry_profiles WHERE photo_url = $1
+        ) AS in_use
+      `, [url]);
+      if (refs.rows[0]?.in_use) {
+        result.retained.push(key);
+        continue;
+      }
+      await r2Client.send(new DeleteObjectCommand({ Bucket: R2_BUCKET_NAME, Key: key }));
+      result.deleted.push(key);
+    } catch (error) {
+      console.error("ZERO43 R2 cleanup failed for", key, error.message);
+      result.failed.push(key);
+    }
+  }
+  return result;
+}
+
 // Public read proxy: the R2 bucket itself remains private.
 app.get("/api/media", async (req, res) => {
   if (!r2Client) return sendError(res, 503, "Media storage is not configured.");
@@ -3921,17 +3988,19 @@ app.delete(
       const result = await pool.query(
         `DELETE FROM zero43_content
          WHERE id = $1
-         RETURNING id`,
+         RETURNING *`,
         [req.params.id]
       );
 
       if (result.rows.length === 0) {
         return sendError(res, 404, "Content not found.");
       }
+      const cleanup = await deleteUnreferencedZero43Media([result.rows[0].media_url, result.rows[0].thumbnail_url, result.rows[0].metadata]);
 
       res.json({
         success: true,
-        deleted_id: result.rows[0].id
+        deleted_id: result.rows[0].id,
+        storage_cleanup: cleanup
       });
 
     } catch (error) {
@@ -5155,7 +5224,7 @@ function nationalData(d){
 app.get("/api/admin/network/national-fighters",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const q=nationalKey(req.query.q),div=String(req.query.division||"").trim(),v=String(req.query.verification||"verified"),args=[],w=[];if(q){args.push("%"+q+"%");w.push("(normalized_name ILIKE $1 OR LOWER(COALESCE(ring_name,'')) ILIKE $1 OR LOWER(COALESCE(location,'')) ILIKE $1 OR LOWER(COALESCE(weight_division,'')) ILIKE $1)");}if(div){args.push("%"+div.toLowerCase()+"%");w.push("LOWER(COALESCE(weight_division,'')) ILIKE $"+args.length);}if(v!=="all"){args.push(v);w.push("verification_status=$"+args.length);}const r=await pool.query("SELECT id,full_name,ring_name,biography,gender,career_type,weight_division,location,stance,wins,losses,draws,no_contests,ko_wins,(wins+losses+draws+no_contests) AS total_bouts,verification_status,source_url,source_name,source_checked_at,private_notes,photo_url,promoter,trainer,manager,coach,gym,federation,profile_url FROM zero43_national_fighters "+(w.length?"WHERE "+w.join(" AND "):"")+" ORDER BY CASE verification_status WHEN 'verified' THEN 0 WHEN 'in_review' THEN 1 WHEN 'unverified' THEN 2 ELSE 3 END,normalized_name LIMIT 300",args);res.json({success:true,data:r.rows});}catch(e){console.error(e);return sendError(res,500,"Unable to search private fighter records.");}});
 app.post("/api/admin/network/national-fighters",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const d=nationalData(req.body||{}),key=nationalKey(d.name),dupe=await pool.query("SELECT id,full_name,weight_division FROM zero43_national_fighters WHERE normalized_name=$1 OR ($2<>'' AND profile_url=$2) LIMIT 2",[key,d.profile,d.ring]);if(dupe.rows.length)return res.status(409).json({success:false,error:"This fighter name is already in the Vault. Open the existing record and edit it instead of creating a duplicate.",duplicate:dupe.rows[0]});const r=await pool.query("INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,stance,wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,source_name,source_checked_at,private_notes,photo_url,promoter,trainer,manager,coach,gym,federation,profile_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,NOW(),$19,$20,$21,$22,$23,$24,$25,$26,$27,$28) RETURNING *",[randomUUID(),d.name,key,d.ring,d.gender,d.career,d.division,d.location,d.stance,d.wins,d.losses,d.draws,d.nc,d.ko,d.biography,d.verify,d.source,d.sourceName,d.notes,d.photo,d.promoter,d.trainer,d.manager,d.coach,d.gym,d.federation,d.profile]);res.status(201).json({success:true,data:r.rows[0]});}catch(e){return sendError(res,400,e.message);}});
 app.put("/api/admin/network/national-fighters/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const d=nationalData(req.body||{}),key=nationalKey(d.name),dupe=await pool.query("SELECT id FROM zero43_national_fighters WHERE (normalized_name=$1 OR ($2<>'' AND profile_url=$2)) AND id<>$3 LIMIT 1",[key,d.profile,req.params.id]);if(dupe.rows.length)return sendError(res,409,"Another Vault record already uses this fighter name. Check it before saving to prevent duplicates.");const r=await pool.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name=$4,gender=$5,career_type=$6,weight_division=$7,location=$8,stance=$9,wins=$10,losses=$11,draws=$12,no_contests=$13,ko_wins=$14,biography=$15,verification_status=$16,source_url=$17,source_name=$18,source_checked_at=NOW(),private_notes=$19,photo_url=$20,promoter=$21,trainer=$22,manager=$23,coach=$24,gym=$25,federation=$26,profile_url=$27,updated_at=NOW() WHERE id=$1 RETURNING *",[req.params.id,d.name,key,d.ring,d.gender,d.career,d.division,d.location,d.stance,d.wins,d.losses,d.draws,d.nc,d.ko,d.biography,d.verify,d.source,d.sourceName,d.notes,d.photo,d.promoter,d.trainer,d.manager,d.coach,d.gym,d.federation,d.profile]);if(!r.rows.length)return sendError(res,404,"Private fighter not found.");res.json({success:true,data:r.rows[0]});}catch(e){return sendError(res,400,e.message);}});
-app.delete("/api/admin/network/national-fighters/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const r=await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1 RETURNING id",[req.params.id]);if(!r.rows.length)return sendError(res,404,"Private fighter not found.");res.json({success:true});}catch(e){return sendError(res,500,"Unable to delete private fighter.");}});
+app.delete("/api/admin/network/national-fighters/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const r=await pool.query("DELETE FROM zero43_national_fighters WHERE id=$1 RETURNING *",[req.params.id]);if(!r.rows.length)return sendError(res,404,"Private fighter not found.");const cleanup=await deleteUnreferencedZero43Media([r.rows[0].photo_url]);res.json({success:true,storage_cleanup:cleanup});}catch(e){console.error("Private fighter deletion failed:",e.message);return sendError(res,500,"Unable to delete private fighter.");}});
 app.get("/api/admin/network/national-fighters/biography-worklist",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const r=await pool.query("SELECT id,full_name,ring_name,gender,career_type,weight_division,location,wins,losses,draws,no_contests,ko_wins,biography,source_url,source_name,profile_url FROM zero43_national_fighters WHERE verification_status<>'rejected' ORDER BY LOWER(full_name) LIMIT 1000");const missing=r.rows.filter(x=>!String(x.biography||"").trim());res.json({success:true,total:r.rows.length,missing_count:missing.length,data:missing});}catch(e){console.error("Biography worklist failed:",e.message);return sendError(res,500,"Unable to prepare biography worklist.");}});
 app.post("/api/admin/network/national-fighters/import-preview",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const rows=Array.isArray(req.body?.rows)?req.body.rows:[];if(!rows.length||rows.length>1000)return sendError(res,400,"Provide 1 to 1,000 rows.");const importable=[],duplicates=[],invalid=[],seen=new Set();for(const raw of rows){try{const d=nationalData(raw),key=nationalKey(d.name);if(seen.has(key)){duplicates.push({full_name:d.name,reason:"Repeated fighter name in this CSV; only one row per fighter is allowed."});continue;}seen.add(key);const found=await pool.query("SELECT id,full_name,weight_division FROM zero43_national_fighters WHERE normalized_name=$1 OR ($2<>'' AND profile_url=$2) ORDER BY created_at LIMIT 2",[key,d.profile,d.ring]);if(found.rows.length>1){duplicates.push({full_name:d.name,reason:"More than one existing Vault record has this name. Resolve the existing records manually; no change will be made."});continue;}importable.push({...d,import_action:found.rows.length?"update":"new",existing_id:found.rows[0]?.id||null,existing_name:found.rows[0]?.full_name||null});}catch(e){invalid.push({full_name:String(raw.full_name||""),reason:e.message});}}res.json({success:true,importable,duplicates,invalid});}catch(e){return sendError(res,500,"Unable to preview import.");}});
 app.post("/api/admin/network/national-fighters/import",verifySupabaseUser,requireAdmin,async(req,res)=>{const client=await pool.connect();try{const rows=Array.isArray(req.body?.rows)?req.body.rows:[];if(!rows.length||rows.length>1000){client.release();return sendError(res,400,"Provide 1 to 1,000 rows.");}await client.query("BEGIN");let imported=0,updated=0,skipped=0;const seen=new Set();for(const raw of rows){const d=nationalData(raw),key=nationalKey(d.name);if(seen.has(key)){skipped++;continue;}seen.add(key);const found=await client.query("SELECT * FROM zero43_national_fighters WHERE normalized_name=$1 OR ($2<>'' AND profile_url=$2) ORDER BY created_at LIMIT 2",[key,d.profile,d.ring]);if(found.rows.length>1)throw Error("Multiple existing Vault records match "+d.name+". Import stopped safely; no partial changes were saved.");if(found.rows.length){const old=found.rows[0],keep=(field,value,prior)=>raw[field]===undefined||String(raw[field]).trim()===""?prior:value;d.ring=keep("ring_name",d.ring,old.ring_name||"");d.gender=keep("gender",d.gender,old.gender||"");d.career=keep("career_type",d.career,old.career_type||"unknown");d.division=keep("weight_division",d.division,old.weight_division||"");d.location=keep("location",d.location,old.location||"");d.stance=keep("stance",d.stance,old.stance||"");d.wins=keep("wins",d.wins,old.wins);d.losses=keep("losses",d.losses,old.losses);d.draws=keep("draws",d.draws,old.draws);d.nc=keep("no_contests",d.nc,old.no_contests);d.ko=keep("ko_wins",d.ko,old.ko_wins);d.biography=keep("biography",d.biography,old.biography||"");d.verify=keep("verification_status",d.verify,old.verification_status||"unverified");d.source=keep("source_url",d.source,old.source_url||"");d.sourceName=keep("source_name",d.sourceName,old.source_name||"");d.notes=keep("private_notes",d.notes,old.private_notes||"");d.photo=keep("photo_url",d.photo,old.photo_url||"");d.promoter=keep("promoter",d.promoter,old.promoter||"");d.trainer=keep("trainer",d.trainer,old.trainer||"");d.manager=keep("manager",d.manager,old.manager||"");d.coach=keep("coach",d.coach,old.coach||"");d.gym=keep("gym",d.gym,old.gym||"");d.federation=keep("federation",d.federation,old.federation||"");d.profile=keep("profile_url",d.profile,old.profile_url||"");await client.query("UPDATE zero43_national_fighters SET full_name=$2,normalized_name=$3,ring_name=$4,gender=$5,career_type=$6,weight_division=$7,location=$8,stance=$9,wins=$10,losses=$11,draws=$12,no_contests=$13,ko_wins=$14,biography=CASE WHEN $15='' THEN biography ELSE $15 END,verification_status=$16,source_url=$17,source_name=$18,source_checked_at=NOW(),private_notes=CASE WHEN $19='' THEN private_notes ELSE $19 END,photo_url=CASE WHEN $20='' THEN photo_url ELSE $20 END,promoter=$21,trainer=$22,manager=$23,coach=$24,gym=$25,federation=$26,profile_url=$27,updated_at=NOW() WHERE id=$1",[found.rows[0].id,d.name,key,d.ring,d.gender,d.career,d.division,d.location,d.stance,d.wins,d.losses,d.draws,d.nc,d.ko,d.biography,d.verify,d.source,d.sourceName,d.notes,d.photo,d.promoter,d.trainer,d.manager,d.coach,d.gym,d.federation,d.profile]);updated++;}else{await client.query("INSERT INTO zero43_national_fighters(id,full_name,normalized_name,ring_name,gender,career_type,weight_division,location,stance,wins,losses,draws,no_contests,ko_wins,biography,verification_status,source_url,source_name,source_checked_at,private_notes,photo_url,promoter,trainer,manager,coach,gym,federation,profile_url) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,NOW(),$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)",[randomUUID(),d.name,key,d.ring,d.gender,d.career,d.division,d.location,d.stance,d.wins,d.losses,d.draws,d.nc,d.ko,d.biography,d.verify,d.source,d.sourceName,d.notes,d.photo,d.promoter,d.trainer,d.manager,d.coach,d.gym,d.federation,d.profile]);imported++;}}await client.query("COMMIT");res.status(201).json({success:true,imported,updated,skipped});}catch(e){await client.query("ROLLBACK");return sendError(res,400,e.message);}finally{client.release();}});
@@ -5539,9 +5608,10 @@ app.put("/api/admin/network/fighters/:id", verifySupabaseUser, requireAdmin, asy
 
 app.delete("/api/admin/network/fighters/:id", verifySupabaseUser, requireAdmin, async (req,res) => {
   try {
-    const result=await pool.query("DELETE FROM zero43_fighters WHERE id=$1 RETURNING id",[req.params.id]);
+    const result=await pool.query("DELETE FROM zero43_fighters WHERE id=$1 RETURNING *",[req.params.id]);
     if(!result.rows.length) return sendError(res,404,"Fighter profile not found.");
-    res.json({success:true,deleted_id:result.rows[0].id});
+    const cleanup=await deleteUnreferencedZero43Media([result.rows[0].photo_url]);
+    res.json({success:true,deleted_id:result.rows[0].id,storage_cleanup:cleanup});
   } catch(error) {
     console.error("Fighter deletion failed:",error.message);
     return sendError(res,500,"Unable to delete fighter profile.");
@@ -5603,9 +5673,10 @@ app.put("/api/admin/network/events/:id", verifySupabaseUser, requireAdmin, async
 
 app.delete("/api/admin/network/events/:id", verifySupabaseUser, requireAdmin, async (req,res) => {
   try {
-    const result=await pool.query("DELETE FROM zero43_events WHERE id=$1 RETURNING id",[req.params.id]);
+    const result=await pool.query("DELETE FROM zero43_events WHERE id=$1 RETURNING *",[req.params.id]);
     if(!result.rows.length) return sendError(res,404,"Boxing event not found.");
-    res.json({success:true,deleted_id:result.rows[0].id});
+    const cleanup=await deleteUnreferencedZero43Media([result.rows[0].poster_url]);
+    res.json({success:true,deleted_id:result.rows[0].id,storage_cleanup:cleanup});
   } catch(error) {
     console.error("Event deletion failed:",error.message);
     return sendError(res,500,"Unable to delete boxing event.");
@@ -5616,7 +5687,7 @@ app.delete("/api/admin/network/events/:id", verifySupabaseUser, requireAdmin, as
 app.get("/api/admin/network/sponsors",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const r=await pool.query("SELECT * FROM zero43_sponsors ORDER BY display_order,name");res.json({success:true,data:r.rows});}catch(e){return sendError(res,500,"Unable to load sponsors.");}});
 app.post("/api/admin/network/sponsors",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const d=req.body||{},name=String(d.name||"").trim().slice(0,180);if(name.length<2)return sendError(res,400,"Sponsor name is required.");const r=await pool.query("INSERT INTO zero43_sponsors(id,name,description,logo_url,website_url,display_order,status) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *",[randomUUID(),name,String(d.description||"").slice(0,1500),String(d.logo_url||"").slice(0,2000),String(d.website_url||"").slice(0,2000),Number(d.display_order)||0,d.status==="published"?"published":"draft"]);res.status(201).json({success:true,data:r.rows[0]});}catch(e){console.error(e);return sendError(res,500,"Unable to save sponsor.");}});
 app.put("/api/admin/network/sponsors/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const d=req.body||{},r=await pool.query("UPDATE zero43_sponsors SET name=COALESCE($2,name),description=COALESCE($3,description),logo_url=COALESCE($4,logo_url),website_url=COALESCE($5,website_url),display_order=COALESCE($6,display_order),status=COALESCE($7,status),updated_at=NOW() WHERE id=$1 RETURNING *",[req.params.id,d.name??null,d.description??null,d.logo_url??null,d.website_url??null,d.display_order===undefined?null:Number(d.display_order),d.status??null]);if(!r.rows.length)return sendError(res,404,"Sponsor not found.");res.json({success:true,data:r.rows[0]});}catch(e){console.error(e);return sendError(res,500,"Unable to update sponsor.");}});
-app.delete("/api/admin/network/sponsors/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const r=await pool.query("DELETE FROM zero43_sponsors WHERE id=$1 RETURNING id",[req.params.id]);if(!r.rows.length)return sendError(res,404,"Sponsor not found.");res.json({success:true,deleted_id:r.rows[0].id});}catch(e){console.error(e);return sendError(res,500,"Unable to delete sponsor.");}});
+app.delete("/api/admin/network/sponsors/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{try{const r=await pool.query("DELETE FROM zero43_sponsors WHERE id=$1 RETURNING *",[req.params.id]);if(!r.rows.length)return sendError(res,404,"Sponsor not found.");const cleanup=await deleteUnreferencedZero43Media([r.rows[0].logo_url]);res.json({success:true,deleted_id:r.rows[0].id,storage_cleanup:cleanup});}catch(e){console.error(e);return sendError(res,500,"Unable to delete sponsor.");}});
 
 
 /* ZERO43 INDUSTRY DIRECTORY: PROMOTERS, MATCHMAKERS AND BOXING PROFESSIONALS */
@@ -5662,8 +5733,8 @@ app.put("/api/admin/network/industry/:id",verifySupabaseUser,requireAdmin,async(
   } catch(e){console.error("Industry profile update failed:",e.message);return sendError(res,500,"Unable to update industry profile.");}
 });
 app.delete("/api/admin/network/industry/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
-  try {const r=await pool.query("DELETE FROM zero43_industry_profiles WHERE id=$1 RETURNING id",[req.params.id]);if(!r.rows.length)return sendError(res,404,"Industry profile not found.");res.json({success:true,deleted_id:r.rows[0].id});}
-  catch(e){return sendError(res,500,"Unable to delete industry profile.");}
+  try {const r=await pool.query("DELETE FROM zero43_industry_profiles WHERE id=$1 RETURNING *",[req.params.id]);if(!r.rows.length)return sendError(res,404,"Industry profile not found.");const cleanup=await deleteUnreferencedZero43Media([r.rows[0].photo_url]);res.json({success:true,deleted_id:r.rows[0].id,storage_cleanup:cleanup});}
+  catch(e){console.error("Industry profile deletion failed:",e.message);return sendError(res,500,"Unable to delete industry profile.");}
 });
 
 
