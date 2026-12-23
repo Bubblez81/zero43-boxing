@@ -3592,7 +3592,12 @@ app.get("/api/admin/storage/audit", verifySupabaseUser, requireAdmin, async (req
     `);
     const referencedKeys = new Set();
     for (const row of refs.rows) {
-      for (const url of collectZero43MediaUrls(row.value)) {
+      let value = row.value;
+      // metadata is selected as text for the UNION; parse JSON so nested media URLs are counted.
+      if (typeof value === "string" && /^[\\s]*[\\[{]/.test(value)) {
+        try { value = JSON.parse(value); } catch (_) {}
+      }
+      for (const url of collectZero43MediaUrls(value)) {
         const key = zero43R2KeyFromUrl(url);
         if (key) referencedKeys.add(key);
       }
