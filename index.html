@@ -1953,6 +1953,21 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
     <button class="admin-btn" onclick="logout()">LOG OUT</button>
 
     <hr style="border-color:#444;margin:25px 0">
+    <section id="fighterMediaAdmin" style="padding:16px;margin:0 0 24px;background:#101010;border:1px solid #806333;border-radius:6px">
+      <h3 style="color:var(--gold);margin-bottom:10px">FIGHTER MEDIA MANAGER</h3>
+      <p class="admin-note">Upload short videos directly to an individual Boxer Vault profile. Choose a fighter, select Fight Highlights or Training Drills, and manage that fighter's clips here. Maximum duration: 50 seconds per clip.</p>
+      <div class="field"><label>SELECT FIGHTER</label><select id="fmFighter"><option value="">Loading Boxer Vault...</option></select></div>
+      <div class="field"><label>CONTENT TYPE</label><select id="fmType"><option value="FIGHT HIGHLIGHTS">FIGHT HIGHLIGHTS</option><option value="TRAINING DRILLS">TRAINING DRILLS</option></select></div>
+      <div class="field"><label>VIDEO TITLE</label><input id="fmTitle" maxlength="180" placeholder="e.g. Ring movement drill / Fight highlights"></div>
+      <div class="field"><label>UPLOAD VIDEO (MAXIMUM 50 SECONDS)</label><input id="fmFile" type="file" accept="video/*"><p class="admin-note">Videos longer than 50 seconds will be rejected. Upload a video file; links are not used for individual fighter clips.</p></div>
+      <div class="field"><label>DESCRIPTION (OPTIONAL)</label><textarea id="fmDescription" rows="2" maxlength="1000" placeholder="Short description"></textarea></div>
+      <p id="fmStatus" role="status" style="font-size:13px"></p>
+      <button class="admin-btn" id="fmPublish" type="button" onclick="publishFighterMedia()">PUBLISH TO FIGHTER PROFILE</button>
+      <hr style="border-color:#444;margin:22px 0">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h4 style="color:var(--gold);flex:1">EXISTING FIGHTER VIDEOS</h4><button class="admin-btn" type="button" onclick="loadFighterMediaAdmin()">REFRESH</button></div>
+      <div id="fmExisting"><p class="empty-message">Select a fighter to manage their videos.</p></div>
+    </section>
+
     <h3 style="color:var(--gold)">PUBLISHED CONTENT</h3>
     <div id="adminList"></div>
 
@@ -2361,6 +2376,10 @@ function mapDatabaseVideo(row) {
     rightsOwner:metadata.rights_owner || "",
     rightsUrl:metadata.rights_url || "",
     rightsInterval:Number(metadata.rights_interval_seconds || 20),
+    fighterId:String(metadata.fighter_id || ""),
+    fighterName:String(metadata.fighter_name || ""),
+    fighterMediaType:String(metadata.fighter_media_type || ""),
+    durationSeconds:Number(metadata.duration_seconds || 0),
     createdAt:row.published_at || row.created_at || "",
     "gideon buthelezi": "Gideon “Hardcore” Buthelezi is a South African professional boxer from Boipatong, Vanderbijlpark. A former IBO world champion and South African minimumweight titleholder, he has also held IBO titles in the junior-flyweight and junior-bantamweight divisions. Ink Sport reported a pre-fight record of 23 wins, seven losses and five knockouts before his December 2026 contest in KuGompo City. He defeated Trevor Nghonyama over six rounds at the Orient Theatre, taking the reported record to 24 wins and seven losses. The reports reviewed do not independently confirm his current trainer, manager or gym. His ring name “Hardcore” is documented by Ink Sport.",
     "trevor nghonyama": "Trevor Nghonyama is a South African professional boxer from Gauteng. Ink Sport reported that he entered his December 2026 contest against former world champion Gideon Buthelezi with five wins, five losses and one stoppage victory. Buthelezi won their six-round contest in KuGompo City. Based on the reported pre-fight record and that result, Nghonyama’s record becomes five wins and six losses, with one knockout. A publicly documented ring nickname, current trainer, manager and gym could not be independently confirmed in the sources reviewed.",
@@ -3710,12 +3729,13 @@ fetch(`${API_BASE_URL}/api/network/fighters/${encodeURIComponent(f.id)}/fights`)
   teamSection.append(teamTabs,teamDetail);
   showTeamDetail(0);
   const matchedVideos=(videos||[]).filter(v=>{
+    if(v.fighterId) return String(v.fighterId)===String(f.id);
     const haystack=[v.title,v.description,v.boxer_name,v.fighter_name].filter(Boolean).join(" ").toLowerCase();
     const names=[f.full_name,f.ring_name].filter(Boolean).map(x=>String(x).toLowerCase());
     return names.some(name=>name.length>2&&haystack.includes(name));
   });
-  const trainingVideos=matchedVideos.filter(v=>String(v.category||"").toUpperCase()==="TRAINING");
-  const highlightVideos=matchedVideos.filter(v=>["FEATURED","LIVE","VIDEOS"].includes(String(v.category||"").toUpperCase()) && !isLiveFightHighlight(v));
+  const trainingVideos=matchedVideos.filter(v=>v.fighterMediaType==="TRAINING DRILLS" || (!v.fighterMediaType && String(v.category||"").toUpperCase()==="TRAINING"));
+  const highlightVideos=matchedVideos.filter(v=>v.fighterMediaType==="FIGHT HIGHLIGHTS" || (!v.fighterMediaType && ["FEATURED","LIVE","VIDEOS"].includes(String(v.category||"").toUpperCase()) && !isLiveFightHighlight(v)));
   function addFighterVideoSection(title,list,emptyText){
     const section=document.createElement("section");section.className="fighter-profile-section";
     const heading=document.createElement("h3");heading.textContent=title;section.appendChild(heading);
@@ -6220,6 +6240,117 @@ async function saveFightHistory(){
   catch(error){status.textContent=error.message;}
   finally{button.disabled=false;button.textContent="SAVE FIGHT RECORD";}
 }
+/* FIGHTER MEDIA MANAGER — reusable for every National Boxer Vault profile */
+let fighterMediaAdminCache=[];
+async function loadFighterMediaAdmin(){
+  const status=document.getElementById("fmStatus"),select=document.getElementById("fmFighter"),list=document.getElementById("fmExisting");
+  if(!select||!list||!isAdmin||!isPrivateAdminRoute())return;
+  try{
+    const [fighters,content]=await Promise.all([
+      networkAdminRequest("/api/admin/fighter-media/fighters"),
+      networkAdminRequest("/api/admin/content")
+    ]);
+    const selected=select.value;
+    select.innerHTML='<option value="">Select a boxer</option>';
+    (fighters.data||[]).forEach(f=>{
+      const option=document.createElement("option");option.value=f.id;
+      option.textContent=f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")+(f.weight_division?" · "+f.weight_division:"");
+      select.appendChild(option);
+    });
+    if(selected)select.value=selected;
+    fighterMediaAdminCache=content.data||[];
+    renderFighterMediaAdminList();
+    if(status)status.textContent="";
+  }catch(error){
+    if(status)status.textContent="Could not load Boxer Vault media manager: "+error.message;
+    list.textContent="Unable to load fighter media.";
+  }
+}
+function renderFighterMediaAdminList(){
+  const select=document.getElementById("fmFighter"),list=document.getElementById("fmExisting");
+  if(!select||!list)return;
+  const fighterId=select.value;
+  list.innerHTML="";
+  if(!fighterId){list.textContent="Select a fighter to manage their videos.";return;}
+  const items=fighterMediaAdminCache.filter(item=>String(item.metadata?.fighter_id||"")===String(fighterId));
+  if(!items.length){list.textContent="No Fight Highlights or Training Drills have been added for this boxer yet.";return;}
+  items.forEach(item=>{
+    const row=document.createElement("div");row.style.cssText="padding:12px 0;border-top:1px solid #3a3020;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap";
+    const info=document.createElement("div");info.style.cssText="min-width:0;flex:1";
+    const title=document.createElement("strong");title.textContent=item.title||"Fighter video";
+    const meta=document.createElement("p");meta.style.cssText="color:#aaa;font-size:12px;margin:5px 0";meta.textContent=(item.metadata?.fighter_media_type||"FIGHTER VIDEO")+" · "+Number(item.metadata?.duration_seconds||0).toFixed(1)+" sec";
+    info.append(title,meta);
+    const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
+    const replace=document.createElement("button");replace.className="admin-btn";replace.type="button";replace.textContent="REPLACE VIDEO";
+    replace.onclick=()=>replaceFighterMedia(item.id);
+    const remove=document.createElement("button");remove.className="admin-btn";remove.type="button";remove.textContent="DELETE";
+    remove.onclick=()=>deleteFighterMedia(item.id);
+    actions.append(replace,remove);row.append(info,actions);list.appendChild(row);
+  });
+}
+function readFighterVideoDuration(file){
+  return new Promise((resolve,reject)=>{
+    if(!file||!file.type.startsWith("video/")){reject(new Error("Choose a valid video file."));return;}
+    const url=URL.createObjectURL(file),video=document.createElement("video");
+    video.preload="metadata";
+    video.onloadedmetadata=()=>{const duration=Number(video.duration);URL.revokeObjectURL(url);if(!Number.isFinite(duration)||duration<=0){reject(new Error("Could not read this video's duration."));return;}if(duration>50.05){reject(new Error("This video is "+duration.toFixed(1)+" seconds. The maximum allowed is 50 seconds."));return;}resolve(duration);};
+    video.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Could not read this video. Please choose another file."));};
+    video.src=url;
+  });
+}
+async function publishFighterMedia(){
+  const fighterId=document.getElementById("fmFighter")?.value,type=document.getElementById("fmType")?.value,title=document.getElementById("fmTitle")?.value.trim(),file=document.getElementById("fmFile")?.files?.[0],description=document.getElementById("fmDescription")?.value.trim()||"",status=document.getElementById("fmStatus"),button=document.getElementById("fmPublish");
+  if(!fighterId){status.textContent="Select a boxer first.";return;}
+  if(!title){status.textContent="Enter a video title.";return;}
+  if(!file){status.textContent="Choose a video file to upload.";return;}
+  button.disabled=true;button.textContent="CHECKING VIDEO...";status.style.color="#d6ad55";
+  try{
+    const duration=await readFighterVideoDuration(file);
+    const fighter=(await networkAdminRequest("/api/admin/fighter-media/fighters")).data.find(x=>String(x.id)===String(fighterId));
+    if(!fighter)throw new Error("The selected boxer could not be found in the Boxer Vault.");
+    status.textContent="Uploading video...";
+    const cleanName=file.name.replace(/[^a-zA-Z0-9._-]/g,"-").slice(-90);
+    const mediaUrl=await uploadZero43Media(file,"videos/fighter-media/"+fighterId+"/"+Date.now()+"-"+cleanName,{contentType:file.type||"video/mp4"});
+    const category=type==="TRAINING DRILLS"?"TRAINING":"VIDEOS";
+    const metadata={category,platform:"direct",uploaded:true,highlight_type:type==="FIGHT HIGHLIGHTS"?"FIGHT HIGHLIGHTS":"GENERAL",fighter_id:fighterId,fighter_name:fighter.full_name,fighter_media_type:type,duration_seconds:Number(duration.toFixed(2))};
+    await networkAdminRequest("/api/admin/content",{method:"POST",body:JSON.stringify({title,slug:makeSlug(title),content_type:"video",excerpt:description.slice(0,300),body:description,media_url:mediaUrl,thumbnail_url:null,status:"published",metadata})});
+    document.getElementById("fmTitle").value="";document.getElementById("fmDescription").value="";document.getElementById("fmFile").value="";
+    status.style.color="#75d68b";status.textContent="Published to the selected fighter's profile.";
+    await fetchPublicContent();await loadFighterMediaAdmin();
+  }catch(error){status.style.color="#ff7777";status.textContent=error.message||"Could not publish fighter video.";}
+  finally{button.disabled=false;button.textContent="PUBLISH TO FIGHTER PROFILE";}
+}
+async function replaceFighterMedia(id){
+  const item=fighterMediaAdminCache.find(x=>String(x.id)===String(id));if(!item)return;
+  const input=document.createElement("input");input.type="file";input.accept="video/*";
+  input.onchange=async()=>{
+    const file=input.files?.[0];if(!file)return;
+    const status=document.getElementById("fmStatus");status.style.color="#d6ad55";status.textContent="Checking replacement video...";
+    try{
+      const duration=await readFighterVideoDuration(file);
+      const cleanName=file.name.replace(/[^a-zA-Z0-9._-]/g,"-").slice(-90);
+      status.textContent="Uploading replacement...";
+      const url=await uploadZero43Media(file,"videos/fighter-media/"+item.metadata.fighter_id+"/"+Date.now()+"-"+cleanName,{contentType:file.type||"video/mp4"});
+      const metadata={...(item.metadata||{}),duration_seconds:Number(duration.toFixed(2)),uploaded:true,platform:"direct"};
+      await networkAdminRequest("/api/admin/content/"+encodeURIComponent(id),{method:"PUT",body:JSON.stringify({media_url:url,metadata})});
+      status.style.color="#75d68b";status.textContent="Video replaced successfully.";
+      await fetchPublicContent();await loadFighterMediaAdmin();
+    }catch(error){status.style.color="#ff7777";status.textContent="Replacement failed: "+error.message;}
+  };
+  input.click();
+}
+async function deleteFighterMedia(id){
+  const item=fighterMediaAdminCache.find(x=>String(x.id)===String(id));if(!item)return;
+  if(!confirm("Delete this video from "+(item.metadata?.fighter_name||"the fighter")+"'s profile? This cannot be undone."))return;
+  const status=document.getElementById("fmStatus");
+  try{
+    await networkAdminRequest("/api/admin/content/"+encodeURIComponent(id),{method:"DELETE"});
+    status.style.color="#75d68b";status.textContent="Fighter video deleted.";
+    await fetchPublicContent();await loadFighterMediaAdmin();
+  }catch(error){status.style.color="#ff7777";status.textContent="Could not delete video: "+error.message;}
+}
+document.addEventListener("change",event=>{if(event.target?.id==="fmFighter")renderFighterMediaAdminList();});
+
 /* ADMIN PUBLISHED CONTENT LIST */
 
 async function renderAdmin() {
