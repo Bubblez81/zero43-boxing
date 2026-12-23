@@ -116,6 +116,12 @@ n {padding:30px 5% 80px}
 /* VIDEO PLAYER */
 #player {display:none;background:#111;padding:20px;margin:20px 0;border:1px solid var(--gold);border-radius:6px}
 #player iframe,#player video {width:100%;aspect-ratio:16/9;border:0;background:#000}
+.zero43-rights-slide{position:absolute;z-index:30;left:0;right:0;bottom:12%;min-height:42px;overflow:hidden;display:flex;align-items:center;background:linear-gradient(90deg,rgba(8,8,8,.97),rgba(30,25,15,.97),rgba(8,8,8,.97));border-top:1px solid #d6ad55;border-bottom:1px solid #d6ad55;box-shadow:0 5px 22px rgba(0,0,0,.55)}
+.zero43-rights-slide a{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;color:#f6e4b5;text-decoration:none;font-size:clamp(12px,1.5vw,15px);font-weight:700;letter-spacing:.045em;padding:12px 0;animation:zero43RightsMarquee 18s linear forwards}
+.zero43-rights-slide .rights-tag{color:#d6ad55;letter-spacing:.12em}
+@keyframes zero43RightsMarquee{0%{transform:translateX(100vw)}100%{transform:translateX(-100%)}}
+#playerFrame{position:relative;overflow:hidden}
+@media(prefers-reduced-motion:reduce){.zero43-rights-slide a{animation:none;transform:none}}
 #player video {height:auto;max-height:75vh}
 #player h2 {margin:15px 0;color:var(--gold)}
 .close-player {background:#333;color:white;border:0;padding:10px 20px;margin-bottom:12px;border-radius:3px}
@@ -1776,6 +1782,22 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
       <input id="videoLink" type="url" placeholder="Paste YouTube, Facebook, TikTok or video URL">
       <p class="admin-note">Use this field for online video links. You can also upload a video file below. Select MANAGER ACADEMY in Category to publish a lesson inside Manager Desk.</p>
     </div>
+    <div class="field" id="videoRightsNoticeSettings" style="padding:14px;border:1px solid #806333;background:#101010;border-radius:4px">
+      <label style="display:flex;gap:10px;align-items:center;color:#f2d58b">
+        <input id="videoRightsNoticeEnabled" type="checkbox" style="width:18px;height:18px;accent-color:#d6ad55">
+        ENABLE PREMIUM SOURCE ATTRIBUTION SLIDE
+      </label>
+      <p class="admin-note">For externally linked videos only. A discreet gold-and-black message will slide across the player every 20 seconds and link visitors to the original publisher.</p>
+      <label for="videoRightsOwner">CONTENT OWNER / BROADCASTER</label>
+      <input id="videoRightsOwner" type="text" placeholder="e.g. SABC, SuperSport, promoter or rights holder" maxlength="100">
+      <label for="videoRightsUrl" style="margin-top:10px">OFFICIAL SOURCE WEBSITE / VIDEO LINK</label>
+      <input id="videoRightsUrl" type="url" placeholder="https://www.sabc.co.za/">
+      <label for="videoRightsInterval" style="margin-top:10px">SHOW MESSAGE EVERY</label>
+      <select id="videoRightsInterval">
+        <option value="20" selected>20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option>
+      </select>
+      <p class="admin-note">Suggested wording: “Original content belongs to SABC. ZERO43 is sharing a link to the original source. Visit SABC.” Only enable this when the owner/source details are accurate.</p>
+    </div>
     <div class="field">
       <label>OR UPLOAD A VIDEO FILE</label>
       <input type="file" id="videoFile" accept="video/*">
@@ -2179,6 +2201,8 @@ let currentViewer = null;
 let visitorName = "";
 let currentVideoId = null;
 let managerAcademyPhonePlayerOpen = false;
+let zero43RightsTickerInterval = null;
+let zero43RightsTickerTimeout = null;
 let managerAcademyPhoneContentDisplay = null;
 let managerAcademyNetworkDisplay = null;
 let anonymousInitPromise = null;
@@ -2333,6 +2357,10 @@ function mapDatabaseVideo(row) {
     liveStatus:metadata.live_status || "live",
     liveRegion:metadata.live_region || "international",
     liveSchedule:metadata.live_schedule || "",
+    rightsNoticeEnabled:metadata.rights_notice_enabled === true,
+    rightsOwner:metadata.rights_owner || "",
+    rightsUrl:metadata.rights_url || "",
+    rightsInterval:Number(metadata.rights_interval_seconds || 20),
     createdAt:row.published_at || row.created_at || "",
     "gideon buthelezi": "Gideon “Hardcore” Buthelezi is a South African professional boxer from Boipatong, Vanderbijlpark. A former IBO world champion and South African minimumweight titleholder, he has also held IBO titles in the junior-flyweight and junior-bantamweight divisions. Ink Sport reported a pre-fight record of 23 wins, seven losses and five knockouts before his December 2026 contest in KuGompo City. He defeated Trevor Nghonyama over six rounds at the Orient Theatre, taking the reported record to 24 wins and seven losses. The reports reviewed do not independently confirm his current trainer, manager or gym. His ring name “Hardcore” is documented by Ink Sport.",
     "trevor nghonyama": "Trevor Nghonyama is a South African professional boxer from Gauteng. Ink Sport reported that he entered his December 2026 contest against former world champion Gideon Buthelezi with five wins, five losses and one stoppage victory. Buthelezi won their six-round contest in KuGompo City. Based on the reported pre-fight record and that result, Nghonyama’s record becomes five wins and six losses, with one knockout. A publicly documented ring nickname, current trainer, manager and gym could not be independently confirmed in the sources reviewed.",
@@ -4590,7 +4618,11 @@ async function publishVideo() {
         original_link: uploaded ? "" : link,
         live_status: category === "LIVE" ? (document.getElementById("liveStatus")?.value || "live") : "",
         live_region: category === "LIVE" ? (document.getElementById("liveRegion")?.value || "international") : "",
-        live_schedule: category === "LIVE" ? (document.getElementById("liveSchedule")?.value || "") : ""
+        live_schedule: category === "LIVE" ? (document.getElementById("liveSchedule")?.value || "") : "",
+        rights_notice_enabled: !uploaded && document.getElementById("videoRightsNoticeEnabled")?.checked === true,
+        rights_owner: !uploaded ? (document.getElementById("videoRightsOwner")?.value.trim() || "") : "",
+        rights_url: !uploaded ? (document.getElementById("videoRightsUrl")?.value.trim() || link) : "",
+        rights_interval_seconds: Number(document.getElementById("videoRightsInterval")?.value || 20)
       }
     };
 
@@ -4874,6 +4906,10 @@ function openPlayer(video,fromPopState=false) {
   }
   const frame = document.getElementById("playerFrame");
   const player = document.getElementById("player");
+  if(zero43RightsTickerInterval) clearInterval(zero43RightsTickerInterval);
+  if(zero43RightsTickerTimeout) clearTimeout(zero43RightsTickerTimeout);
+  zero43RightsTickerInterval = null;
+  zero43RightsTickerTimeout = null;
   frame.innerHTML = "";
 
   const isDirect = video.platform === "direct" ||
@@ -4952,6 +4988,34 @@ function openPlayer(video,fromPopState=false) {
     frame.appendChild(original);
   }
 
+  // Premium source-attribution slide for linked videos. This is a disclosure, not a rights licence.
+  if(video.rightsNoticeEnabled && !video.uploaded && video.link) {
+    const owner = String(video.rightsOwner || "the original publisher").trim();
+    let sourceUrl = String(video.rightsUrl || video.link).trim();
+    try { const parsed = new URL(sourceUrl); if(!["http:","https:"].includes(parsed.protocol)) sourceUrl = video.link; }
+    catch (_) { sourceUrl = video.link; }
+    const showRightsSlide = () => {
+      if(!player.isConnected || player.style.display === "none") return;
+      const existing = frame.querySelector(".zero43-rights-slide");
+      if(existing) existing.remove();
+      const strip = document.createElement("div");
+      strip.className = "zero43-rights-slide";
+      const anchor = document.createElement("a");
+      anchor.href = sourceUrl; anchor.target = "_blank"; anchor.rel = "noopener noreferrer";
+      anchor.setAttribute("aria-label","Open original source website");
+      const tag = document.createElement("span"); tag.className = "rights-tag"; tag.textContent = "SOURCE & RIGHTS";
+      const message = document.createElement("span");
+      message.textContent = "This video is published by " + owner + ". ZERO43 is sharing a link to the original source — visit " + owner + " for the original content.";
+      const action = document.createElement("span"); action.className = "rights-tag"; action.textContent = "VISIT OFFICIAL SOURCE ↗";
+      anchor.append(tag,message,action); strip.appendChild(anchor); frame.appendChild(strip);
+      if(zero43RightsTickerTimeout) clearTimeout(zero43RightsTickerTimeout);
+      zero43RightsTickerTimeout = setTimeout(() => strip.remove(),6500);
+    };
+    const intervalSeconds = Math.min(120,Math.max(10,Number(video.rightsInterval || 20)));
+    showRightsSlide();
+    zero43RightsTickerInterval = setInterval(showRightsSlide,intervalSeconds*1000);
+  }
+
   document.getElementById("playerTitle").textContent = video.title;
   document.getElementById("playerDescription").textContent = video.description || "";
   document.getElementById("commentInput").value = "";
@@ -4963,6 +5027,10 @@ function openPlayer(video,fromPopState=false) {
 }
 
 function closePlayer(fromPopState=false) {
+  if(zero43RightsTickerInterval) clearInterval(zero43RightsTickerInterval);
+  if(zero43RightsTickerTimeout) clearTimeout(zero43RightsTickerTimeout);
+  zero43RightsTickerInterval = null;
+  zero43RightsTickerTimeout = null;
   if(!fromPopState && !zero43HandlingPopState && window.history && window.history.state && window.history.state.zero43 && window.history.state.player){
     const screen=zero43CurrentScreenState();
     window.history.replaceState(screen,"",window.location.href);
