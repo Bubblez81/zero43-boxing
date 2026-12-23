@@ -6273,12 +6273,19 @@ async function uploadLogo() {
 /* LOGO UPLOAD BUTTON */
 document.getElementById("logoUpload").addEventListener("change",uploadLogo);
 
-/* REFRESH CONTENT WHEN APP RETURNS TO FOREGROUND */
+/* REFRESH CONTENT WHEN APP RETURNS TO FOREGROUND
+   Never rebuild a player when the viewer returns from another app.
+   Re-rendering the LIVE hub replaces its iframe; re-rendering a page
+   closes the selected player. Refresh only when no media is active. */
 document.addEventListener("visibilitychange",function() {
-  if(document.visibilityState === "visible") {
+  if(document.visibilityState !== "visible") return;
+  const activeMedia =
+    !!currentVideoId ||
+    !!document.querySelector("#player video, #player iframe, #zero43PublicLivePlayer iframe");
+  if(!activeMedia) {
     fetchPublicContent();
-    loadSharedLogo();
   }
+  loadSharedLogo();
 });
 </script>
 
