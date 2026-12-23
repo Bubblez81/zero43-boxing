@@ -4668,12 +4668,14 @@ function makeCard(video) {
   thumb.appendChild(play);
 
   if(video.category === "LIVE") {
-    const badge = document.createElement("div");
-    badge.className = "live-label";
-    const liveState = video.liveStatus || "live";
-    const isFightHighlight = liveState === "highlight" || String(video.highlightType || "").toUpperCase() === "FIGHT HIGHLIGHTS";
-    badge.textContent = isFightHighlight ? "HIGHLIGHTS" : liveState === "upcoming" ? "UPCOMING" : liveState === "replay" ? "REPLAY" : "● LIVE NOW";
-    thumb.appendChild(badge);
+    const liveState = String(video.liveStatus || "live").toLowerCase();
+    if(liveState !== "off" && liveState !== "inactive") {
+      const badge = document.createElement("div");
+      badge.className = "live-label";
+      const isFightHighlight = liveState === "highlight" || String(video.highlightType || "").toUpperCase() === "FIGHT HIGHLIGHTS";
+      badge.textContent = isFightHighlight ? "HIGHLIGHTS" : liveState === "upcoming" ? "UPCOMING" : liveState === "replay" ? "REPLAY" : "● LIVE NOW";
+      thumb.appendChild(badge);
+    }
   }
 
   const info = document.createElement("div");
@@ -6192,6 +6194,45 @@ async function renderAdmin() {
       const category = (itemData.metadata || {}).category || itemData.content_type;
       name.textContent = itemData.title + " – " + category + " (" + itemData.status + ")";
 
+      const controls = document.createElement("div");
+      controls.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px";
+      const liveState = document.createElement("select");
+      liveState.style.cssText = "background:#080808;color:white;border:1px solid #806333;padding:10px;border-radius:3px;max-width:100%";
+      const currentMetadata = itemData.metadata || {};
+      const isLiveCategory = String(category).toUpperCase() === "LIVE";
+      if(isLiveCategory) {
+        [["live","LIVE NOW"],["highlight","HIGHLIGHTS"],["upcoming","UPCOMING"],["replay","FULL REPLAY"],["off","REMOVE LIVE NOW LABEL"]].forEach(([value,label])=>{
+          const option=document.createElement("option");option.value=value;option.textContent=label;liveState.appendChild(option);
+        });
+        liveState.value=String(currentMetadata.live_status||"live").toLowerCase();
+        if(!Array.from(liveState.options).some(option=>option.value===liveState.value)) liveState.value="live";
+      }
+      const saveState = document.createElement("button");
+      saveState.className = "admin-btn";
+      saveState.textContent = "SAVE STATUS";
+      saveState.style.display = isLiveCategory ? "inline-block" : "none";
+      saveState.onclick = async function() {
+        if(!isAdmin || !isPrivateAdminRoute()) return;
+        saveState.disabled=true;saveState.textContent="SAVING...";
+        try {
+          const metadata={...currentMetadata,category:"LIVE",live_status:liveState.value};
+          if(liveState.value==="highlight") metadata.highlight_type="FIGHT HIGHLIGHTS";
+          else if(String(metadata.highlight_type||"").toUpperCase()==="FIGHT HIGHLIGHTS") metadata.highlight_type="GENERAL";
+          const updateResponse=await fetch(`${API_BASE_URL}/api/admin/content/${encodeURIComponent(itemData.id)}`,{
+            method:"PUT",
+            headers:{"Content-Type":"application/json","Authorization":`Bearer ${accessToken}`},
+            body:JSON.stringify({metadata})
+          });
+          const updateResult=await updateResponse.json();
+          if(!updateResponse.ok||!updateResult.success) throw new Error(updateResult.error||"Could not update broadcast status.");
+          await fetchPublicContent();
+          await renderAdmin();
+        } catch(error) {
+          alert("Could not update LIVE status: "+error.message);
+          saveState.disabled=false;saveState.textContent="SAVE STATUS";
+        }
+      };
+
       const remove = document.createElement("button");
       remove.className = "admin-btn";
       remove.textContent = "DELETE";
@@ -6230,7 +6271,9 @@ async function renderAdmin() {
         }
       };
 
-      item.append(name, remove);
+      if(isLiveCategory) controls.append(liveState,saveState);
+      controls.appendChild(remove);
+      item.append(name, controls);
       list.appendChild(item);
     });
 
