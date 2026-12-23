@@ -3821,7 +3821,7 @@ async function validateFighterMediaPayload(metadata, mediaUrl) {
   const fighterId=String(metadata?.fighter_id||"").trim();
   if(!fighterId)return "A Boxer Vault fighter must be selected.";
   const duration=Number(metadata?.duration_seconds);
-  if(!Number.isFinite(duration)||duration<=0||duration>50.05)return "Fighter videos must be no longer than 50 seconds.";
+  if(!Number.isFinite(duration)||duration<=0||duration>50)return "Fighter videos must be no longer than 50 seconds.";
   const key=zero43R2KeyFromUrl(mediaUrl||"");
   if(!key||!key.startsWith("videos/fighter-media/"))return "Fighter profile videos must be uploaded to ZERO43 media storage.";
   const fighter=await pool.query("SELECT id,full_name FROM zero43_national_fighters WHERE id=$1 AND COALESCE(verification_status,'in_review')<>'rejected' LIMIT 1",[fighterId]);
