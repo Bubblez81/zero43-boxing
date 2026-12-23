@@ -117,7 +117,7 @@ n {padding:30px 5% 80px}
 
 /* ZERO43 IMMERSIVE VIDEO VIEW */
 #player.zero43-immersive-player{position:fixed!important;inset:0!important;z-index:2147483000!important;display:flex!important;flex-direction:column;justify-content:center;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;border:0!important;border-radius:0!important;background:#000!important;box-sizing:border-box!important}
-#player.zero43-immersive-player .close-player,#player.zero43-immersive-player #playerTitle,#player.zero43-immersive-player #playerDescription,#player.zero43-immersive-player #commentsSection{display:none!important}
+#player.zero43-immersive-player .close-player{display:flex!important;position:absolute!important;top:calc(12px + env(safe-area-inset-top,0px))!important;left:calc(12px + env(safe-area-inset-left,0px))!important;z-index:2147483001!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-width:48px!important;min-height:48px!important;padding:0 15px!important;border:1px solid #b9954b!important;border-radius:999px!important;background:rgba(8,8,8,.88)!important;color:#e0bd70!important;font-size:15px!important;font-weight:800!important;line-height:1!important;box-shadow:0 2px 14px rgba(0,0,0,.65)!important;cursor:pointer!important;-webkit-tap-highlight-color:transparent!important}#player.zero43-immersive-player #playerTitle,#player.zero43-immersive-player #playerDescription,#player.zero43-immersive-player #commentsSection{display:none!important}
 #player.zero43-immersive-player #playerFrame{width:100%!important;height:100%!important;max-height:100%!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;background:#000!important}
 #player.zero43-immersive-player #playerFrame video,#player.zero43-immersive-player #playerFrame iframe{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;aspect-ratio:auto!important;object-fit:contain!important;border:0!important;background:#000!important}
 .zero43-volume-controls{position:absolute;z-index:40;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 12px;background:rgba(12,12,12,.88);border:1px solid #8f7137;border-radius:30px;backdrop-filter:blur(10px)}
@@ -1626,7 +1626,7 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
   </div>
 
   <div id="player">
-    <button class="close-player" onclick="closePlayer()">✕ CLOSE VIDEO</button>
+    <button class="close-player" type="button" onclick="closePlayer()" aria-label="Go back and close video" title="Back to previous screen"><span aria-hidden="true" style="font-size:28px;line-height:18px">‹</span><span>BACK</span></button>
     <div id="playerFrame"></div>
     <h2 id="playerTitle"></h2>
     <p id="playerDescription"></p>
