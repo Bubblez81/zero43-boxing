@@ -3,7 +3,7 @@ const express = require("express");
 const { Pool } = require("pg");
 const cors = require("cors");
 const helmet = require("helmet");
-const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require("@aws-sdk/client-s3");
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } = require("@aws-sdk/client-s3");
 const BSA_NOVEMBER_2026_RANKINGS = require("./data/bsa-rankings-2026-11");
 const {
   randomUUID,
@@ -3574,6 +3574,72 @@ async function deleteUnreferencedZero43Media(values) {
   }
   return result;
 }
+
+// Admin-only, report-only audit of ZERO43 R2 objects. This never deletes files.
+app.get("/api/admin/storage/audit", verifySupabaseUser, requireAdmin, async (req, res) => {
+  if (!r2Client) return sendError(res, 503, "Cloudflare R2 storage is not configured.");
+  try {
+    // Collect every media URL/key currently referenced by the app's media-bearing records.
+    const refs = await pool.query(`
+      SELECT media_url AS value FROM zero43_content WHERE media_url IS NOT NULL
+      UNION ALL SELECT thumbnail_url FROM zero43_content WHERE thumbnail_url IS NOT NULL
+      UNION ALL SELECT metadata::text FROM zero43_content WHERE metadata IS NOT NULL
+      UNION ALL SELECT photo_url FROM zero43_fighters WHERE photo_url IS NOT NULL
+      UNION ALL SELECT photo_url FROM zero43_national_fighters WHERE photo_url IS NOT NULL
+      UNION ALL SELECT poster_url FROM zero43_events WHERE poster_url IS NOT NULL
+      UNION ALL SELECT logo_url FROM zero43_sponsors WHERE logo_url IS NOT NULL
+      UNION ALL SELECT photo_url FROM zero43_industry_profiles WHERE photo_url IS NOT NULL
+    `);
+    const referencedKeys = new Set();
+    for (const row of refs.rows) {
+      for (const url of collectZero43MediaUrls(row.value)) {
+        const key = zero43R2KeyFromUrl(url);
+        if (key) referencedKeys.add(key);
+      }
+    }
+
+    const objects = [];
+    let continuationToken;
+    do {
+      const page = await r2Client.send(new ListObjectsV2Command({
+        Bucket: R2_BUCKET_NAME,
+        ...(continuationToken ? { ContinuationToken: continuationToken } : {})
+      }));
+      for (const object of (page.Contents || [])) {
+        const key = object.Key;
+        if (!validZero43MediaKey(key)) continue;
+        objects.push({
+          key,
+          size: Number(object.Size || 0),
+          last_modified: object.LastModified || null,
+          referenced: referencedKeys.has(key),
+          // The shared ZERO43 brand asset is protected even if it is not stored as a normal record URL.
+          protected: key === "branding/zero43-logo"
+        });
+      }
+      continuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+    } while (continuationToken);
+
+    const candidates = objects.filter(item => !item.referenced && !item.protected);
+    const used = objects.filter(item => item.referenced || item.protected);
+    const bytes = items => items.reduce((sum, item) => sum + item.size, 0);
+    res.json({
+      success: true,
+      mode: "report_only",
+      bucket: R2_BUCKET_NAME,
+      scanned_objects: objects.length,
+      referenced_objects: used.length,
+      orphan_candidates: candidates.length,
+      total_bytes: bytes(objects),
+      orphan_candidate_bytes: bytes(candidates),
+      orphan_candidates: candidates,
+      note: "No objects were deleted. Review candidates before any cleanup."
+    });
+  } catch (error) {
+    console.error("ZERO43 R2 storage audit failed:", error.message);
+    return sendError(res, 500, "Unable to complete Cloudflare storage audit.");
+  }
+});
 
 // Public read proxy: the R2 bucket itself remains private.
 app.get("/api/media", async (req, res) => {
