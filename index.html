@@ -1658,9 +1658,10 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
 }
 </style>
 <style id="zero43-premium-navigation-icons">
-#mainNavigation .nav-icon{width:21px;height:21px;flex:0 0 21px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;opacity:.96}
+/* Distinct premium icon palette: brushed platinum at rest, antique champagne gold on interaction. */
+#mainNavigation .nav-icon{width:21px;height:21px;flex:0 0 21px;fill:none;stroke:#BFC7CE;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;opacity:1;transition:stroke .2s ease,filter .2s ease}
 #mainNavigation .nav-icon-premium{width:27px;height:22px;flex-basis:27px;stroke-width:1.45}
-#mainNavigation button:hover .nav-icon,#mainNavigation button.active .nav-icon{filter:drop-shadow(0 0 3px rgba(226,201,143,.2))}
+#mainNavigation button:hover .nav-icon,#mainNavigation button:focus-visible .nav-icon,#mainNavigation button.active .nav-icon{stroke:#D7B875;filter:drop-shadow(0 0 3px rgba(215,184,117,.28))}
 @media(max-width:560px){#mainNavigation .nav-icon{width:20px;height:20px;flex-basis:20px}#mainNavigation .nav-icon-premium{width:25px;height:21px;flex-basis:25px}}
 </style>
 </head>
