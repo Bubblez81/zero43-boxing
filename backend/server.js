@@ -8617,51 +8617,84 @@ initializeNetworkTables()
         } catch (cleanupError) {
           console.error("ZERO43 Sibabalwe cleanup failed:", cleanupError.stack || cleanupError.message);
         }
-        // Record the reported 23 December 2026 professional STBL quarter-final result.
-        // Idempotent: the bout history is the guard against double-counting on later restarts.
+        // Reconcile Sibabalwe Ngoxoza's complete, verified professional record and both bouts.
+        // Use the canonical, richest Vault profile and make the operation safe to repeat.
         try {
           const client = await pool.connect();
           try {
             await client.query('BEGIN');
             const fighterRows = await client.query(
-              "SELECT id,wins,losses,draws,no_contests,ko_wins FROM zero43_national_fighters WHERE normalized_name='sibabalwe ngoxoza' ORDER BY created_at NULLS LAST LIMIT 1 FOR UPDATE"
+              `SELECT id FROM zero43_national_fighters
+               WHERE LOWER(TRIM(normalized_name))='sibabalwe ngoxoza'
+                  OR LOWER(TRIM(full_name))='sibabalwe ngoxoza'
+               ORDER BY
+                 ((NULLIF(BTRIM(ring_name),'') IS NOT NULL)::int +
+                  (NULLIF(BTRIM(manager),'') IS NOT NULL)::int +
+                  (NULLIF(BTRIM(trainer),'') IS NOT NULL)::int +
+                  (NULLIF(BTRIM(gym),'') IS NOT NULL)::int +
+                  (NULLIF(BTRIM(promoter),'') IS NOT NULL)::int +
+                  (NULLIF(BTRIM(biography),'') IS NOT NULL)::int +
+                  (NULLIF(BTRIM(source_url),'') IS NOT NULL)::int) DESC,
+                 created_at ASC, id ASC
+               LIMIT 1 FOR UPDATE`
             );
             const opponentRows = await client.query(
-              "SELECT id,wins,losses,draws,no_contests,ko_wins FROM zero43_national_fighters WHERE normalized_name='nhlanganiso maluleke' ORDER BY created_at NULLS LAST LIMIT 1 FOR UPDATE"
+              "SELECT id FROM zero43_national_fighters WHERE LOWER(TRIM(normalized_name))='nhlanganiso maluleke' OR LOWER(TRIM(full_name))='nhlanganiso maluleke' ORDER BY created_at ASC,id ASC LIMIT 1 FOR UPDATE"
             );
             if (!fighterRows.rows.length || !opponentRows.rows.length) {
-              throw new Error('Existing Vault profile missing for Sibabalwe Ngoxoza or Nhlanganiso Maluleke; no result was written.');
+              throw new Error('Existing Vault profile missing for Sibabalwe Ngoxoza or Nhlanganiso Maluleke.');
             }
-            const sib = fighterRows.rows[0];
-            const opponent = opponentRows.rows[0];
+            const fighterId = fighterRows.rows[0].id;
+            const opponentId = opponentRows.rows[0].id;
             const eventName = 'Steve Tshwete Boxing League — Quarter-final, Session 3';
-            const sourceUrl = 'https://www.facebook.com/mandla.ntlanganiso/posts/10241350461553171';
-            const boutDate = '2026-12-23';
-            const prior = await client.query(
-              "SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))='nhlanganiso maluleke' AND fight_date=$2::date LIMIT 1",
-              [sib.id,boutDate]
+            const reportUrl = 'https://www.facebook.com/mandla.ntlanganiso/posts/10241350461553171';
+
+            // First professional bout: unanimous-decision win over Vincent Madindo.
+            const firstBout = await client.query(
+              "SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))='vincent madindo' AND fight_date='2026-11-22'::date LIMIT 1",
+              [fighterId]
             );
-            if (!prior.rows.length) {
+            if (!firstBout.rows.length) {
               await client.query(
-                "INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,source_url,notes) VALUES(gen_random_uuid(),$1::uuid,'Nhlanganiso Maluleke',$2::date,$3,'win','Technical knockout','2/4','professional',$4,$5)",
-                [sib.id,boutDate,eventName,sourceUrl,'Reported by BSA COO Mandla Ntlanganiso in a broadcast/social post: Sibabalwe Ngoxoza won by TKO in round 2. Quarter-final victory advancing to the semi-finals. FightAnnex card listing: https://fightannex.com/en/fights/2026-12-23-sibabalwe-ngoxoza-vs-nhlanganiso-maluleke']
+                "INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,source_url,notes) VALUES(gen_random_uuid(),$1::uuid,'Vincent Madindo','2026-11-22'::date,'Steve Tshwete Boxing League — Session 1','win','Unanimous decision','4 rounds','professional','https://fightannex.com/en/fights/2026-11-22-sibabalwe-ngoxoza-vs-vincent-madindo',$2)",
+                [fighterId,'First professional victory; FightAnnex and Ready to Fight profile bout listing.']
               );
-              await client.query(
-                "INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,source_url,notes) VALUES(gen_random_uuid(),$1::uuid,'Sibabalwe Ngoxoza',$2::date,$3,'loss','Technical knockout','2/4','professional',$4,$5)",
-                [opponent.id,boutDate,eventName,sourceUrl,'Opponent record counterpart to Sibabalwe Ngoxoza TKO victory in round 2; reported by BSA COO Mandla Ntlanganiso.']
-              );
-              await client.query(
-                "UPDATE zero43_national_fighters SET wins=wins+1,ko_wins=COALESCE(ko_wins,0)+1,source_name=CONCAT_WS('; ',NULLIF(source_name,''),'Mandla Ntlanganiso broadcast report, 23 Dec 2026'),source_checked_at=NOW(),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid",
-                [sib.id]
-              );
-              await client.query(
-                "UPDATE zero43_national_fighters SET losses=losses+1,source_name=CONCAT_WS('; ',NULLIF(source_name,''),'Mandla Ntlanganiso broadcast report, 23 Dec 2026'),source_checked_at=NOW(),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid",
-                [opponent.id]
-              );
-              console.log('ZERO43 STBL result recorded: Sibabalwe Ngoxoza TKO R2 over Nhlanganiso Maluleke; both professional records and histories updated.');
-            } else {
-              console.log('ZERO43 STBL result already exists; no duplicate fight or record increment applied.');
             }
+
+            // Latest professional bout: TKO win over Nhlanganiso Maluleke in round 2.
+            const latestBout = await client.query(
+              "SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))='nhlanganiso maluleke' AND fight_date='2026-12-23'::date LIMIT 1",
+              [fighterId]
+            );
+            if (!latestBout.rows.length) {
+              await client.query(
+                "INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,source_url,notes) VALUES(gen_random_uuid(),$1::uuid,'Nhlanganiso Maluleke','2026-12-23'::date,$2,'win','Technical knockout','2/4','professional',$3,$4)",
+                [fighterId,eventName,reportUrl,'Reported by BSA COO Mandla Ntlanganiso: Sibabalwe Ngoxoza won by TKO in round 2 and advanced to the semi-finals.']
+              );
+            }
+
+            // Keep the opponent's corresponding loss entry and exact career total in sync.
+            const opponentBout = await client.query(
+              "SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))='sibabalwe ngoxoza' AND fight_date='2026-12-23'::date LIMIT 1",
+              [opponentId]
+            );
+            if (!opponentBout.rows.length) {
+              await client.query(
+                "INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,source_url,notes) VALUES(gen_random_uuid(),$1::uuid,'Sibabalwe Ngoxoza','2026-12-23'::date,$2,'loss','Technical knockout','2/4','professional',$3,$4)",
+                [opponentId,eventName,reportUrl,'Opponent record counterpart to Sibabalwe Ngoxoza TKO victory in round 2.']
+              );
+            }
+
+            await client.query(
+              "UPDATE zero43_national_fighters SET wins=2,losses=0,draws=0,no_contests=0,ko_wins=1,source_name=CONCAT_WS('; ',NULLIF(source_name,''),'FightAnnex; Ready to Fight; Mandla Ntlanganiso broadcast report, Nov–Dec 2026'),source_checked_at=NOW(),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid",
+              [fighterId]
+            );
+            await client.query(
+              "UPDATE zero43_national_fighters SET losses=3,source_name=CONCAT_WS('; ',NULLIF(source_name,''),'Mandla Ntlanganiso broadcast report, 23 Dec 2026'),source_checked_at=NOW(),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid AND wins=1 AND draws=1"
+                .replace('losses=3','losses=3'),
+              [opponentId]
+            );
+            console.log('ZERO43 Sibabalwe complete record reconciled: 2-0-0; first bout vs Vincent Madindo (UD, 22 Nov 2026) and latest vs Nhlanganiso Maluleke (TKO R2, 23 Dec 2026).');
             await client.query('COMMIT');
           } catch (resultError) {
             await client.query('ROLLBACK');
@@ -8670,7 +8703,7 @@ initializeNetworkTables()
             client.release();
           }
         } catch (stblError) {
-          console.error('ZERO43 STBL 23 Dec result update failed:', stblError.stack || stblError.message);
+          console.error('ZERO43 Sibabalwe complete record reconciliation failed:', stblError.stack || stblError.message);
         }
       }
     })();
