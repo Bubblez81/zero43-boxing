@@ -6374,6 +6374,11 @@ async function renderAdmin() {
 
   if(!isAdmin || !isPrivateAdminRoute()) return;
 
+  // Populate the Fighter Media Manager as soon as the admin dashboard opens.
+  // Previously this loader was only called from the comments flow, so the
+  // fighter dropdown could remain stuck on "Loading Boxer Vault..." forever.
+  loadFighterMediaAdmin();
+
   try {
     const {data:sessionData} = await supabaseClient.auth.getSession();
     const accessToken = sessionData.session?.access_token;
