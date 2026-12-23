@@ -3813,6 +3813,30 @@ app.get("/health", async (req, res) => {
   }
 });
 
+// Validate all dedicated Boxer Vault clips on the server as well as in the browser.
+async function validateFighterMediaPayload(metadata, mediaUrl) {
+  const kind=String(metadata?.fighter_media_type||"");
+  if(!kind)return null;
+  if(!["FIGHT HIGHLIGHTS","TRAINING DRILLS"].includes(kind))return "Choose Fight Highlights or Training Drills.";
+  const fighterId=String(metadata?.fighter_id||"").trim();
+  if(!fighterId)return "A Boxer Vault fighter must be selected.";
+  const duration=Number(metadata?.duration_seconds);
+  if(!Number.isFinite(duration)||duration<=0||duration>50.05)return "Fighter videos must be no longer than 50 seconds.";
+  const key=zero43R2KeyFromUrl(mediaUrl||"");
+  if(!key||!key.startsWith("videos/fighter-media/"))return "Fighter profile videos must be uploaded to ZERO43 media storage.";
+  const fighter=await pool.query("SELECT id,full_name FROM zero43_national_fighters WHERE id=$1 AND COALESCE(verification_status,'in_review')<>'rejected' LIMIT 1",[fighterId]);
+  if(!fighter.rows.length)return "The selected Boxer Vault fighter could not be found.";
+  return null;
+}
+
+// Admin selector source for the reusable Fighter Media Manager.
+app.get("/api/admin/fighter-media/fighters",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const result=await pool.query("SELECT id,full_name,ring_name,weight_division FROM zero43_national_fighters WHERE COALESCE(verification_status,'in_review')<>'rejected' ORDER BY LOWER(full_name)");
+    res.json({success:true,data:result.rows});
+  }catch(error){console.error("Fighter media boxer list failed:",error.message);return sendError(res,500,"Unable to load Boxer Vault fighters.");}
+});
+
 // --------------------------------------------------
 // PUBLIC PUBLISHED CONTENT
 // --------------------------------------------------
@@ -3916,6 +3940,9 @@ app.post(
           ? metadata
           : {};
 
+      const fighterMediaError=await validateFighterMediaPayload(safeMetadata,media_url);
+      if(fighterMediaError)return sendError(res,400,fighterMediaError);
+
       const result = await pool.query(
         `INSERT INTO zero43_content (
           id,
@@ -3991,10 +4018,18 @@ app.put(
 
       const allowedStatuses = ["published", "draft"];
 
+      if(metadata && typeof metadata==="object" && metadata.fighter_media_type){
+        const existing=await pool.query("SELECT media_url FROM zero43_content WHERE id=$1",[req.params.id]);
+        if(!existing.rows.length)return sendError(res,404,"Content not found.");
+        const fighterMediaError=await validateFighterMediaPayload(metadata,media_url??existing.rows[0].media_url);
+        if(fighterMediaError)return sendError(res,400,fighterMediaError);
+      }
+
       if (status && !allowedStatuses.includes(status)) {
         return sendError(res, 400, "Invalid content status.");
       }
 
+      const previousContent=await pool.query("SELECT media_url,thumbnail_url,metadata FROM zero43_content WHERE id=$1",[req.params.id]);
       const result = await pool.query(
         `UPDATE zero43_content
          SET
@@ -4031,6 +4066,10 @@ app.put(
 
       if (result.rows.length === 0) {
         return sendError(res, 404, "Content not found.");
+      }
+
+      if(previousContent.rows.length && media_url && previousContent.rows[0].media_url && media_url!==previousContent.rows[0].media_url){
+        await deleteUnreferencedZero43Media([previousContent.rows[0].media_url]);
       }
 
       res.json({
