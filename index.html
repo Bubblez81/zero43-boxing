@@ -5139,6 +5139,9 @@ async function loadComments(contentId) {
 
     const data = result.data || [];
 
+    // Load the dedicated per-boxer media manager alongside the general content list.
+    await loadFighterMediaAdmin();
+
     list.innerHTML = "";
 
     if(data.length === 0) {
@@ -6293,7 +6296,7 @@ function readFighterVideoDuration(file){
     if(!file||!file.type.startsWith("video/")){reject(new Error("Choose a valid video file."));return;}
     const url=URL.createObjectURL(file),video=document.createElement("video");
     video.preload="metadata";
-    video.onloadedmetadata=()=>{const duration=Number(video.duration);URL.revokeObjectURL(url);if(!Number.isFinite(duration)||duration<=0){reject(new Error("Could not read this video's duration."));return;}if(duration>50.05){reject(new Error("This video is "+duration.toFixed(1)+" seconds. The maximum allowed is 50 seconds."));return;}resolve(duration);};
+    video.onloadedmetadata=()=>{const duration=Number(video.duration);URL.revokeObjectURL(url);if(!Number.isFinite(duration)||duration<=0){reject(new Error("Could not read this video's duration."));return;}if(duration>50){reject(new Error("This video is "+duration.toFixed(1)+" seconds. The maximum allowed is 50 seconds."));return;}resolve(duration);};
     video.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Could not read this video. Please choose another file."));};
     video.src=url;
   });
