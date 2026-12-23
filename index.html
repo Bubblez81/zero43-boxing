@@ -2512,7 +2512,7 @@ let activeHighlightFilter="ALL";
 function loadNetworkHighlights(){
   const results=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
   results.innerHTML="";
-  const eligible=videos.filter(v=>["VIDEOS","FEATURED","LIVE"].includes(v.category) && !isLiveFightHighlight(v));
+  const eligible=videos.filter(v=>["VIDEOS","FEATURED","LIVE"].includes(v.category) && !isLiveFightHighlight(v) && !isFighterAssignedMedia(v));
   if(!eligible.length){notice.textContent="The ZERO43 Highlights Centre is ready. Published fight footage, interviews and boxing features will appear here as they are added by ZERO43 Media.";return;}
   const types=["ALL","FIGHT HIGHLIGHTS","INTERVIEWS","PRESS CONFERENCES","WEIGH-INS","BEHIND THE SCENES","GENERAL"];
   const filters=document.createElement("div");filters.className="network-tabs";filters.style.gridColumn="1/-1";
@@ -3788,14 +3788,11 @@ fetch(`${API_BASE_URL}/api/network/fighters/${encodeURIComponent(f.id)}/fights`)
   panel.appendChild(teamSection);
   teamSection.append(teamTabs,teamDetail);
   showTeamDetail(0);
-  const matchedVideos=(videos||[]).filter(v=>{
-    if(v.fighterId) return String(v.fighterId)===String(f.id);
-    const haystack=[v.title,v.description,v.boxer_name,v.fighter_name].filter(Boolean).join(" ").toLowerCase();
-    const names=[f.full_name,f.ring_name].filter(Boolean).map(x=>String(x).toLowerCase());
-    return names.some(name=>name.length>2&&haystack.includes(name));
-  });
-  const trainingVideos=matchedVideos.filter(v=>v.fighterMediaType==="TRAINING DRILLS" || (!v.fighterMediaType && String(v.category||"").toUpperCase()==="TRAINING"));
-  const highlightVideos=matchedVideos.filter(v=>v.fighterMediaType==="FIGHT HIGHLIGHTS" || (!v.fighterMediaType && ["FEATURED","LIVE","VIDEOS"].includes(String(v.category||"").toUpperCase()) && !isLiveFightHighlight(v)));
+  // Fighter-only media is private to the profile assignment made in Fighter Media Manager.
+  // Never infer ownership from a matching name, title or description.
+  const matchedVideos=(videos||[]).filter(v=>String(v.fighterId||"")===String(f.id));
+  const trainingVideos=matchedVideos.filter(v=>String(v.fighterMediaType||"").toUpperCase()==="TRAINING DRILLS");
+  const highlightVideos=matchedVideos.filter(v=>String(v.fighterMediaType||"").toUpperCase()==="FIGHT HIGHLIGHTS");
   function addFighterVideoSection(title,list,emptyText){
     const section=document.createElement("section");section.className="fighter-profile-section";
     section.style.cssText="border:1px solid #806333;border-radius:8px;margin:12px 0;overflow:hidden";
@@ -4827,6 +4824,11 @@ function makeCard(video) {
 }
 
 /* RENDER HOME */
+function isFighterAssignedMedia(video) {
+  return !!(video && String(video.fighterId || "").trim() &&
+    ["TRAINING DRILLS","FIGHT HIGHLIGHTS"].includes(String(video.fighterMediaType || "").toUpperCase()));
+}
+
 function isLiveFightHighlight(video) {
   return String(video?.category || "").toUpperCase() === "LIVE" &&
     (String(video?.liveStatus || "").toLowerCase() === "highlight" ||
@@ -4839,7 +4841,7 @@ function renderVideos() {
   grid.innerHTML = "";
   featured.innerHTML = "";
 
-  videos.filter(video => video.category !== "MANAGER ACADEMY" && !isLiveFightHighlight(video)).forEach(video => {
+  videos.filter(video => video.category !== "MANAGER ACADEMY" && !isLiveFightHighlight(video) && !isFighterAssignedMedia(video)).forEach(video => {
     grid.appendChild(makeCard(video));
     if(video.category === "FEATURED" || video.category === "LIVE") {
       featured.appendChild(makeCard(video));
@@ -4901,6 +4903,7 @@ function showPage(page,button,fromPopState=false) {
     if(page === "LIVE") renderLiveHub();
 
     const matchingVideos = videos.filter(video => {
+      if(isFighterAssignedMedia(video)) return false;
       if(page === "VIDEOS") {
         return (video.category === "VIDEOS" || video.category === "FEATURED") && !isLiveFightHighlight(video);
       }
