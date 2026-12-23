@@ -8167,6 +8167,58 @@ async function ensureMalakhiSoboloProfile() {
  * corrected rows both exist, merge into one canonical row before deleting the
  * duplicate row. This runs after table initialization and before other seeds.
  */
+async function ensureSisekoTeyiseFightHistory() {
+  const source='https://fightannex.com/en/fighters/siseko-teyisi';
+  const crossCheck='https://www.recordboxing.com/boxer.php?boxer_id=b7788858';
+  try {
+    const matches=await pool.query(
+      "SELECT id FROM zero43_national_fighters WHERE normalized_name IN ('siseko teyise','siseko teyisi') OR LOWER(TRIM(full_name)) IN ('siseko teyise','siseko teyisi') ORDER BY CASE WHEN normalized_name='siseko teyise' THEN 0 ELSE 1 END,created_at NULLS LAST,id"
+    );
+    if(!matches.rows.length) {
+      console.log('ZERO43 Siseko Teyise fight-history refresh skipped: canonical Vault profile not found; no duplicate created.');
+      return;
+    }
+    const fighterId=matches.rows[0].id;
+    const bouts=[
+      ['Neel Jacamos','2026-05-23','win','Points decision','8/8','WBC Youth World Light Flyweight title — Jan Smuts Stadium, KuGompo City, Eastern Cape'],
+      ['Athenkosi Thongwana','2025-12-19','win','KO','12/12','South African Light Flyweight title defence — Orient Theatre, East London, Eastern Cape'],
+      ['Elmar Zamora','2025-09-28','win','Unanimous decision','10/10','IBF Inter-Continental Light Flyweight title — South Africa'],
+      ['Abongile Jacobs','2025-04-11','win','Unanimous decision','12/12','South African Light Flyweight title — South Africa'],
+      ['Mfanuvele Ntuli','2024-12-14','win','KO','7/12','South African Light Flyweight title — South Africa'],
+      ['Anele Kunene','2024-09-14','win','TKO','5/6','Professional bout — Vodacom Dome, Midrand, Gauteng'],
+      ['Rofhiwa Maphupha','2024-06-30','win','TKO','1/8','Professional bout — Orient Theatre, East London, Eastern Cape'],
+      ['Sandile Wessels','2023-12-15','win','TKO','2/6','Professional bout — Eastern Cape, South Africa'],
+      ['Lukhona Rorwana','2023-10-01','win','TKO','1/4','Professional bout — South Africa'],
+      ['Siphokuhle Goli','2023-05-26','win','TKO','1/6','Professional debut — South Africa']
+    ];
+    let inserted=0,refreshed=0;
+    for(const b of bouts) {
+      const existing=await pool.query(
+        "SELECT id FROM zero43_national_fight_history WHERE national_fighter_id=$1::uuid AND LOWER(TRIM(opponent_name))=LOWER(TRIM($2::text)) AND fight_date=$3::date ORDER BY id LIMIT 1",
+        [fighterId,b[0],b[1]]
+      );
+      const notes='Professional bout details cross-checked against FightAnnex and RecordBoxing. RecordBoxing reference: '+crossCheck+'. Event/venue is only stated where available in the source data.';
+      if(existing.rows.length) {
+        await pool.query(
+          `UPDATE zero43_national_fight_history SET opponent_name=$2,fight_date=$3::date,event_name=$4,result=$5,method=$6,rounds=$7,career_type='professional',notes=$8,source_url=$9 WHERE id=$1::uuid`,
+          [existing.rows[0].id,b[0],b[1],b[5],b[2],b[3],b[4],notes,source]
+        );
+        refreshed++;
+      } else {
+        await pool.query(
+          `INSERT INTO zero43_national_fight_history(id,national_fighter_id,opponent_name,fight_date,event_name,result,method,rounds,career_type,notes,source_url)
+           VALUES(gen_random_uuid(),$1::uuid,$2,$3::date,$4,$5,$6,$7,'professional',$8,$9)`,
+          [fighterId,b[0],b[1],b[5],b[2],b[3],b[4],notes,source]
+        );
+        inserted++;
+      }
+    }
+    console.log('ZERO43 Siseko Teyise fight history refreshed in place; 10-0-0, 7 KOs; inserted:',inserted,'refreshed:',refreshed,'total curated professional bouts:',bouts.length,'duplicates created: 0.');
+  } catch(error) {
+    console.error('ZERO43 Siseko Teyise fight-history refresh failed:',error.stack||error.message);
+  }
+}
+
 async function migrateSisekoTeyiseIdentity() {
   const client = await pool.connect();
   try {
@@ -8299,6 +8351,7 @@ async function migrateSisekoTeyiseIdentity() {
 initializeNetworkTables()
   .then(async () => {
     await migrateSisekoTeyiseIdentity();
+    await ensureSisekoTeyiseFightHistory();
     // Refresh each priority boxer independently: one profile's SQL error must never skip the others.
     const priorityProfileRefreshes = [
       ['Akhili Skhosana', ensureAkhiliSkhosanaProfile],
