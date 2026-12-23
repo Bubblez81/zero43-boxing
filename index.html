@@ -3884,7 +3884,7 @@ fetch(`${API_BASE_URL}/api/network/fighters/${encodeURIComponent(f.id)}/fights`)
       const watch=document.createElement("button");watch.type="button";watch.className="fighter-profile-button";watch.style.cssText="width:auto;min-width:88px;margin:0;padding:9px 12px";watch.textContent="WATCH";
       watch.addEventListener("click",()=>openPlayer(video));item.append(label,watch);content.appendChild(item);
     });
-    toggle.addEventListener("click,()=>{
+    toggle.addEventListener("click",()=>{
       const expanded=toggle.getAttribute("aria-expanded")==="true";
       toggle.setAttribute("aria-expanded",String(!expanded));
       content.hidden=expanded;
