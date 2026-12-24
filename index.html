@@ -2377,6 +2377,7 @@ function removePrivateAdminRoute() {
 let videos = [];
 let logo = "";
 let activePage = "HOME";
+let activeLiveFilter = "ALL";
 let isAdmin = false;
 let currentAdminId = null;
 let currentViewer = null;
@@ -5218,7 +5219,6 @@ function showPage(page,button,fromPopState=false) {
 }
 
 /* ZERO43 LIVE BOXING HUB */
-let activeLiveFilter = "ALL";
 function renderLiveHub() {
   const root = document.getElementById("liveHub");
   if(!root) return;
