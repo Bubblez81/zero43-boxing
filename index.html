@@ -2664,6 +2664,22 @@ async function loadManagerDesk(){
   renderApprovedManagerDesk(root);notice.textContent="Approved manager access active. Search boxer rankings by weight division. Private National Boxer Vault information remains protected.";
  }catch(e){notice.textContent=e.message;managerGate(root,"MANAGER SIGN-IN REQUIRED","Sign in with your registered manager account. Only administrator-approved managers can search opponents.");}
 }
+async function loadManagerMarketDesk(){
+ const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");root.innerHTML="";notice.textContent="Checking approved manager access...";
+ try{
+  const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
+  if(!data.session){renderManagerSignIn(root);return;}
+  const access=await managerApi("/api/manager/access");
+  if(!access.application){renderManagerApplication(root);return;}
+  if(access.application.status!=="approved"){
+   const p=managerGate(root,"MANAGER ACCESS "+access.application.status.toUpperCase(),"Your manager application is "+access.application.status+". An administrator must approve your account before Fighter Market access is enabled.");
+   p.append(matchmakerEl("p","matchmaker-help","Account: "+access.application.email));
+   const refresh=matchmakerEl("button","gold-btn","CHECK APPROVAL STATUS");refresh.type="button";refresh.onclick=loadManagerMarketDesk;
+   const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();loadManagerMarketDesk();};p.append(refresh,out);return;
+  }
+  renderApprovedManagerDesk(root,true);notice.textContent="Approved manager Fighter Market access active. Manage only the commercial listings of boxers officially linked to your account.";
+ }catch(e){notice.textContent=e.message;managerGate(root,"MANAGER SIGN-IN REQUIRED","Sign in with your registered manager account. Only administrator-approved managers can manage Fighter Market listings.");}
+}
 function renderManagerSignIn(root){
  const p=managerGate(root,"REGISTERED BOXER MANAGERS ONLY","Sign in to an approved manager account, or create an account and apply for ZERO43 approval. The National Boxer Vault remains private.");
  const email=matchmakerEl("input"),password=matchmakerEl("input"),status=matchmakerEl("p","matchmaker-help","");
@@ -2747,7 +2763,7 @@ function loadPublicBoxerRecords(){
  root.appendChild(panel);
  notice.textContent="Public boxer-record search is available to everyone. Private National Boxer Vault information remains restricted.";
 }
-function renderApprovedManagerDesk(root){
+function renderApprovedManagerDesk(root,marketOnly=false){
  const shell=matchmakerEl("div","matchmaker-shell");
  const p=matchmakerEl("section","matchmaker-panel");
  p.classList.add("manager-ranking-panel");
@@ -2846,7 +2862,7 @@ function renderApprovedManagerDesk(root){
  }
  academy.appendChild(lessons);
  // Fight opportunity and request form removed from Manager Desk.
- shell.append(p,market,academy);root.appendChild(shell);
+ shell.append(...(marketOnly?[]:[p]),market,academy);root.appendChild(shell);
 }
 
 function showPromoterDeskPhoto(src,alt){
@@ -4373,17 +4389,17 @@ function loadFighterMarketGateway(){
    "FOR APPROVED MANAGERS",
    "Manage availability listings only for boxers officially linked to your approved manager account. Set visibility, review promoter fight offers and accept, decline or counter proposals. Your public fighter profiles and National Boxer Vault records remain unchanged.",
    "OPEN MANAGER MARKET DESK",
-   "MANAGER"
+   "MANAGER_MARKET"
   )
  );
  root.appendChild(shell);
 }
 function showNetworkPage(page,button,fromPopState=false) {
   page=String(page||"FIGHTERS").toUpperCase();
-  if(!["RECORDS","MATCHMAKER","MANAGER","MARKET","HIGHLIGHTS","FIGHTERS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
+  if(!["RECORDS","MATCHMAKER","MANAGER","MANAGER_MARKET","MARKET","HIGHLIGHTS","FIGHTERS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
   if(!fromPopState) zero43SaveScreenHistory({zero43:true,kind:"network",page});
   activeNetworkPage=page;
-  const isPhoneFullScreenPage=["RECORDS","MANAGER","MARKET","HIGHLIGHTS","EVENTS"].includes(page);
+  const isPhoneFullScreenPage=["RECORDS","MANAGER","MANAGER_MARKET","MARKET","HIGHLIGHTS","EVENTS"].includes(page);
   setZero43NetworkPhoneMode(isPhoneFullScreenPage);
   const networkSection=document.getElementById("networkSection");
   networkSection.classList.remove("network-promoter-only");
@@ -4394,11 +4410,12 @@ function showNetworkPage(page,button,fromPopState=false) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MANAGER:"ZERO43 MANAGER DESK",MARKET:"ZERO43 FIGHTER MARKET",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER SEARCH",STATS:"BOXING STATISTICS",EVENTS:"ZERO43 PROMOTER INTELLIGENCE DESK",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MANAGER:"ZERO43 MANAGER DESK",MANAGER_MARKET:"ZERO43 MANAGER FIGHTER MARKET",MARKET:"ZERO43 FIGHTER MARKET",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER SEARCH",STATS:"BOXING STATISTICS",EVENTS:"ZERO43 PROMOTER INTELLIGENCE DESK",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
     RECORDS:"Search the public ZERO43 boxer-record reference library by full name, surname or ring name. Available career totals and sourced fight history appear only after you search. Private National Boxer Vault notes remain protected.",
     MATCHMAKER:"A professional workspace for approved matchmakers to search boxer records and review published ratings by organisation and weight division.",
     MANAGER:"A professional workspace for approved boxer managers to search boxer records and review published ratings, rankings and verification status.",
+    MANAGER_MARKET:"Manage verified fighter availability listings and respond to promoter offers for boxers officially linked to your approved manager account.",
     MARKET:"A controlled boxing marketplace connecting approved managers and promoters through fighter availability listings, private invitations and structured fight offers.",
     HIGHLIGHTS:"The home of ZERO43 fight footage, interviews, press conferences, weigh-ins and behind-the-scenes boxing stories. Every video shown here comes from content published by ZERO43.",
     FIGHTERS:"Search for a South African boxer by name using ZERO43 Intelligence.",
@@ -4420,6 +4437,7 @@ function showNetworkPage(page,button,fromPopState=false) {
   if(page==="RECORDS") loadPublicBoxerRecords();
   else if(page==="MATCHMAKER") loadMatchmakerDesk();
   else if(page==="MANAGER") loadManagerDesk();
+  else if(page==="MANAGER_MARKET") loadManagerMarketDesk();
   else if(page==="MARKET") loadFighterMarketGateway();
   else if(page==="HIGHLIGHTS") loadNetworkHighlights();
   else if(page==="FIGHTERS") loadNetworkFighters();
