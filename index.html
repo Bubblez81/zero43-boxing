@@ -4352,6 +4352,25 @@ function setZero43NetworkPhoneMode(enabled){
   }
 }
 
+/* ZERO43 FIGHTER MARKET: keep the active workspace moving upward after every action.
+   The market is a fixed, independently scrollable phone screen, so scrolling the
+   document alone does not move its visible content. */
+(function(){
+ document.addEventListener("click",function(event){
+  const button=event.target&&event.target.closest?event.target.closest("button"):null;
+  if(!button)return;
+  const page=String(activeNetworkPage||"").toUpperCase();
+  if(!["MARKET","MANAGER_MARKET","EVENTS"].includes(page))return;
+  const section=document.getElementById("networkSection");
+  if(!section||!section.contains(button))return;
+  window.setTimeout(function(){
+   section.scrollTo({top:0,behavior:"smooth"});
+   const results=document.getElementById("networkResults");
+   if(results)results.scrollTo({top:0,behavior:"smooth"});
+   window.scrollTo({top:0,behavior:"smooth"});
+  },90);
+ },false);
+})();
 function loadFighterMarketGateway(){
  const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
  root.innerHTML="";
