@@ -5,6 +5,7 @@ const cors = require("cors");
 const helmet = require("helmet");
 const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command } = require("@aws-sdk/client-s3");
 const BSA_NOVEMBER_2026_RANKINGS = require("./data/bsa-rankings-2026-11");
+const { ensureFighterMarketTables, registerFighterMarketRoutes } = require("./fighter-market");
 const {
   randomUUID,
   randomBytes,
@@ -4676,6 +4677,8 @@ async function requireApprovedMatchmaker(req,res,next) {
   }
 }
 
+registerFighterMarketRoutes({ app, pool, verifySupabaseUser, requireApprovedManager, requireApprovedMatchmaker, requireAdmin, sendError, randomUUID });
+
 app.get("/api/matchmaker/access",verifySupabaseUser,async(req,res)=>{
   try {
     let r=await pool.query("SELECT id,email,full_name,organisation,role_title,status,created_at,reviewed_at FROM zero43_matchmaker_access WHERE auth_user_id=$1 LIMIT 1",[req.authUser.id]);
@@ -8389,6 +8392,12 @@ async function migrateSisekoTeyiseIdentity() {
 
 initializeNetworkTables()
   .then(async () => {
+    try {
+      await ensureFighterMarketTables(pool);
+      console.log("ZERO43 Fighter Market tables are ready.");
+    } catch (marketSchemaError) {
+      console.error("ZERO43 Fighter Market table setup failed:", marketSchemaError.stack || marketSchemaError.message);
+    }
     await migrateSisekoTeyiseIdentity();
     await ensureSisekoTeyiseFightHistory();
     // Refresh each priority boxer independently: one profile's SQL error must never skip the others.
