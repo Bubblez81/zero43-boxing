@@ -4352,8 +4352,9 @@ function setZero43NetworkPhoneMode(enabled){
   }
 }
 
-/* ZERO43 MARKET REVEAL: explicitly bring newly opened content into the
-   actual phone results viewport. Do not rely on document scrollIntoView. */
+/* ZERO43 MARKET REVEAL: scroll the actual phone results pane to the
+   newly opened control, prioritising the final action when a form is taller
+   than the available screen. */
 function zero43RevealMarketElement(target){
  const results=document.getElementById("networkResults");
  const section=document.getElementById("networkSection");
@@ -4361,21 +4362,35 @@ function zero43RevealMarketElement(target){
  const reveal=()=>{
   if(!target.isConnected)return;
   const viewport=results.getBoundingClientRect();
-  const rect=target.getBoundingClientRect();
   const topGap=14;
-  const bottomGap=Math.max(20,Math.min(36,window.innerHeight*.045));
-  let next=results.scrollTop;
-  if(rect.top<viewport.top+topGap) next+=rect.top-viewport.top-topGap;
-  else if(rect.top>=viewport.bottom-bottomGap) next+=rect.top-viewport.top-topGap;
-  // If the revealed panel extends below the phone viewport, prioritise showing
-  // its beginning immediately; the panel itself remains normally scrollable.
-  if(next!==results.scrollTop){
-   results.scrollTo({top:Math.max(0,Math.min(results.scrollHeight-results.clientHeight,next)),behavior:"smooth"});
+  const bottomGap=Math.max(22,Math.min(42,window.innerHeight*.055));
+  const available=viewport.height-topGap-bottomGap;
+  const targetRect=target.getBoundingClientRect();
+  const actions=Array.from(target.querySelectorAll("button,input[type=submit],input[type=button]"))
+    .filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility!=="hidden");
+  const focus=actions.length?actions[actions.length-1]:target;
+  const focusRect=focus.getBoundingClientRect();
+  let delta=0;
+  if(targetRect.height<=available){
+    if(targetRect.bottom>viewport.bottom-bottomGap) delta=targetRect.bottom-(viewport.bottom-bottomGap);
+    else if(targetRect.top<viewport.top+topGap) delta=targetRect.top-(viewport.top+topGap);
+  }else{
+    // Long forms cannot fit in one phone viewport: bring the final action
+    // (SAVE / SEND / ACCEPT) above the bottom edge so it is never trapped.
+    if(focusRect.bottom>viewport.bottom-bottomGap) delta=focusRect.bottom-(viewport.bottom-bottomGap);
+    else if(focusRect.top<viewport.top+topGap) delta=focusRect.top-(viewport.top+topGap);
+    // Keep the opened panel's beginning on screen as well when possible.
+    if(focus===target&&targetRect.top<viewport.top+topGap) delta=targetRect.top-(viewport.top+topGap);
+  }
+  if(Math.abs(delta)>2){
+   const max=Math.max(0,results.scrollHeight-results.clientHeight);
+   const destination=Math.max(0,Math.min(max,results.scrollTop+delta));
+   results.scrollTo({top:destination,behavior:"smooth"});
   }
  };
  requestAnimationFrame(()=>requestAnimationFrame(reveal));
- setTimeout(reveal,140);
- setTimeout(reveal,360);
+ setTimeout(reveal,180);
+ setTimeout(reveal,420);
 }
 (function(){
  document.addEventListener("click",event=>{
@@ -4385,14 +4400,13 @@ function zero43RevealMarketElement(target){
   if(!["MARKET","MANAGER_MARKET","EVENTS"].includes(page))return;
   const section=document.getElementById("networkSection");
   if(!section||!section.contains(button))return;
-  // Allow the button's own handler to reveal/show its associated next panel.
   setTimeout(()=>{
    const next=button.nextElementSibling;
    if(next&&next.getBoundingClientRect().height>0&&getComputedStyle(next).display!=="none")
     zero43RevealMarketElement(next);
    else zero43RevealMarketElement(button);
-  },0);
- },true);
+  },30);
+ })();
 })();
 function loadFighterMarketGateway(){
  const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
