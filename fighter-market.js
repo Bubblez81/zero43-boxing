@@ -60,7 +60,7 @@
     root.innerHTML="";
     const shell=el("div","z43-market");
     const intro=el("section","z43-market-intro");
-    intro.append(el("h3","","ZERO43 FIGHTER MARKET"),el("p","","A controlled commercial space where approved managers make linked boxers available and approved promoters submit fight proposals. Public fighter profiles, rankings and fight histories remain separate and unchanged."));
+    intro.append(el("h3","","ZERO43 FIGHTER MARKET"),el("p","","Approved managers list boxers. Promoters make fight offers."));
     const tabs=el("div","z43-market-tabs");
     tabs.append(button("MANAGER — LIST A BOXER",()=>renderManager(root)),button("PROMOTER — FIND A FIGHTER",()=>renderPromoter(root)));
     shell.append(intro,tabs);
