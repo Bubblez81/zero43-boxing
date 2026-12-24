@@ -2396,10 +2396,19 @@ function zero43CurrentScreenState(){
 }
 function zero43SaveScreenHistory(nextState){
   if(zero43HandlingPopState || !window.history || !window.history.pushState) return;
-  window.history.pushState(nextState || zero43CurrentScreenState(),"",window.location.href);
+  // History API failures must never prevent the actual page from opening.
+  try{
+    window.history.pushState(nextState || zero43CurrentScreenState(),"",window.location.href);
+  }catch(error){
+    console.warn("ZERO43 navigation history could not be updated; continuing navigation:",error);
+  }
 }
 if(window.history && window.history.replaceState){
-  window.history.replaceState(zero43CurrentScreenState(),"",window.location.href);
+  try{
+    window.history.replaceState(zero43CurrentScreenState(),"",window.location.href);
+  }catch(error){
+    console.warn("ZERO43 initial navigation state could not be set; continuing app startup:",error);
+  }
 }
 window.addEventListener("popstate",function(event){
   zero43HandlingPopState=true;
