@@ -2864,6 +2864,27 @@ async function loadManagerApplicationsAdmin(){
    const title=document.createElement("strong");title.textContent=x.full_name+" — "+status.toUpperCase();
    const detail=document.createElement("p");detail.style.cssText="color:#bbb;font-size:12px;white-space:pre-wrap";detail.textContent=[x.email,x.organisation,x.contact_number,x.reason].filter(Boolean).join(" · ");
    const feedback=document.createElement("p");feedback.setAttribute("aria-live","polite");feedback.style.cssText="font-weight:bold;font-size:13px;margin:10px 0;padding:9px;border-radius:4px;background:#222;color:#e0bd69";feedback.textContent="CURRENT STATUS: "+status.toUpperCase();
+   const roleControls=document.createElement("div");roleControls.style.cssText="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:10px 0";
+   const roleLabel=document.createElement("label");roleLabel.textContent="ACCOUNT ROLE";roleLabel.style.cssText="color:#d6ad55;font-size:12px;font-weight:bold";
+   const roleSelect=document.createElement("select");roleSelect.style.cssText="background:#111;color:#fff;border:1px solid #777;border-radius:4px;padding:10px;max-width:100%";
+   [["Matchmaker","Matchmaker"],["Promoter","Promoter"],["Promoter & Matchmaker","Promoter & Matchmaker"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;roleSelect.appendChild(option);});
+   const currentRole=String(x.role_title||"Matchmaker").toLowerCase();
+   roleSelect.value=currentRole.includes("promot")&&currentRole.includes("match")?"Promoter & Matchmaker":currentRole.includes("promot")?"Promoter":"Matchmaker";
+   const saveRole=document.createElement("button");saveRole.className="admin-btn";saveRole.type="button";saveRole.textContent="SAVE ROLE";
+   saveRole.onclick=async()=>{
+    const nextRole=roleSelect.value;if(nextRole===roleSelect.dataset.savedRole)return;
+    if(!confirm("Change "+x.full_name+"'s account role to "+nextRole+"? This does not change approval status."))return;
+    saveRole.disabled=true;saveRole.textContent="SAVING ROLE...";
+    try{
+     const saved=await networkAdminRequest("/api/admin/network/matchmakers/"+encodeURIComponent(x.id),{method:"PATCH",body:JSON.stringify({role_title:nextRole})});
+     if(saved.data?.role_title!==nextRole)throw new Error("The server did not confirm the new account role.");
+     x.role_title=nextRole;roleSelect.dataset.savedRole=nextRole;
+     detail.textContent=[x.email,x.organisation,x.role_title,x.contact_number,x.reason].filter(Boolean).join(" · ");
+     feedback.textContent="ROLE UPDATED: "+nextRole.toUpperCase()+" · APPROVAL STATUS: "+status.toUpperCase();feedback.style.color="#43d17a";feedback.style.background="#12351f";
+    }catch(e){feedback.textContent="ROLE NOT SAVED: "+e.message;feedback.style.color="#ff6262";feedback.style.background="#3a1717";}
+    finally{saveRole.disabled=false;saveRole.textContent="SAVE ROLE";}
+   };
+   roleSelect.dataset.savedRole=roleSelect.value;roleControls.append(roleLabel,roleSelect,saveRole);
    const actions=document.createElement("div");actions.style.cssText="display:flex;gap:7px;flex-wrap:wrap";
    const buttons=[];
    const palette={approved:"#238b45",rejected:"#b83232",suspended:"#8a5a20",pending:"#555"};
@@ -2899,7 +2920,7 @@ async function loadManagerApplicationsAdmin(){
    title.style.color=status==="approved"?"#43d17a":status==="rejected"?"#ff6262":"#e0bd69";
    card.style.borderColor=status==="approved"?"#238b45":status==="rejected"?"#b83232":"#555";
    feedback.style.color=status==="approved"?"#43d17a":status==="rejected"?"#ff6262":"#e0bd69";
-   card.append(title,detail,feedback,actions);box.appendChild(card);
+   card.append(title,detail,roleControls,feedback,actions);box.appendChild(card);
   });
   if(!(r.data||[]).length)box.textContent="No applications received yet.";
  }catch(e){box.textContent="Could not load applications: "+e.message;}
