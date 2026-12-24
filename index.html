@@ -4504,7 +4504,20 @@ function showNetworkPage(page,button,fromPopState=false) {
   if(page==="RECORDS") loadPublicBoxerRecords();
   else if(page==="MATCHMAKER") loadMatchmakerDesk();
   else if(page==="MANAGER") loadManagerDesk();
-  else if(page==="MANAGER_MARKET") loadManagerMarketDesk();
+  else if(page==="MANAGER_MARKET") {
+     loadManagerMarketDesk();
+     // Enter the manager market at the top of its own viewport.
+     const resetManagerMarketScroll=()=>{
+       const section=document.getElementById("networkSection");
+       const results=document.getElementById("networkResults");
+       if(section)section.scrollTop=0;
+       if(results)results.scrollTo({top:0,left:0,behavior:"instant"});
+       window.scrollTo({top:0,left:0,behavior:"instant"});
+     };
+     resetManagerMarketScroll();
+     requestAnimationFrame(()=>requestAnimationFrame(resetManagerMarketScroll));
+     setTimeout(resetManagerMarketScroll,180);
+   }
   else if(page==="MARKET") loadFighterMarketGateway();
   else if(page==="HIGHLIGHTS") loadNetworkHighlights();
   else if(page==="FIGHTERS") loadNetworkFighters();
