@@ -1377,6 +1377,8 @@ async function initializeNetworkTables() {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS zero43_fighter_market_offers_listing_idx ON zero43_fighter_market_offers(listing_id,status,created_at DESC);
+    ALTER TABLE zero43_fighter_market_offers ADD COLUMN IF NOT EXISTS counter_purse NUMERIC(12,2);
+    ALTER TABLE zero43_fighter_market_offers ADD COLUMN IF NOT EXISTS counter_terms TEXT DEFAULT '';
     CREATE TABLE IF NOT EXISTS zero43_matchmaking_requests (
       id UUID PRIMARY KEY,
       matchmaker_access_id UUID NOT NULL REFERENCES zero43_matchmaker_access(id) ON DELETE CASCADE,
@@ -5160,6 +5162,83 @@ app.delete("/api/admin/network/manager-fighter-links/:id",verifySupabaseUser,req
     await pool.query("UPDATE zero43_fighter_market_listings SET status='withdrawn',updated_at=NOW() WHERE id IN (SELECT l.id FROM zero43_fighter_market_listings l JOIN zero43_manager_fighter_links x ON x.manager_access_id=l.manager_access_id AND x.national_fighter_id=l.national_fighter_id WHERE x.id=$1)",[req.params.id]);
     res.json({success:true,data:r.rows[0]});
   }catch(e){return sendError(res,500,"Unable to revoke this association.");}
+});
+
+/* PROMOTER SIDE — only approved promoter accounts can browse or negotiate. */
+async function requireApprovedPromoter(req,res,next){
+  try{
+    let r=await pool.query("SELECT id,status,email,auth_user_id,full_name,organisation,role_title FROM zero43_matchmaker_access WHERE auth_user_id=$1 AND LOWER(role_title) LIKE '%promot%' LIMIT 1",[req.authUser.id]);
+    if(!r.rows.length&&req.authUser.email_confirmed_at&&req.authUser.email){
+      const matches=await pool.query("SELECT id,status,email,auth_user_id,full_name,organisation,role_title FROM zero43_matchmaker_access WHERE LOWER(email)=LOWER($1) AND LOWER(role_title) LIKE '%promot%' LIMIT 2",[req.authUser.email]);
+      if(matches.rows.length===1)r=await pool.query("UPDATE zero43_matchmaker_access SET auth_user_id=$2,updated_at=NOW() WHERE id=$1 RETURNING id,status,email,auth_user_id,full_name,organisation,role_title",[matches.rows[0].id,req.authUser.id]);
+    }
+    if(!r.rows.length)return sendError(res,403,"An approved ZERO43 promoter account is required to access Fighter Market.");
+    if(r.rows[0].status!=="approved")return res.status(403).json({success:false,error:"Your promoter account is "+r.rows[0].status+". Access is available only after administrator approval.",status:r.rows[0].status});
+    req.promoter=r.rows[0];next();
+  }catch(e){console.error("Promoter market access check failed:",e.message);return sendError(res,500,"Unable to verify promoter access.");}
+}
+const promoterMarketSelect=`SELECT l.id AS listing_id,l.visibility,l.preferred_division,l.preferred_rounds,l.availability_from,l.availability_to,l.location_preference,l.travel_available,l.public_note,l.updated_at,
+ nf.id AS fighter_id,nf.full_name,nf.ring_name,nf.gender,nf.weight_division,nf.location,nf.wins,nf.losses,nf.draws,nf.ko_wins,nf.photo_url
+ FROM zero43_fighter_market_listings l JOIN zero43_national_fighters nf ON nf.id=l.national_fighter_id`;
+app.get("/api/promoter/market/listings",verifySupabaseUser,requireApprovedPromoter,async(req,res)=>{
+  try{
+    const r=await pool.query(promoterMarketSelect+` WHERE l.status='active' AND (l.visibility='open' OR (l.visibility='selected' AND $1=ANY(l.selected_promoter_ids))) ORDER BY l.updated_at DESC LIMIT 200`,[req.promoter.id]);
+    res.json({success:true,data:r.rows});
+  }catch(e){console.error("Promoter market browse failed:",e.message);return sendError(res,500,"Unable to load available fighters.");}
+});
+app.get("/api/promoter/market/invitations",verifySupabaseUser,requireApprovedPromoter,async(req,res)=>{
+  try{
+    const r=await pool.query(promoterMarketSelect+` WHERE l.status='active' AND l.visibility='private' AND $1=ANY(l.selected_promoter_ids) ORDER BY l.updated_at DESC LIMIT 200`,[req.promoter.id]);
+    res.json({success:true,data:r.rows});
+  }catch(e){return sendError(res,500,"Unable to load your private invitations.");}
+});
+app.post("/api/promoter/market/listings/:id/offers",verifySupabaseUser,requireApprovedPromoter,async(req,res)=>{
+  try{
+    const listing=await pool.query(`SELECT id,visibility,selected_promoter_ids FROM zero43_fighter_market_listings WHERE id=$1 AND status='active'`,[req.params.id]);
+    if(!listing.rows.length)return sendError(res,404,"This fighter listing is no longer available.");
+    const l=listing.rows[0],allowed=l.visibility==="open"||(Array.isArray(l.selected_promoter_ids)&&l.selected_promoter_ids.includes(req.promoter.id));
+    if(!allowed)return sendError(res,403,"This listing is not available to your promoter account.");
+    const d=req.body||{},opponent=String(d.proposed_opponent||"").trim().slice(0,160),division=String(d.proposed_division||"").trim().slice(0,100),rounds=String(d.proposed_rounds||"").trim().slice(0,40),date=String(d.proposed_date||"").trim(),venue=String(d.proposed_venue||"").trim().slice(0,180),message=String(d.message||"").trim().slice(0,1500),travel=String(d.travel_terms||"").trim().slice(0,1000);
+    const purse=d.proposed_purse==null||d.proposed_purse===""?null:Number(d.proposed_purse);
+    if(purse!==null&&(!Number.isFinite(purse)||purse<0))return sendError(res,400,"Enter a valid proposed purse.");
+    if(!opponent&&!division&&!rounds&&!date&&!venue&&!message)return sendError(res,400,"Add at least one meaningful fight proposal detail.");
+    const duplicate=await pool.query("SELECT id,status FROM zero43_fighter_market_offers WHERE listing_id=$1 AND promoter_access_id=$2 AND status IN ('pending','countered') LIMIT 1",[req.params.id,req.promoter.id]);
+    if(duplicate.rows.length)return res.json({success:true,data:duplicate.rows[0],message:"You already have an active offer for this listing."});
+    const saved=await pool.query(`INSERT INTO zero43_fighter_market_offers(id,listing_id,promoter_access_id,proposed_opponent,proposed_division,proposed_rounds,proposed_date,proposed_venue,proposed_purse,travel_terms,message)
+      VALUES($1,$2,$3,$4,$5,$6,NULLIF($7,'')::date,$8,$9,$10,$11) RETURNING id,status,created_at`,[randomUUID(),req.params.id,req.promoter.id,opponent,division,rounds,date,venue,purse,travel,message]);
+    res.status(201).json({success:true,data:saved.rows[0],message:"Your fight offer has been sent to the manager for review."});
+  }catch(e){console.error("Promoter market offer failed:",e.message);return sendError(res,500,"Unable to submit this fight offer.");}
+});
+app.get("/api/promoter/market/offers",verifySupabaseUser,requireApprovedPromoter,async(req,res)=>{
+  try{
+    const r=await pool.query(`SELECT o.*,nf.full_name AS fighter_name,nf.ring_name,l.visibility
+      FROM zero43_fighter_market_offers o JOIN zero43_fighter_market_listings l ON l.id=o.listing_id
+      JOIN zero43_national_fighters nf ON nf.id=l.national_fighter_id
+      WHERE o.promoter_access_id=$1 ORDER BY o.created_at DESC LIMIT 300`,[req.promoter.id]);
+    res.json({success:true,data:r.rows});
+  }catch(e){return sendError(res,500,"Unable to load your offers.");}
+});
+app.get("/api/manager/market/offers",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  try{
+    const r=await pool.query(`SELECT o.*,nf.full_name AS fighter_name,nf.ring_name,ma.full_name AS promoter_name,ma.organisation AS promoter_organisation
+      FROM zero43_fighter_market_offers o JOIN zero43_fighter_market_listings l ON l.id=o.listing_id
+      JOIN zero43_national_fighters nf ON nf.id=l.national_fighter_id JOIN zero43_matchmaker_access ma ON ma.id=o.promoter_access_id
+      WHERE l.manager_access_id=$1 ORDER BY o.created_at DESC LIMIT 300`,[req.manager.id]);
+    res.json({success:true,data:r.rows});
+  }catch(e){return sendError(res,500,"Unable to load your fight offers.");}
+});
+app.patch("/api/manager/market/offers/:id",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  try{
+    const status=String(req.body.status||"").toLowerCase(),message=String(req.body.manager_response||"").trim().slice(0,1500),counterPurse=req.body.counter_purse==null||req.body.counter_purse===""?null:Number(req.body.counter_purse),counterTerms=String(req.body.counter_terms||"").trim().slice(0,1000);
+    if(!["accepted","declined","countered"].includes(status))return sendError(res,400,"Choose accept, decline or counter.");
+    if(counterPurse!==null&&(!Number.isFinite(counterPurse)||counterPurse<0))return sendError(res,400,"Enter a valid counter-offer purse.");
+    if(status==="countered"&&!message&&!counterTerms&&counterPurse===null)return sendError(res,400,"Add your counter-offer terms or a message.");
+    const r=await pool.query(`UPDATE zero43_fighter_market_offers o SET status=$3,manager_response=$4,counter_purse=$5,counter_terms=$6,updated_at=NOW()
+      WHERE o.id=$1 AND EXISTS(SELECT 1 FROM zero43_fighter_market_listings l WHERE l.id=o.listing_id AND l.manager_access_id=$2)
+      RETURNING o.id,o.status,o.manager_response,o.counter_purse,o.counter_terms,o.updated_at`,[req.params.id,req.manager.id,status,message,counterPurse,counterTerms]);
+    if(!r.rows.length)return sendError(res,404,"Offer not found for one of your linked market listings.");
+    res.json({success:true,data:r.rows[0]});
+  }catch(e){return sendError(res,500,"Unable to update the fight offer.");}
 });
 
 async function findBsaAdjacentOpponents(targetRank){
