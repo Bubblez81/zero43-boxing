@@ -2151,7 +2151,9 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
+<script>
+let zero43PlayerHiddenDisplays = null;
+if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
 <script>
 // ZERO43 OBS / CLOUDFLARE STREAM CONTROL ROOM
 function copyZero43ObsValue(id) {
@@ -5246,7 +5248,7 @@ function renderLiveHub() {
 }
 
 /* VIDEO PLAYER */
-let zero43PlayerHiddenDisplays = null;
+/* moved to the top-level state declarations to prevent temporal-dead-zone errors */
 function openPlayer(video,fromPopState=false) {
   if(!fromPopState && window.history && window.history.pushState){
     const screen=zero43CurrentScreenState();
