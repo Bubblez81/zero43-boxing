@@ -4041,7 +4041,32 @@ async function loadPromoterMarketWorkspace(root){
    status.textContent="Loaded "+rows.length+" available fighter listing(s) and "+(offers.data||[]).length+" offer(s).";
   }catch(e){status.textContent=e.message;body.innerHTML="";const retry=document.createElement("button");retry.className="admin-btn";retry.textContent="RETRY";retry.onclick=renderListings;body.appendChild(retry);}
  }
- const auth=document.createElement("div");auth.style.cssText="display:grid;gap:8px;margin:10px 0";const email=document.createElement("input");email.type="email";email.placeholder="Approved promoter email";const password=document.createElement("input");password.type="password";password.placeholder="Password";const sign=document.createElement("button");sign.className="gold-btn";sign.textContent="SIGN IN TO FIGHTER MARKET";sign.onclick=async()=>{sign.disabled=true;try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;auth.style.display="none";await renderListings();}catch(e){status.textContent=e.message;}finally{sign.disabled=false;}};auth.append(email,password,sign);body.appendChild(auth);const {data}=await supabaseClient.auth.getSession();if(data.session){auth.style.display="none";await renderListings();}else status.textContent="Sign in with your approved promoter account to browse listings and submit offers.";
+  const auth=document.createElement("div");auth.style.cssText="display:grid;gap:9px;margin:10px 0;padding:14px;border:1px solid #806333;border-radius:8px;background:#0d0d0d";
+  const email=document.createElement("input");email.type="email";email.placeholder="Email address";email.autocomplete="email";
+  const password=document.createElement("input");password.type="password";password.placeholder="Password (minimum 8 characters)";password.autocomplete="new-password";
+  const sign=document.createElement("button");sign.className="gold-btn";sign.textContent="SIGN IN TO FIGHTER MARKET";sign.type="button";
+  const register=document.createElement("button");register.className="admin-btn";register.textContent="REGISTER AS A PROMOTER";register.type="button";
+  const application=document.createElement("div");application.style.cssText="display:none;gap:8px;margin-top:8px;padding-top:12px;border-top:1px solid #554321";
+  const fullName=document.createElement("input");fullName.placeholder="Full name";fullName.autocomplete="name";
+  const organisation=document.createElement("input");organisation.placeholder="Promotion / organisation";
+  const contact=document.createElement("input");contact.placeholder="Contact number";contact.autocomplete="tel";
+  const reason=document.createElement("textarea");reason.placeholder="Tell ZERO43 about your promotion and boxing activities (optional)";reason.maxLength=2000;
+  const submitApplication=document.createElement("button");submitApplication.className="gold-btn";submitApplication.textContent="CREATE ACCOUNT & APPLY FOR APPROVAL";submitApplication.type="button";
+  const signInApply=document.createElement("button");signInApply.className="admin-btn";signInApply.textContent="I HAVE CONFIRMED MY EMAIL — SIGN IN & SUBMIT APPLICATION";signInApply.type="button";signInApply.style.display="none";
+  const submitPromoterApplication=async()=>{
+   const {data:sessionData}=await supabaseClient.auth.getSession();
+   if(!sessionData.session)throw new Error("Sign in after confirming your email before submitting the promoter application.");
+   const response=await fetch(API_BASE_URL+"/api/matchmaker/apply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionData.session.access_token},body:JSON.stringify({full_name:fullName.value.trim(),organisation:organisation.value.trim(),role_title:"Promoter",contact_number:contact.value.trim(),reason:reason.value.trim()})});
+   const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Unable to submit promoter application.");
+   status.textContent="Your ZERO43 promoter application has been submitted and is "+String(result.application.status||"pending").toUpperCase()+". Fighter Market access will be enabled after administrator approval.";
+   application.style.display="none";sign.style.display="none";register.style.display="none";
+  };
+  sign.onclick=async()=>{sign.disabled=true;try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;const {data:sessionData}=await supabaseClient.auth.getSession();if(sessionData.session){auth.style.display="none";await renderListings();}}catch(e){status.textContent=e.message;}finally{sign.disabled=false;}};
+  register.onclick=()=>{application.style.display=application.style.display==="none"?"grid":"none";};
+  submitApplication.onclick=async()=>{submitApplication.disabled=true;try{if(!email.value.trim()||password.value.length<8||fullName.value.trim().length<2)throw new Error("Enter your email, a password of at least 8 characters and your full name.");const {data,error}=await supabaseClient.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(data.session){await submitPromoterApplication();}else{status.textContent="Your account has been created. Confirm your email, return to ZERO43, sign in with the same details, then choose “I HAVE CONFIRMED MY EMAIL” to submit your promoter application for approval.";signInApply.style.display="block";}}catch(e){status.textContent=e.message;}finally{submitApplication.disabled=false;}};
+  signInApply.onclick=async()=>{signInApply.disabled=true;try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await submitPromoterApplication();}catch(e){status.textContent=e.message;}finally{signInApply.disabled=false;}};
+  application.append(fullName,organisation,contact,reason,submitApplication,signInApply);auth.append(email,password,sign,register,application);body.appendChild(auth);
+  const {data}=await supabaseClient.auth.getSession();if(data.session){auth.style.display="none";await renderListings();}else status.textContent="An approved ZERO43 promoter account is required to access Fighter Market. New promoters can register below and apply for administrator approval.";
 }
 function loadPromoterDesk(){
  const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
