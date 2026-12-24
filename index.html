@@ -7022,7 +7022,7 @@ if ("serviceWorker" in navigator) {
 
 
 <script>
-/* ZERO43 NAVIGATION BINDING — bind main menu directly after all app functions load. */
+/* ZERO43 NAVIGATION — show the destination immediately, then run its data loader. */
 (function(){
   const routes={
     HOME:["page","HOME"],LIVE:["page","LIVE"],VIDEOS:["page","VIDEOS"],
@@ -7031,38 +7031,71 @@ if ("serviceWorker" in navigator) {
     MANAGER:["network","MANAGER"],EVENTS:["network","EVENTS"],
     INDUSTRY:["network","INDUSTRY"],PARTNERS:["network","PARTNERS"]
   };
+  const networkTitles={FIGHTERS:"FIGHTER SEARCH",MARKET:"ZERO43 FIGHTER MARKET",MANAGER:"ZERO43 MANAGER DESK",EVENTS:"ZERO43 PROMOTER INTELLIGENCE DESK",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const categoryTitles={LIVE:"LIVE BOXING",VIDEOS:"BOXING VIDEOS",TRAINING:"BOXING TRAINING",LIFESTYLE:"BOXING LIFESTYLE",NEWS:"BOXING NEWS"};
+  function showDestinationImmediately(route){
+    const hero=document.getElementById("hero"),content=document.getElementById("content");
+    const home=document.getElementById("homeSections"),category=document.getElementById("categorySection");
+    const network=document.getElementById("networkSection"),bar=document.getElementById("viewerAccountBar");
+    if(route[0]==="network"){
+      if(hero)hero.style.display="none";
+      if(content)content.style.display="block";
+      if(bar)bar.style.display="flex";
+      if(home)home.style.display="none";
+      if(category)category.style.display="none";
+      if(network){network.style.display="block";network.classList.remove("network-promoter-only");}
+      const title=document.getElementById("networkPageTitle");
+      if(title)title.textContent=networkTitles[route[1]]||route[1];
+      const results=document.getElementById("networkResults");
+      if(results){results.scrollTop=0;results.innerHTML='<p class="empty-message">Opening '+(networkTitles[route[1]]||route[1])+'…</p>';}
+    }else if(route[1]==="HOME"){
+      if(network)network.style.display="none";
+      if(category)category.style.display="none";
+      if(content)content.style.display="block";
+      if(home)home.style.display="block";
+      if(hero)hero.style.display="flex";
+      if(bar)bar.style.display="flex";
+    }else{
+      if(hero)hero.style.display="none";
+      if(content)content.style.display="block";
+      if(bar)bar.style.display="flex";
+      if(home)home.style.display="none";
+      if(network)network.style.display="none";
+      if(category)category.style.display="block";
+      const title=document.getElementById("categoryTitle");
+      const grid=document.getElementById("categoryGrid");
+      if(title)title.textContent=categoryTitles[route[1]]||route[1];
+      if(grid){grid.style.display=route[1]==="LIVE"?"none":"grid";grid.innerHTML='<p class="empty-message">Loading '+route[1].toLowerCase()+'…</p>';}
+      const live=document.getElementById("liveHub");
+      if(live)live.style.display=route[1]==="LIVE"?"block":"none";
+    }
+  }
+  function report(error,route){
+    console.error("ZERO43 navigation error:",route,error);
+    let box=document.getElementById("zero43NavigationError");
+    if(!box){box=document.createElement("div");box.id="zero43NavigationError";box.setAttribute("role","alert");box.style.cssText="display:block;margin:14px auto;padding:14px;max-width:1000px;border:1px solid #b84b4b;background:#260d0d;color:#fff;border-radius:8px;font:14px/1.5 Arial,sans-serif";const main=document.querySelector("main");(main||document.body).prepend(box);}
+    box.textContent="The "+route+" screen is open, but its content could not finish loading: "+(error&&error.message?error.message:String(error));
+    box.style.display="block";
+  }
   const nav=document.getElementById("mainNavigation");
   if(!nav)return;
-  const buttons=nav.querySelectorAll("button[data-zero43-route]");
-  buttons.forEach(button=>{
+  nav.querySelectorAll("button[data-zero43-route]").forEach(button=>{
     button.addEventListener("click",function(){
       const route=routes[this.getAttribute("data-zero43-route")];
       if(!route)return;
-      const errorBox=document.getElementById("zero43NavigationError");
-      if(errorBox){errorBox.style.display="none";errorBox.textContent="";}
+      const box=document.getElementById("zero43NavigationError");
+      if(box){box.style.display="none";box.textContent="";}
+      nav.querySelectorAll("button").forEach(item=>item.classList.toggle("active",item===this));
+      showDestinationImmediately(route);
       try{
         if(route[0]==="page"){
-          if(typeof window.showPage!=="function")throw new Error("The page navigation function did not load.");
-          window.showPage(route[1],this);
+          if(typeof showPage!=="function")throw new Error("showPage is unavailable.");
+          showPage(route[1],this);
         }else{
-          if(typeof window.showNetworkPage!=="function")throw new Error("The network navigation function did not load.");
-          window.showNetworkPage(route[1],this);
+          if(typeof showNetworkPage!=="function")throw new Error("showNetworkPage is unavailable.");
+          showNetworkPage(route[1],this);
         }
-      }catch(error){
-        console.error("ZERO43 menu navigation failed:",route[1],error);
-        let box=document.getElementById("zero43NavigationError");
-        if(!box){
-          box=document.createElement("div");
-          box.id="zero43NavigationError";
-          box.setAttribute("role","alert");
-          box.style.cssText="display:block;margin:14px auto;padding:14px;max-width:1000px;border:1px solid #b84b4b;background:#260d0d;color:#fff;border-radius:8px;font:14px/1.5 Arial,sans-serif";
-          const main=document.querySelector("main");
-          if(main)main.prepend(box);else document.body.prepend(box);
-        }
-        box.textContent="ZERO43 could not open "+route[1]+": "+(error&&error.message?error.message:String(error));
-        box.style.display="block";
-        box.scrollIntoView({block:"nearest"});
-      }
+      }catch(error){report(error,route[1]);}
     });
   });
 })();
