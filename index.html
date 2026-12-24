@@ -2899,7 +2899,7 @@ async function loadManagerApplicationsAdmin(){
    title.style.color=status==="approved"?"#43d17a":status==="rejected"?"#ff6262":"#e0bd69";
    card.style.borderColor=status==="approved"?"#238b45":status==="rejected"?"#b83232":"#555";
    feedback.style.color=status==="approved"?"#43d17a":status==="rejected"?"#ff6262":"#e0bd69";
-   card.append(title,detail,roleControls,feedback,actions);box.appendChild(card);
+   card.append(title,detail,feedback,actions);box.appendChild(card);
   });
   if(!(r.data||[]).length)box.textContent="No applications received yet.";
  }catch(e){box.textContent="Could not load applications: "+e.message;}
