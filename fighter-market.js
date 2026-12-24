@@ -188,11 +188,25 @@
       c.append(el("strong","",o.fighter_name+" — "+(o.promoter_name||"Promoter")));
       c.append(el("p","z43-market-muted",["Opponent: "+(o.proposed_opponent||"Not specified"),"Division: "+(o.proposed_division||"—"),"Rounds: "+(o.proposed_rounds||"—"),"Date: "+(o.proposed_date||"—"),"Venue: "+(o.proposed_venue||"—"),"Purse: "+(o.proposed_purse==null?"Not specified":"R "+o.proposed_purse),"Travel: "+(o.travel_terms||"—"),"Status: "+o.status].join("\n")));
       if(o.message)c.append(el("p","z43-market-muted","Promoter message: "+o.message));
-      const response=field(c,"RESPONSE / COUNTEROFFER","textarea",o.manager_response||"");
+      const response=field(c,"YOUR RESPONSE / COUNTEROFFER — EDITABLE","textarea",o.manager_response||"");
       const actions=el("div","z43-market-actions");
+      actions.append(button("SAVE RESPONSE",async()=>{
+        try{await marketApi("/api/manager/market/offers/"+encodeURIComponent(o.id),{method:"PATCH",body:JSON.stringify({manager_response:response.value})});status(c,"Your response has been saved.");}
+        catch(e){status(c,e.message);}
+      },true));
+      actions.append(button("CLEAR RESPONSE",async()=>{
+        if(!confirm("Clear your response to this proposal?"))return;
+        try{await marketApi("/api/manager/market/offers/"+encodeURIComponent(o.id),{method:"PATCH",body:JSON.stringify({manager_response:""})});response.value="";status(c,"Your response has been cleared.");}
+        catch(e){status(c,e.message);}
+      },true));
       [["ACCEPT","accepted"],["DECLINE","declined"],["COUNTER","countered"]].forEach(([label,state])=>actions.append(button(label,async()=>{
         try{await marketApi("/api/manager/market/offers/"+encodeURIComponent(o.id),{method:"PATCH",body:JSON.stringify({status:state,manager_response:response.value})});await renderManager(appRoot);}catch(e){status(c,e.message);}
       },state!=="accepted")));
+      actions.append(button("DELETE PROPOSAL",async()=>{
+        if(!confirm("Delete this incoming promoter proposal from your Manager Control Room? This cannot be undone."))return;
+        try{await marketApi("/api/manager/market/offers/"+encodeURIComponent(o.id),{method:"DELETE"});await renderManager(appRoot);}
+        catch(e){status(c,e.message);}
+      },true));
       c.append(actions);root.append(c);
     });
   }
