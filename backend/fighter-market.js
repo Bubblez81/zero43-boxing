@@ -267,21 +267,39 @@ function registerFighterMarketRoutes(deps) {
 
   app.patch("/api/manager/market/offers/:id",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
     try {
-      const status=String(req.body.status||"").toLowerCase();
-      const response=String(req.body.manager_response||"").trim().slice(0,1500);
-      if(!["accepted","declined","countered"].includes(status))
+      const hasStatus=Object.prototype.hasOwnProperty.call(req.body||{},"status");
+      const hasResponse=Object.prototype.hasOwnProperty.call(req.body||{},"manager_response");
+      if(!hasStatus&&!hasResponse)return sendError(res,400,"No proposal changes were supplied.");
+      const status=hasStatus?String(req.body.status||"").toLowerCase():null;
+      const response=hasResponse?String(req.body.manager_response||"").trim().slice(0,1500):null;
+      if(hasStatus&&!["accepted","declined","countered"].includes(status))
         return sendError(res,400,"Choose accept, decline or counter.");
       if(status==="countered"&&!response)
         return sendError(res,400,"Add your counteroffer details before sending.");
       const r=await pool.query(`
-        UPDATE zero43_fighter_market_offers o SET status=$3,manager_response=$4,updated_at=NOW()
+        UPDATE zero43_fighter_market_offers o
+        SET status=COALESCE($3,o.status),
+            manager_response=CASE WHEN $4::boolean THEN COALESCE($5,'') ELSE o.manager_response END,
+            updated_at=NOW()
         FROM zero43_fighter_market_listings l
         WHERE o.id=$1 AND o.listing_id=l.id AND l.manager_access_id=$2
         RETURNING o.id,o.status,o.manager_response,o.updated_at`,
-        [req.params.id,req.manager.id,status,response]);
+        [req.params.id,req.manager.id,status,hasResponse,response]);
       if(!r.rows.length)return sendError(res,404,"This fight proposal was not found on your listings.");
       res.json({success:true,data:r.rows[0]});
     } catch(e) { return sendError(res,500,"Unable to update this fight proposal."); }
+  });
+
+  app.delete("/api/manager/market/offers/:id",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+    try {
+      const r=await pool.query(`
+        DELETE FROM zero43_fighter_market_offers o
+        USING zero43_fighter_market_listings l
+        WHERE o.id=$1 AND o.listing_id=l.id AND l.manager_access_id=$2
+        RETURNING o.id`,[req.params.id,req.manager.id]);
+      if(!r.rows.length)return sendError(res,404,"This fight proposal was not found on your listings.");
+      res.json({success:true,data:r.rows[0],message:"Incoming fight proposal deleted from your Manager Control Room."});
+    } catch(e) { return sendError(res,500,"Unable to delete this fight proposal."); }
   });
 
   app.get("/api/promoter/market/offers",verifySupabaseUser,...requireApprovedPromoter,async(req,res)=>{
