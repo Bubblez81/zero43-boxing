@@ -5178,8 +5178,8 @@ async function requireApprovedPromoter(req,res,next){
   }catch(e){console.error("Promoter market access check failed:",e.message);return sendError(res,500,"Unable to verify promoter access.");}
 }
 const promoterMarketSelect=`SELECT l.id AS listing_id,l.visibility,l.preferred_division,l.preferred_rounds,l.availability_from,l.availability_to,l.location_preference,l.travel_available,l.public_note,l.updated_at,
- nf.id AS fighter_id,nf.full_name,nf.ring_name,nf.gender,nf.weight_division,nf.location,nf.wins,nf.losses,nf.draws,nf.ko_wins,nf.photo_url
- FROM zero43_fighter_market_listings l JOIN zero43_national_fighters nf ON nf.id=l.national_fighter_id`;
+ nf.id AS fighter_id,nf.full_name,nf.ring_name,nf.gender,nf.weight_division,nf.location,nf.wins,nf.losses,nf.draws,nf.ko_wins,nf.photo_url,ma.full_name AS manager_name,ma.organisation AS manager_organisation
+ FROM zero43_fighter_market_listings l JOIN zero43_national_fighters nf ON nf.id=l.national_fighter_id JOIN zero43_manager_access ma ON ma.id=l.manager_access_id`
 app.get("/api/promoter/market/listings",verifySupabaseUser,requireApprovedPromoter,async(req,res)=>{
   try{
     const r=await pool.query(promoterMarketSelect+` WHERE l.status='active' AND (l.visibility='open' OR (l.visibility='selected' AND $1=ANY(l.selected_promoter_ids))) ORDER BY l.updated_at DESC LIMIT 200`,[req.promoter.id]);
