@@ -1729,6 +1729,10 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
       </svg>
       <span class="nav-label">FIGHTERS</span>
     </button>
+    <button onclick="showNetworkPage('MARKET',this)">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h18v13H3zM7 7.5V5h10v2.5M3 12h18M8 12v2h8v-2"/></svg>
+      <span class="nav-label">FIGHTER MARKET</span>
+    </button>
     <button onclick="showNetworkPage('MANAGER',this)">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="17" height="13" rx="1.8"/><path d="M9 7V4.5h6V7M3.5 12h17M10 12v2h4v-2"/></svg>
       <span class="nav-label">MANAGER DESK</span>
@@ -4284,10 +4288,10 @@ function setZero43NetworkPhoneMode(enabled){
 
 function showNetworkPage(page,button,fromPopState=false) {
   page=String(page||"FIGHTERS").toUpperCase();
-  if(!["RECORDS","MATCHMAKER","MANAGER","HIGHLIGHTS","FIGHTERS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
+  if(!["RECORDS","MATCHMAKER","MARKET","MANAGER","HIGHLIGHTS","FIGHTERS","STATS","EVENTS","INDUSTRY","PARTNERS"].includes(page)) page="FIGHTERS";
   if(!fromPopState) zero43SaveScreenHistory({zero43:true,kind:"network",page});
   activeNetworkPage=page;
-  const isPhoneFullScreenPage=["RECORDS","MANAGER","HIGHLIGHTS","EVENTS"].includes(page);
+  const isPhoneFullScreenPage=["RECORDS","MANAGER","MARKET","HIGHLIGHTS","EVENTS"].includes(page);
   setZero43NetworkPhoneMode(isPhoneFullScreenPage);
   const networkSection=document.getElementById("networkSection");
   networkSection.classList.remove("network-promoter-only");
@@ -4298,10 +4302,11 @@ function showNetworkPage(page,button,fromPopState=false) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MANAGER:"ZERO43 MANAGER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER SEARCH",STATS:"BOXING STATISTICS",EVENTS:"ZERO43 PROMOTER INTELLIGENCE DESK",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MARKET:"ZERO43 FIGHTER MARKET",MANAGER:"ZERO43 MANAGER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER SEARCH",STATS:"BOXING STATISTICS",EVENTS:"ZERO43 PROMOTER INTELLIGENCE DESK",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
     RECORDS:"Search the public ZERO43 boxer-record reference library by full name, surname or ring name. Available career totals and sourced fight history appear only after you search. Private National Boxer Vault notes remain protected.",
     MATCHMAKER:"A professional workspace for approved matchmakers to search boxer records and review published ratings by organisation and weight division.",
+    MARKET:"A secure marketplace connecting approved boxer managers with approved promoters. Listings are separate from public fighter profiles and rankings.",
     MANAGER:"A professional workspace for approved boxer managers to search boxer records and review published ratings, rankings and verification status.",
     HIGHLIGHTS:"The home of ZERO43 fight footage, interviews, press conferences, weigh-ins and behind-the-scenes boxing stories. Every video shown here comes from content published by ZERO43.",
     FIGHTERS:"Search for a South African boxer by name using ZERO43 Intelligence.",
@@ -4316,7 +4321,7 @@ function showNetworkPage(page,button,fromPopState=false) {
   const type=document.getElementById("networkType");
   const form=document.getElementById("networkEnquiry");
   const results=document.getElementById("networkResults");
-  if(form) form.style.display=page==="RECORDS"||page==="MATCHMAKER"||page==="MANAGER"||page==="STATS"||page==="HIGHLIGHTS"||page==="EVENTS"||page==="FIGHTERS"?"none":"grid";
+  if(form) form.style.display=page==="RECORDS"||page==="MATCHMAKER"||page==="MARKET"||page==="MANAGER"||page==="STATS"||page==="HIGHLIGHTS"||page==="EVENTS"||page==="FIGHTERS"?"none":"grid";
   const networkFormTitle=document.getElementById("networkFormTitle");if(networkFormTitle) networkFormTitle.textContent=page==="PARTNERS"?"Become a ZERO43 partner":page==="INDUSTRY"?"Connect with the ZERO43 network":"Work with ZERO43 Media";
   const networkFormIntro=document.getElementById("networkFormIntro");if(networkFormIntro) networkFormIntro.textContent=page==="PARTNERS"?"Tell us about your brand and the boxing partnership you have in mind.":page==="INDUSTRY"?"Promoters, matchmakers, gyms, coaches and organisations can introduce themselves here.":"Send ZERO43 Media your details and we will review your enquiry.";
   if(type) type.value=page==="PARTNERS"?"sponsorship":page==="INDUSTRY"?"general":page==="FIGHTERS"?"fighter":"event";
@@ -4325,6 +4330,7 @@ function showNetworkPage(page,button,fromPopState=false) {
   else if(page==="MANAGER") loadManagerDesk();
   else if(page==="HIGHLIGHTS") loadNetworkHighlights();
   else if(page==="FIGHTERS") loadNetworkFighters();
+  else if(page==="MARKET") loadZero43FighterMarket();
   else if(page==="STATS") loadNetworkStatistics();
   else if(page==="EVENTS") { loadPromoterDesk(); }
   else {
@@ -6835,6 +6841,7 @@ if ("serviceWorker" in navigator) {
 })();
 </script>
 
+<script src="./fighter-market.js"></script>
 </body>
 </html>
 
