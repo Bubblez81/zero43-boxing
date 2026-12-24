@@ -2835,7 +2835,7 @@ function renderApprovedManagerDesk(root,marketOnly=false){
  visibility.onchange=()=>{promoters.style.display=(visibility.value==="selected"||visibility.value==="private")?"block":"none";};
  saveListing.onclick=async()=>{if(!fighterSelect.value){marketStatus.textContent="Choose a boxer linked to your account first.";return;}if(visibility.value==="selected"&&!Array.from(promoters.selectedOptions).length){marketStatus.textContent="Select at least one approved promoter.";return;}saveListing.disabled=true;marketStatus.textContent="Saving your Fighter Market listing...";try{const selected_promoter_ids=Array.from(promoters.selectedOptions).map(o=>o.value);const result=await managerApi("/api/manager/market/listings",{method:"POST",body:JSON.stringify({fighter_id:fighterSelect.value,visibility:visibility.value,selected_promoter_ids,preferred_division:division.value,preferred_rounds:rounds.value,availability_from:from.value,availability_to:to.value,location_preference:location.value,travel_available:travel.checked,public_note:publicNote.value})});marketStatus.textContent=result.message||"Listing saved.";await loadMarketFighters();}catch(e){marketStatus.textContent=e.message;}finally{saveListing.disabled=false;}};
  async function loadMarketFighters(){try{const [fr,pr]=await Promise.all([managerApi("/api/manager/market/fighters"),managerApi("/api/manager/market/promoters")]);fighterSelect.innerHTML='<option value="">SELECT YOUR LINKED BOXER</option>';(fr.data||[]).forEach(f=>{const o=document.createElement("option");o.value=f.id;o.textContent=f.full_name+(f.ring_name?" (“"+f.ring_name+"”)":"")+" · "+(f.weight_division||"Division not confirmed");fighterSelect.appendChild(o);});promoters.innerHTML="";(pr.data||[]).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.full_name+(p.organisation?" · "+p.organisation:"");promoters.appendChild(o);});listingResults.innerHTML="";(fr.data||[]).forEach(f=>{if(!f.listing_id)return;const card=matchmakerEl("article","matchmaker-candidate"),label=f.visibility==="open"?"OPEN TO APPROVED PROMOTERS":f.visibility==="selected"?"SELECTED PROMOTERS":"PRIVATE / INVITATION ONLY";card.append(matchmakerEl("strong","",f.full_name),matchmakerEl("small","",label+" · "+String(f.listing_status||"").toUpperCase()));const actions=matchmakerEl("div","");["paused","active","withdrawn"].forEach(state=>{const b=matchmakerEl("button","admin-btn",state==="active"?"REACTIVATE":state.toUpperCase());b.type="button";b.disabled=f.listing_status===state;b.onclick=async()=>{try{await managerApi("/api/manager/market/listings/"+encodeURIComponent(f.listing_id),{method:"PATCH",body:JSON.stringify({status:state})});await loadMarketFighters();}catch(e){marketStatus.textContent=e.message;}};actions.appendChild(b);});card.appendChild(actions);listingResults.appendChild(card);});if(!(fr.data||[]).length)marketStatus.textContent="No boxers are linked to your manager account yet. Ask ZERO43 Admin to verify the manager–boxer association in the National Boxer Vault.";else marketStatus.textContent="Your linked boxers are shown below. Select one to create or update its commercial listing.";}catch(e){marketStatus.textContent=e.message;}}
- fighterSelect.onchange=()=>{marketDetails.style.display=fighterSelect.value?"block":"none";if(!fighterSelect.value){marketStatus.textContent="Select one of your linked boxers to manage their commercial listing.";return;}const f=marketFighterRows.find(x=>String(x.id)===String(fighterSelect.value));if(!f){marketStatus.textContent="Selected boxer details could not be loaded. Please refresh the Manager Desk.";return;}marketStatus.textContent="Managing the commercial listing for "+(f.full_name||"the selected boxer")+". Your public Vault profile remains unchanged.";division.value=f.preferred_division||"";rounds.value=f.preferred_rounds||"";from.value=f.availability_from?String(f.availability_from).slice(0,10):"";to.value=f.availability_to?String(f.availability_to).slice(0,10):"";location.value=f.location_preference||"";travel.checked=Boolean(f.travel_available);publicNote.value=f.public_note||"";visibility.value=f.visibility||"open";visibility.dispatchEvent(new Event("change"));const selected=Array.isArray(f.selected_promoter_ids)?f.selected_promoter_ids.map(String):[];Array.from(promoters.options).forEach(o=>o.selected=selected.includes(String(o.value)));};
+ fighterSelect.onchange=()=>{marketDetails.style.display=fighterSelect.value?"block":"none";if(!fighterSelect.value){marketStatus.textContent="Select one of your linked boxers to manage their commercial listing.";return;}zero43RevealMarketElement(marketDetails);const f=marketFighterRows.find(x=>String(x.id)===String(fighterSelect.value));if(!f){marketStatus.textContent="Selected boxer details could not be loaded. Please refresh the Manager Desk.";return;}marketStatus.textContent="Managing the commercial listing for "+(f.full_name||"the selected boxer")+". Your public Vault profile remains unchanged.";division.value=f.preferred_division||"";rounds.value=f.preferred_rounds||"";from.value=f.availability_from?String(f.availability_from).slice(0,10):"";to.value=f.availability_to?String(f.availability_to).slice(0,10):"";location.value=f.location_preference||"";travel.checked=Boolean(f.travel_available);publicNote.value=f.public_note||"";visibility.value=f.visibility||"open";visibility.dispatchEvent(new Event("change"));const selected=Array.isArray(f.selected_promoter_ids)?f.selected_promoter_ids.map(String):[];Array.from(promoters.options).forEach(o=>o.selected=selected.includes(String(o.value)));};
  marketForm.append(matchmakerEl("label","","BOXER"),fighterSelect);
  marketDetails.append(matchmakerEl("label","","WHO CAN SEE THIS LISTING?"),visibility,promoters,matchmakerEl("label","","PREFERRED DIVISION"),division,matchmakerEl("label","","PREFERRED ROUNDS"),rounds,matchmakerEl("label","","AVAILABLE FROM / UNTIL"),from,to,matchmakerEl("label","","LOCATION PREFERENCE"),location,travelLabel,matchmakerEl("label","","PUBLIC AVAILABILITY NOTE"),publicNote,saveListing,listingResults);
  marketForm.appendChild(marketDetails);
@@ -4022,7 +4022,7 @@ async function loadPromoterMarketWorkspace(root){
     const form=document.createElement("div");form.style.cssText="display:none;gap:8px;margin-top:4px";
     const fields={};[["proposed_opponent","Proposed opponent / event"],["proposed_division","Proposed weight division"],["proposed_rounds","Rounds"],["proposed_date","Proposed fight date"],["proposed_venue","Venue / city"],["proposed_purse","Proposed purse (R)"],["travel_terms","Travel / accommodation terms"],["message","Offer message"]].forEach(([key,placeholder])=>{const el=key==="message"||key==="travel_terms"?document.createElement("textarea"):document.createElement("input");el.placeholder=placeholder;el.style.cssText="box-sizing:border-box;width:100%;padding:11px;background:#090909;color:#fff;border:1px solid #80652e;border-radius:6px";if(key==="proposed_date")el.type="date";if(key==="proposed_purse"){el.type="number";el.min="0";el.step="100";}fields[key]=el;form.appendChild(el);});
     const send=document.createElement("button");send.type="button";send.className="gold-btn";send.textContent="SEND FIGHT OFFER";send.onclick=async()=>{send.disabled=true;try{const data={};Object.keys(fields).forEach(k=>data[k]=fields[k].value.trim());const r=await api("/api/promoter/market/listings/"+encodeURIComponent(x.listing_id)+"/offers",{method:"POST",body:JSON.stringify(data)});status.textContent=r.message||"Offer sent.";await renderListings();}catch(e){status.textContent=e.message;send.disabled=false;}};
-    form.appendChild(send);toggle.onclick=()=>{const opening=form.style.display==="none";form.style.display=opening?"grid":"none";toggle.textContent=opening?"CLOSE OFFER FORM":"VIEW DETAILS & MAKE FIGHT OFFER";if(opening)form.scrollIntoView({behavior:"smooth",block:"nearest"});};
+    form.appendChild(send);toggle.onclick=()=>{const opening=form.style.display==="none";form.style.display=opening?"grid":"none";toggle.textContent=opening?"CLOSE OFFER FORM":"VIEW DETAILS & MAKE FIGHT OFFER";if(opening)zero43RevealMarketElement(form);};
     content.append(toggle,form);card.append(photoWrap,content);body.appendChild(card);
    });
    const offerSection=document.createElement("section");offerSection.style.cssText="grid-column:1/-1";addText(offerSection,"h4","MY FIGHT OFFERS","color:#d6ad55;letter-spacing:1px");(offers.data||[]).forEach(o=>{const wrap=document.createElement("div");wrap.className="matchmaker-candidate";const line=document.createElement("p");line.className="matchmaker-help";line.textContent=o.fighter_name+" · "+String(o.status).toUpperCase()+" · "+(o.manager_response||"Awaiting manager response")+(o.counter_purse!=null?" · Counter purse R "+Number(o.counter_purse).toLocaleString("en-ZA"):"")+(o.counter_terms?" · "+o.counter_terms:"");wrap.appendChild(line);if(["pending","countered"].includes(o.status)){const response=document.createElement("textarea");response.placeholder="Reply or counter-offer message";const purse=document.createElement("input");purse.type="number";purse.min="0";purse.step="100";purse.placeholder="Counter purse (R, optional)";const actions=document.createElement("div");[["accepted","ACCEPT OFFER"],["countered","SEND COUNTER"],["withdrawn","WITHDRAW"]].forEach(([state,label])=>{const b=document.createElement("button");b.type="button";b.className="admin-btn";b.textContent=label;b.onclick=async()=>{if(state==="withdrawn"&&!confirm("Withdraw this offer?"))return;try{await api("/api/promoter/market/offers/"+encodeURIComponent(o.id),{method:"PATCH",body:JSON.stringify({status,message:response.value,counter_purse:purse.value})});await renderListings();}catch(e){status.textContent=e.message;}};actions.appendChild(b);});wrap.append(response,purse,actions);}offerSection.appendChild(wrap);});body.appendChild(offerSection);
@@ -4352,64 +4352,47 @@ function setZero43NetworkPhoneMode(enabled){
   }
 }
 
-/* ZERO43 MARKET PHONE SCROLL: measure which container actually grows
-   after a tap, then scroll the results viewport to reveal its lower edge. */
-(function(){
- let pending=null;
- function visible(el){
-  if(!el||!el.isConnected)return false;
-  const cs=getComputedStyle(el),r=el.getBoundingClientRect();
-  return cs.display!=="none"&&cs.visibility!=="hidden"&&r.height>0;
- }
- function reveal(state){
-  const section=document.getElementById("networkSection");
-  const results=document.getElementById("networkResults");
-  if(!section||!results)return;
-  let target=null,bestGrowth=0;
-  // Prefer the nearest ancestor whose height increased when the button opened
-  // its panel. This works for inline forms, expanded cards and inserted panels.
-  for(const item of state.ancestors){
-   if(!item.el.isConnected||!visible(item.el))continue;
-   const now=item.el.getBoundingClientRect().height;
-   const growth=now-item.height;
-   if(growth>bestGrowth+4){bestGrowth=growth;target=item.el;}
-  }
-  // If the UI inserted a sibling panel instead of expanding its parent, use it.
-  if(!target&&state.button.isConnected){
-   const sibling=state.button.nextElementSibling;
-   if(visible(sibling))target=sibling;
-  }
-  // Fall back to the clicked control's nearest meaningful card.
-  if(!target&&state.button.isConnected)
-   target=state.button.closest(".matchmaker-panel,.matchmaker-candidate,.network-card,article");
-  if(!target||!visible(target))return;
+/* ZERO43 MARKET REVEAL: explicitly bring newly opened content into the
+   actual phone results viewport. Do not rely on document scrollIntoView. */
+function zero43RevealMarketElement(target){
+ const results=document.getElementById("networkResults");
+ const section=document.getElementById("networkSection");
+ if(!target||!results||!section||!section.contains(target))return;
+ const reveal=()=>{
+  if(!target.isConnected)return;
   const viewport=results.getBoundingClientRect();
-  const item=target.getBoundingClientRect();
-  const clearance=Math.max(36,Math.min(64,window.innerHeight*.075));
-  let delta=item.bottom-(viewport.bottom-clearance);
-  // For very tall panels the bottom edge is the priority: bring the controls
-  // at the bottom into view, rather than aligning only the panel's top.
-  if(delta>3)results.scrollTo({top:Math.min(results.scrollHeight-results.clientHeight,results.scrollTop+delta+18),behavior:"smooth"});
-  else if(item.top<viewport.top+8)results.scrollTo({top:Math.max(0,results.scrollTop+item.top-viewport.top-12),behavior:"smooth"});
- }
- document.addEventListener("click",function(event){
+  const rect=target.getBoundingClientRect();
+  const topGap=14;
+  const bottomGap=Math.max(20,Math.min(36,window.innerHeight*.045));
+  let next=results.scrollTop;
+  if(rect.top<viewport.top+topGap) next+=rect.top-viewport.top-topGap;
+  else if(rect.top>=viewport.bottom-bottomGap) next+=rect.top-viewport.top-topGap;
+  // If the revealed panel extends below the phone viewport, prioritise showing
+  // its beginning immediately; the panel itself remains normally scrollable.
+  if(next!==results.scrollTop){
+   results.scrollTo({top:Math.max(0,Math.min(results.scrollHeight-results.clientHeight,next)),behavior:"smooth"});
+  }
+ };
+ requestAnimationFrame(()=>requestAnimationFrame(reveal));
+ setTimeout(reveal,140);
+ setTimeout(reveal,360);
+}
+(function(){
+ document.addEventListener("click",event=>{
   const button=event.target&&event.target.closest?event.target.closest("button"):null;
   if(!button)return;
   const page=String(activeNetworkPage||"").toUpperCase();
   if(!["MARKET","MANAGER_MARKET","EVENTS"].includes(page))return;
   const section=document.getElementById("networkSection");
-  const results=document.getElementById("networkResults");
-  if(!section||!results||!section.contains(button))return;
-  const ancestors=[];
-  let node=button;
-  while(node&&node!==results){
-   ancestors.push({el:node,height:node.getBoundingClientRect().height});
-   node=node.parentElement;
-  }
-  const state={button,ancestors};
-  // Run after synchronous handlers, and again after async/rendered content settles.
-  [80,220,500,900].forEach(delay=>window.setTimeout(()=>reveal(state),delay));
- },false);
+  if(!section||!section.contains(button))return;
+  // Allow the button's own handler to reveal/show its associated next panel.
+  setTimeout(()=>{
+   const next=button.nextElementSibling;
+   if(next&&next.getBoundingClientRect().height>0&&getComputedStyle(next).display!=="none")
+    zero43RevealMarketElement(next);
+   else zero43RevealMarketElement(button);
+  },0);
+ },true);
 })();
 function loadFighterMarketGateway(){
  const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
