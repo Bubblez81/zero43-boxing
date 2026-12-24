@@ -65,7 +65,7 @@
     tabs.append(button("MANAGER — LIST A BOXER",()=>renderManager(root)),button("PROMOTER — FIND A FIGHTER",()=>renderPromoter(root)));
     shell.append(intro,tabs);
     if(typeof isAdmin!=="undefined"&&isAdmin){
-      const admin=panel(shell,"ZERO43 ADMIN — MANAGER / BOXER LINKS","Link only after checking the manager's authority to represent the boxer. This association controls Fighter Market listing access; it does not edit the public profile.");
+      const admin=panel(shell,"ZERO43 ADMIN — MANAGER / BOXER LINKS","");
       loadAdminLinks(admin);
     }
     root.append(shell);
