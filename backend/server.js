@@ -5106,8 +5106,8 @@ app.post("/api/manager/market/listings",verifySupabaseUser,requireApprovedManage
     if(!fighterId||!["open","selected","private"].includes(visibility))return sendError(res,400,"Choose a linked boxer and a valid visibility setting.");
     const ownership=await pool.query(`SELECT 1 FROM zero43_manager_fighter_links link JOIN zero43_national_fighters nf ON nf.id=link.national_fighter_id WHERE link.manager_access_id=$1 AND link.national_fighter_id=$2 AND link.status='approved' AND nf.verification_status IN ('verified','in_review') LIMIT 1`,[req.manager.id,fighterId]);
     if(!ownership.rows.length)return sendError(res,403,"You can list only a boxer officially linked to your approved manager account in the National Boxer Vault. Ask ZERO43 Admin to verify the association.");
-    if(visibility==="selected"){
-      if(!selected.length)return sendError(res,400,"Select at least one approved promoter for Selected Promoters visibility.");
+    if(visibility==="selected"||visibility==="private"){
+      if(!selected.length)return sendError(res,400,visibility==="private"?"Select at least one approved promoter to invite privately.":"Select at least one approved promoter for Selected Promoters visibility.");
       const approved=await pool.query("SELECT id FROM zero43_matchmaker_access WHERE id=ANY($1::uuid[]) AND status='approved' AND LOWER(role_title) LIKE '%promot%'",[selected]);
       if(approved.rows.length!==new Set(selected).size)return sendError(res,400,"One or more selected promoters are not approved promoter accounts.");
     }
@@ -5217,6 +5217,18 @@ app.get("/api/promoter/market/offers",verifySupabaseUser,requireApprovedPromoter
       WHERE o.promoter_access_id=$1 ORDER BY o.created_at DESC LIMIT 300`,[req.promoter.id]);
     res.json({success:true,data:r.rows});
   }catch(e){return sendError(res,500,"Unable to load your offers.");}
+});
+app.patch("/api/promoter/market/offers/:id",verifySupabaseUser,requireApprovedPromoter,async(req,res)=>{
+  try{
+    const status=String(req.body.status||"").toLowerCase(),message=String(req.body.message||"").trim().slice(0,1500),purse=req.body.counter_purse==null||req.body.counter_purse===""?null:Number(req.body.counter_purse);
+    if(!["accepted","countered","withdrawn"].includes(status))return sendError(res,400,"Choose accept, counter or withdraw.");
+    if(purse!==null&&(!Number.isFinite(purse)||purse<0))return sendError(res,400,"Enter a valid counter purse.");
+    if(status==="countered"&&!message&&purse===null)return sendError(res,400,"Add a message or counter purse.");
+    const r=await pool.query(`UPDATE zero43_fighter_market_offers SET status=$3,message=CASE WHEN $4<>'' THEN $4 ELSE message END,counter_purse=$5,updated_at=NOW()
+      WHERE id=$1 AND promoter_access_id=$2 AND status IN ('pending','countered') RETURNING id,status,message,counter_purse,updated_at`,[req.params.id,req.promoter.id,status,message,purse]);
+    if(!r.rows.length)return sendError(res,404,"An active offer belonging to your promoter account was not found.");
+    res.json({success:true,data:r.rows[0]});
+  }catch(e){return sendError(res,500,"Unable to update your offer.");}
 });
 app.get("/api/manager/market/offers",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
   try{
