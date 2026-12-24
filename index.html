@@ -7009,44 +7009,7 @@ if ("serviceWorker" in navigator) {
 </script>
 
 
-<script>
-/* ZERO43 NAVIGATION RECOVERY
-   Route main navigation from one delegated handler so navigation remains
-   reliable even if an individual inline button handler is interrupted. */
-(function(){
-  const networkRoutes = {
-    "FIGHTERS":"FIGHTERS",
-    "FIGHTER MARKET":"MARKET",
-    "MANAGER DESK":"MANAGER",
-    "PROMOTER DESK":"EVENTS",
-    "INDUSTRY":"INDUSTRY",
-    "PARTNERS":"PARTNERS"
-  };
-  const pageRoutes = new Set(["HOME","LIVE","VIDEOS","TRAINING","LIFESTYLE","NEWS"]);
-  document.addEventListener("click",function(event){
-    const button=event.target && event.target.closest ? event.target.closest("#mainNavigation button") : null;
-    if(!button) return;
-    const label=button.querySelector(".nav-label");
-    const route=label ? String(label.textContent||"").trim().toUpperCase() : "";
-    if(!route) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    try{
-      if(networkRoutes[route]){
-        if(typeof window.showNetworkPage!=="function") throw new Error("ZERO43 feature navigation did not initialise.");
-        window.showNetworkPage(networkRoutes[route],button);
-      }else if(pageRoutes.has(route)){
-        if(typeof window.showPage!=="function") throw new Error("ZERO43 page navigation did not initialise.");
-        window.showPage(route,button);
-      }
-    }catch(error){
-      console.error("ZERO43 navigation recovery:",error);
-      const notice=document.getElementById("networkNotice");
-      if(notice) notice.textContent="ZERO43 could not open this section. Please refresh the app and try again. ("+error.message+")";
-    }
-  },true);
-})();
-</script>
+
 
 </body>
 </html>
