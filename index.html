@@ -4372,11 +4372,13 @@ function setZero43NetworkPhoneMode(enabled){
 }
 
 function loadFighterMarketGateway(){
- const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");root.innerHTML="";notice.textContent="Choose the professional workspace for your role. Fighter Market access is restricted to approved manager and promoter accounts.";
+ const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");root.innerHTML="";notice.textContent="ZERO43 Fighter Market connects approved promoters with verified fighter availability listings.";
  const shell=document.createElement("div");shell.className="matchmaker-shell";shell.style.maxWidth="980px";shell.style.margin="18px auto";
- const make=(title,description,label,target)=>{const card=document.createElement("section");card.className="matchmaker-panel";card.style.cssText="padding:22px;margin-bottom:14px";const h=document.createElement("h3");h.textContent=title;h.style.color="#d6ad55";const p=document.createElement("p");p.className="matchmaker-help";p.textContent=description;const b=document.createElement("button");b.type="button";b.className="gold-btn";b.textContent=label;b.onclick=()=>showNetworkPage(target);card.append(h,p,b);return card;};
- shell.append(make("FOR BOXER MANAGERS","List only fighters officially associated with your approved manager account. Choose whether all approved promoters, selected promoters or invited promoters can see each listing. Review and negotiate incoming fight offers.","OPEN MANAGER MARKET DESK","MANAGER"),make("FOR APPROVED PROMOTERS","Browse available fighters, view private invitations and submit structured proposals covering opponent, division, rounds, date, venue, purse and travel terms.","OPEN PROMOTER MARKET DESK","EVENTS"));
- const note=document.createElement("p");note.className="matchmaker-help";note.textContent="ZERO43 verifies manager–boxer associations before listings can be published. Public fighter profiles and National Boxer Vault records remain separate from commercial availability. All offers remain subject to bout agreements, medical clearance and regulatory approval.";shell.appendChild(note);root.appendChild(shell);
+ const card=document.createElement("section");card.className="matchmaker-panel";card.style.cssText="padding:22px;margin-bottom:14px";
+ const h=document.createElement("h3");h.textContent="FOR APPROVED PROMOTERS";h.style.color="#d6ad55";
+ const p=document.createElement("p");p.className="matchmaker-help";p.textContent="Browse available fighters, view private invitations and submit structured proposals covering opponent, division, rounds, date, venue, purse and travel terms.";
+ const b=document.createElement("button");b.type="button";b.className="gold-btn";b.textContent="OPEN PROMOTER MARKET DESK";b.onclick=()=>showNetworkPage("EVENTS");
+ card.append(h,p,b);shell.appendChild(card);root.appendChild(shell);
 }
 function showNetworkPage(page,button,fromPopState=false) {
   page=String(page||"FIGHTERS").toUpperCase();
