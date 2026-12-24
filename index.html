@@ -4022,45 +4022,10 @@ function loadPromoterDesk(){
  root.style.setProperty("visibility","visible","important");
  root.style.width="100%";
  root.style.minHeight="0";
- root.innerHTML=`
-  <section class="matchmaker-panel" style="width:100%;box-sizing:border-box;margin:0 0 16px">
-   <h3 style="color:#d6ad55;font-size:18px;letter-spacing:1px;margin:0 0 12px">PROMOTER INTELLIGENCE — FIND BOXERS &amp; FIGHTS</h3>
-   <p class="matchmaker-help" style="margin:0 0 16px">Search a boxer by name. ZERO43 Intelligence checks available Boxer Vault profiles, BSA rankings and sourced international profiles to identify relevant opponents in the same gender and weight division.</p>
-   <label for="zero43PromoterGender" style="display:block;color:#d6ad55;font-weight:800;margin:0 0 7px">BOXER GENDER</label>
-   <select id="zero43PromoterGender" required style="display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:14px;background:#090909;color:#fff;border:1px solid #b58b36;border-radius:5px;font-size:16px"><option value="">Choose Male or Female</option><option value="male">Male</option><option value="female">Female</option></select>
-   <input id="zero43PromoterSearch" type="search" autocomplete="off" placeholder="Enter a boxer's full name or ring name" style="display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:14px;background:#090909;color:#fff;border:1px solid #b58b36;border-radius:5px;font-size:16px">
-   <button id="zero43PromoterSearchButton" type="button" class="gold-btn" style="display:block;width:100%;white-space:normal">SEARCH BOXER &amp; BUILD MATCHUP OPTIONS</button>
-   <p id="zero43PromoterSearchStatus" class="matchmaker-help" role="status" style="margin:12px 0 0">Enter a boxer's name to begin your search.</p>
-   <div id="zero43PromoterSearchResults" class="matchmaker-candidates"></div>
-  </section>
-  `;
+ root.innerHTML="";
  notice.textContent="";
- const genderSelect=document.getElementById("zero43PromoterGender");
- const search=document.getElementById("zero43PromoterSearch");
- const button=document.getElementById("zero43PromoterSearchButton");
- const status=document.getElementById("zero43PromoterSearchStatus");
- const output=document.getElementById("zero43PromoterSearchResults");
- async function run(){
-  const q=search.value.trim();
-  const gender=genderSelect.value;
-  if(!gender){status.textContent="Please choose Male or Female before searching.";genderSelect.focus();return;}
-  if(q.length<2){status.textContent="Type at least two letters of the boxer's name.";search.focus();return;}
-  button.disabled=true;status.textContent="ZERO43 Intelligence is checking boxer records and opponent options...";output.innerHTML="";
-  try{
-   const response=await fetch(API_BASE_URL+"/api/matchmaker/search?q="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender));
-   const r=await response.json();
-   if(!response.ok||!r.success)throw new Error(r.error||"Promoter Intelligence search failed.");
-   if(r.target){
-    // Public EVENTS/Promoter Intelligence must use the same approved four-position,
-    // photo-led and personalised proposal as the professional shortlist builder.
-    buildPromoterProfessionalShortlist(r.target,r,output);
-   }else output.appendChild(matchmakerEl("p","matchmaker-help","No matching boxer was found. Check the spelling or try the boxer's ring name."));
-   status.textContent="Search complete.";
-  }catch(e){status.textContent=e.message||"The search could not be completed. Please try again.";}
-  finally{button.disabled=false;}
- }
- button.addEventListener("click",run);
- search.addEventListener("keydown",e=>{if(e.key==="Enter")run();});
+ // The promoter desk opens directly on the Fighter Market. The separate
+ // boxer-search/matchup builder is intentionally removed from this screen.
  loadPromoterMarketWorkspace(root);
 }
 async function openPromoterFighterProfile(f){
