@@ -1,4 +1,4 @@
-const CACHE_NAME = "zero43-navigation-fix-20261221";
+const CACHE_NAME = "zero43-navigation-recovery-20261224-2";
 
 const APP_FILES = [
   "./",
