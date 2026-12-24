@@ -5082,7 +5082,7 @@ app.get("/api/manager/market/fighters",verifySupabaseUser,requireApprovedManager
   try{
     const r=await pool.query(`
       SELECT nf.id,nf.full_name,nf.ring_name,nf.gender,nf.weight_division,nf.location,nf.wins,nf.losses,nf.draws,nf.ko_wins,nf.photo_url,
-        l.id AS listing_id,l.visibility,l.preferred_division,l.preferred_rounds,l.availability_from,l.availability_to,l.location_preference,l.travel_available,l.public_note,l.status AS listing_status,l.updated_at AS listing_updated_at
+        l.id AS listing_id,l.visibility,l.selected_promoter_ids,l.preferred_division,l.preferred_rounds,l.availability_from,l.availability_to,l.location_preference,l.travel_available,l.public_note,l.status AS listing_status,l.updated_at AS listing_updated_at
       FROM zero43_manager_fighter_links link
       JOIN zero43_national_fighters nf ON nf.id=link.national_fighter_id
       LEFT JOIN zero43_fighter_market_listings l ON l.manager_access_id=link.manager_access_id AND l.national_fighter_id=nf.id
