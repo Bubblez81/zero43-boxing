@@ -5070,6 +5070,12 @@ app.post("/api/manager/apply",verifySupabaseUser,async(req,res)=>{
   }catch(e){console.error("Manager application failed:",e.message);return sendError(res,500,"Unable to submit your manager application.");}
 });
 /* ZERO43 FIGHTER MARKET — manager ownership is enforced server-side. */
+app.get("/api/manager/market/promoters",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  try{
+    const r=await pool.query("SELECT id,full_name,organisation FROM zero43_matchmaker_access WHERE status='approved' AND LOWER(role_title) LIKE '%promot%' ORDER BY full_name");
+    res.json({success:true,data:r.rows});
+  }catch(e){return sendError(res,500,"Unable to load approved promoters.");}
+});
 app.get("/api/manager/market/fighters",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
   try{
     const r=await pool.query(`
