@@ -87,6 +87,13 @@ function registerFighterMarketRoutes(deps) {
     }
   ];
 
+  app.get("/api/manager/market/promoters",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+    try {
+      const r=await pool.query("SELECT id,full_name,organisation,email FROM zero43_matchmaker_access WHERE status='approved' AND LOWER(role_title) LIKE '%promot%' ORDER BY full_name");
+      res.json({success:true,data:r.rows});
+    } catch(e) { return sendError(res,500,"Unable to load approved promoters."); }
+  });
+
   app.get("/api/manager/market/fighters",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
     try {
       const r = await pool.query(`
