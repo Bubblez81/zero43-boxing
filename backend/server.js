@@ -8702,11 +8702,11 @@ initializeNetworkTables()
             }
 
             await client.query(
-              "UPDATE zero43_national_fighters SET wins=2,losses=0,draws=0,no_contests=0,ko_wins=1,source_name=CONCAT_WS('; ',NULLIF(source_name,''),'FightAnnex; Ready to Fight; Mandla Ntlanganiso broadcast report, Nov–Dec 2026'),source_checked_at=NOW(),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid",
+              "UPDATE zero43_national_fighters SET wins=2,losses=0,draws=0,no_contests=0,ko_wins=1,source_name=LEFT(CONCAT_WS('; ',NULLIF(source_name,''),'FightAnnex; Ready to Fight; Mandla Ntlanganiso broadcast report, Nov–Dec 2026'),180),source_checked_at=NOW(),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid",
               [fighterId]
             );
             await client.query(
-              "UPDATE zero43_national_fighters SET losses=3,source_name=CONCAT_WS('; ',NULLIF(source_name,''),'Mandla Ntlanganiso broadcast report, 23 Dec 2026'),source_checked_at=NOW(),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid AND wins=1 AND draws=1"
+              "UPDATE zero43_national_fighters SET losses=3,source_name=LEFT(CONCAT_WS('; ',NULLIF(source_name,''),'Mandla Ntlanganiso broadcast report, 23 Dec 2026'),180),source_checked_at=NOW(),verification_status='in_review',updated_at=NOW() WHERE id=$1::uuid AND wins=1 AND draws=1"
                 .replace('losses=3','losses=3'),
               [opponentId]
             );
