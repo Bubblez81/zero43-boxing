@@ -5154,13 +5154,20 @@ app.get("/api/admin/network/matchmakers",verifySupabaseUser,requireAdmin,async(r
 });
 app.patch("/api/admin/network/matchmakers/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
   try {
+    if(req.body.role_title!==undefined) {
+      const roleTitle=String(req.body.role_title||"").trim();
+      if(!["Matchmaker","Promoter","Promoter & Matchmaker"].includes(roleTitle)) return sendError(res,400,"Choose a valid account role.");
+      const changed=await pool.query("UPDATE zero43_matchmaker_access SET role_title=$2,updated_at=NOW() WHERE id=$1 RETURNING id,email,full_name,organisation,role_title,status,reviewed_at",[req.params.id,roleTitle]);
+      if(!changed.rows.length) return sendError(res,404,"Matchmaker application not found.");
+      return res.json({success:true,data:changed.rows[0]});
+    }
     const status=String(req.body.status||"").toLowerCase();
     if(!["approved","rejected","suspended","pending"].includes(status)) return sendError(res,400,"Choose a valid access status.");
     const r=await pool.query("UPDATE zero43_matchmaker_access SET status=$2,reviewed_by=$3,reviewed_at=NOW(),updated_at=NOW() WHERE id=$1 RETURNING id,email,full_name,organisation,role_title,status,reviewed_at",[req.params.id,status,req.authUser.id]);
     if(!r.rows.length) return sendError(res,404,"Matchmaker application not found.");
     res.json({success:true,data:r.rows[0]});
   } catch(e) { return sendError(res,500,"Unable to update matchmaker access."); }
-});
+});;
 
 /* --------------------------------------------------
    ZERO43 BOXING NETWORK: PUBLIC DATA AND ENQUIRIES
