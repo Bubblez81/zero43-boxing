@@ -322,6 +322,8 @@ function registerFighterMarketRoutes(deps) {
       const manager=await pool.query("SELECT id FROM zero43_manager_access WHERE id=$1 AND status='approved'",[managerId]);
       const fighter=await pool.query("SELECT id FROM zero43_national_fighters WHERE id=$1 AND verification_status IN ('verified','in_review')",[fighterId]);
       if(!manager.rows.length||!fighter.rows.length)return sendError(res,400,"The manager must be approved and the boxer must exist in the National Boxer Vault.");
+      const existingLink=await pool.query("SELECT ma.full_name FROM zero43_manager_fighter_links link JOIN zero43_manager_access ma ON ma.id=link.manager_access_id WHERE link.national_fighter_id=$1 AND link.status='approved' AND link.manager_access_id<>$2 LIMIT 1",[fighterId,managerId]);
+      if(existingLink.rows.length)return res.status(409).json({success:false,error:"This boxer is already linked to "+existingLink.rows[0].full_name+". Revoke the previous link before assigning a different manager."});
       const r=await pool.query(`
         INSERT INTO zero43_manager_fighter_links(id,manager_access_id,national_fighter_id,status,linked_by)
         VALUES($1,$2,$3,'approved',$4)
