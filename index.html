@@ -4376,10 +4376,11 @@ function setZero43NetworkPhoneMode(enabled){
   const viewport=results.getBoundingClientRect();
   const item=target.getBoundingClientRect();
   const bottomClearance=Math.max(28,Math.min(76,window.innerHeight*.09));
-  let delta=item.bottom-(viewport.bottom-bottomClearance);
-  // If the opened item is taller than the viewport, prioritise showing its beginning.
-  if(item.height>viewport.height-bottomClearance)delta=item.top-(viewport.top+12);
-  if(delta>2)results.scrollBy({top:delta+12,behavior:"smooth"});
+  // Always align the LOWER edge of the newly revealed content above the
+  // phone's bottom safe area. Do not jump to the top of a tall form: its
+  // action buttons at the bottom are exactly what must remain visible.
+  const delta=item.bottom-(viewport.bottom-bottomClearance);
+  if(delta>2)results.scrollBy({top:delta+16,behavior:"smooth"});
   else if(item.top<viewport.top+8)results.scrollBy({top:item.top-viewport.top-12,behavior:"smooth"});
   // The outer fixed shell stays still; only its inner content pane moves.
  }
