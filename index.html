@@ -4352,35 +4352,36 @@ function setZero43NetworkPhoneMode(enabled){
   }
 }
 
-/* ZERO43 FIGHTER MARKET: reveal the newly opened content, not the top of the page.
-   When an action expands a form/card, bring its lower edge into view so it is not
-   hidden behind the phone viewport or bottom safe area. */
+/* ZERO43 MARKET PHONE SCROLL: move the results viewport itself so the
+   content revealed by a tap rises above the fixed bottom edge. */
 (function(){
- function visible(el){
+ function isVisible(el){
   if(!el||!el.isConnected)return false;
-  const s=getComputedStyle(el),r=el.getBoundingClientRect();
-  return s.display!=="none"&&s.visibility!=="hidden"&&r.height>0;
+  const cs=getComputedStyle(el),r=el.getBoundingClientRect();
+  return cs.display!=="none"&&cs.visibility!=="hidden"&&r.height>0;
  }
- function reveal(button){
+ function scrollRevealedContent(button){
   const section=document.getElementById("networkSection");
   const results=document.getElementById("networkResults");
-  if(!section||!section.contains(button))return;
+  if(!section||!results||!section.contains(button))return;
   let target=button;
-  const next=button.nextElementSibling;
-  if(visible(next)){
-   target=next;
-   let last=next;
-   while(last.lastElementChild&&visible(last.lastElementChild))last=last.lastElementChild;
-   if(last!==next)target=last;
-  }else{
-   const card=button.closest(".matchmaker-candidate,article,.matchmaker-panel");
-   if(card&&visible(card))target=card;
+  // Expand/collapse buttons generally reveal their immediately following panel.
+  const sibling=button.nextElementSibling;
+  if(isVisible(sibling))target=sibling;
+  else{
+   const card=button.closest(".matchmaker-candidate,.network-card,.matchmaker-panel,article,section");
+   if(card&&isVisible(card))target=card;
   }
-  // Scroll only enough to expose the action/result; never force the workspace to its top.
-  try{target.scrollIntoView({behavior:"smooth",block:"end",inline:"nearest"});}catch(_){}
-  // Keep a little breathing room above Android/iPhone bottom gesture areas.
-  if(results)results.style.scrollPaddingBottom="calc(110px + env(safe-area-inset-bottom, 0px))";
-  section.style.scrollPaddingBottom="calc(110px + env(safe-area-inset-bottom, 0px))";
+  // The results panel, not the document, is the actual scrolling viewport on phones.
+  const viewport=results.getBoundingClientRect();
+  const item=target.getBoundingClientRect();
+  const bottomClearance=Math.max(28,Math.min(76,window.innerHeight*.09));
+  let delta=item.bottom-(viewport.bottom-bottomClearance);
+  // If the opened item is taller than the viewport, prioritise showing its beginning.
+  if(item.height>viewport.height-bottomClearance)delta=item.top-(viewport.top+12);
+  if(delta>2)results.scrollBy({top:delta+12,behavior:"smooth"});
+  else if(item.top<viewport.top+8)results.scrollBy({top:item.top-viewport.top-12,behavior:"smooth"});
+  // The outer fixed shell stays still; only its inner content pane moves.
  }
  document.addEventListener("click",function(event){
   const button=event.target&&event.target.closest?event.target.closest("button"):null;
@@ -4389,15 +4390,15 @@ function setZero43NetworkPhoneMode(enabled){
   if(!["MARKET","MANAGER_MARKET","EVENTS"].includes(page))return;
   const section=document.getElementById("networkSection");
   if(!section||!section.contains(button))return;
-  [120,420,850].forEach(delay=>window.setTimeout(()=>{
-   if(button.isConnected)reveal(button);
+  [100,350,700].forEach(delay=>window.setTimeout(()=>{
+   if(button.isConnected)scrollRevealedContent(button);
    else{
     const results=document.getElementById("networkResults");
     const last=results&&results.lastElementChild;
-    if(last&&last.isConnected)reveal(last.querySelector("button")||last);
+    if(last)scrollRevealedContent(last.querySelector("button")||last);
    }
   },delay));
- },false);
+ },true);
 })();
 function loadFighterMarketGateway(){
  const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
