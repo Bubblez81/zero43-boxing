@@ -1328,6 +1328,55 @@ async function initializeNetworkTables() {
     );
     CREATE INDEX IF NOT EXISTS zero43_manager_access_status_idx
       ON zero43_manager_access(status, created_at DESC);
+    CREATE TABLE IF NOT EXISTS zero43_manager_fighter_links (
+      id UUID PRIMARY KEY,
+      manager_access_id UUID NOT NULL REFERENCES zero43_manager_access(id) ON DELETE CASCADE,
+      national_fighter_id UUID NOT NULL REFERENCES zero43_national_fighters(id) ON DELETE CASCADE,
+      status VARCHAR(20) NOT NULL DEFAULT 'approved' CHECK (status IN ('approved','revoked')),
+      linked_by UUID NOT NULL,
+      linked_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(manager_access_id,national_fighter_id)
+    );
+    CREATE INDEX IF NOT EXISTS zero43_manager_fighter_links_fighter_idx ON zero43_manager_fighter_links(national_fighter_id,status);
+    CREATE TABLE IF NOT EXISTS zero43_fighter_market_listings (
+      id UUID PRIMARY KEY,
+      manager_access_id UUID NOT NULL REFERENCES zero43_manager_access(id) ON DELETE CASCADE,
+      national_fighter_id UUID NOT NULL REFERENCES zero43_national_fighters(id) ON DELETE CASCADE,
+      visibility VARCHAR(30) NOT NULL CHECK (visibility IN ('open','selected','private')),
+      selected_promoter_ids UUID[] NOT NULL DEFAULT ARRAY[]::UUID[],
+      preferred_division VARCHAR(100) DEFAULT '',
+      preferred_rounds VARCHAR(40) DEFAULT '',
+      availability_from DATE,
+      availability_to DATE,
+      location_preference VARCHAR(160) DEFAULT '',
+      travel_available BOOLEAN NOT NULL DEFAULT FALSE,
+      public_note TEXT DEFAULT '',
+      private_minimum_purse NUMERIC(12,2),
+      status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','withdrawn')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE(manager_access_id,national_fighter_id)
+    );
+    CREATE INDEX IF NOT EXISTS zero43_fighter_market_listings_browse_idx ON zero43_fighter_market_listings(status,visibility,updated_at DESC);
+    CREATE TABLE IF NOT EXISTS zero43_fighter_market_offers (
+      id UUID PRIMARY KEY,
+      listing_id UUID NOT NULL REFERENCES zero43_fighter_market_listings(id) ON DELETE CASCADE,
+      promoter_access_id UUID NOT NULL REFERENCES zero43_matchmaker_access(id) ON DELETE CASCADE,
+      proposed_opponent VARCHAR(160) DEFAULT '',
+      proposed_division VARCHAR(100) DEFAULT '',
+      proposed_rounds VARCHAR(40) DEFAULT '',
+      proposed_date DATE,
+      proposed_venue VARCHAR(180) DEFAULT '',
+      proposed_purse NUMERIC(12,2),
+      travel_terms TEXT DEFAULT '',
+      message TEXT DEFAULT '',
+      status VARCHAR(24) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined','countered','withdrawn')),
+      manager_response TEXT DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS zero43_fighter_market_offers_listing_idx ON zero43_fighter_market_offers(listing_id,status,created_at DESC);
     CREATE TABLE IF NOT EXISTS zero43_matchmaking_requests (
       id UUID PRIMARY KEY,
       matchmaker_access_id UUID NOT NULL REFERENCES zero43_matchmaker_access(id) ON DELETE CASCADE,
@@ -5020,6 +5069,93 @@ app.post("/api/manager/apply",verifySupabaseUser,async(req,res)=>{
     res.status(201).json({success:true,application:r.rows[0]});
   }catch(e){console.error("Manager application failed:",e.message);return sendError(res,500,"Unable to submit your manager application.");}
 });
+/* ZERO43 FIGHTER MARKET — manager ownership is enforced server-side. */
+app.get("/api/manager/market/fighters",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  try{
+    const r=await pool.query(`
+      SELECT nf.id,nf.full_name,nf.ring_name,nf.gender,nf.weight_division,nf.location,nf.wins,nf.losses,nf.draws,nf.ko_wins,nf.photo_url,
+        l.id AS listing_id,l.visibility,l.preferred_division,l.preferred_rounds,l.availability_from,l.availability_to,l.location_preference,l.travel_available,l.public_note,l.status AS listing_status,l.updated_at AS listing_updated_at
+      FROM zero43_manager_fighter_links link
+      JOIN zero43_national_fighters nf ON nf.id=link.national_fighter_id
+      LEFT JOIN zero43_fighter_market_listings l ON l.manager_access_id=link.manager_access_id AND l.national_fighter_id=nf.id
+      WHERE link.manager_access_id=$1 AND link.status='approved'
+      ORDER BY nf.full_name`,[req.manager.id]);
+    res.json({success:true,data:r.rows});
+  }catch(e){console.error("Manager market fighters failed:",e.message);return sendError(res,500,"Unable to load your linked fighters.");}
+});
+app.post("/api/manager/market/listings",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  try{
+    const fighterId=String(req.body.fighter_id||"").trim();
+    const visibility=String(req.body.visibility||"").toLowerCase();
+    const selected=Array.isArray(req.body.selected_promoter_ids)?req.body.selected_promoter_ids.map(String).slice(0,100):[];
+    const division=String(req.body.preferred_division||"").trim().slice(0,100);
+    const rounds=String(req.body.preferred_rounds||"").trim().slice(0,40);
+    const from=String(req.body.availability_from||"").trim();
+    const to=String(req.body.availability_to||"").trim();
+    const location=String(req.body.location_preference||"").trim().slice(0,160);
+    const note=String(req.body.public_note||"").trim().slice(0,1000);
+    const travel=Boolean(req.body.travel_available);
+    if(!fighterId||!["open","selected","private"].includes(visibility))return sendError(res,400,"Choose a linked boxer and a valid visibility setting.");
+    const ownership=await pool.query(`SELECT 1 FROM zero43_manager_fighter_links link JOIN zero43_national_fighters nf ON nf.id=link.national_fighter_id WHERE link.manager_access_id=$1 AND link.national_fighter_id=$2 AND link.status='approved' AND nf.verification_status IN ('verified','in_review') LIMIT 1`,[req.manager.id,fighterId]);
+    if(!ownership.rows.length)return sendError(res,403,"You can list only a boxer officially linked to your approved manager account in the National Boxer Vault. Ask ZERO43 Admin to verify the association.");
+    if(visibility==="selected"){
+      if(!selected.length)return sendError(res,400,"Select at least one approved promoter for Selected Promoters visibility.");
+      const approved=await pool.query("SELECT id FROM zero43_matchmaker_access WHERE id=ANY($1::uuid[]) AND status='approved' AND LOWER(role_title) LIKE '%promot%'",[selected]);
+      if(approved.rows.length!==new Set(selected).size)return sendError(res,400,"One or more selected promoters are not approved promoter accounts.");
+    }
+    if(from&&to&&new Date(from)>new Date(to))return sendError(res,400,"The availability end date must be on or after the start date.");
+    const minPurse=req.body.private_minimum_purse==null||req.body.private_minimum_purse===""?null:Number(req.body.private_minimum_purse);
+    if(minPurse!==null&&(!Number.isFinite(minPurse)||minPurse<0))return sendError(res,400,"Enter a valid private minimum purse.");
+    const saved=await pool.query(`
+      INSERT INTO zero43_fighter_market_listings(id,manager_access_id,national_fighter_id,visibility,selected_promoter_ids,preferred_division,preferred_rounds,availability_from,availability_to,location_preference,travel_available,public_note,private_minimum_purse,status)
+      VALUES($1,$2,$3,$4,$5::uuid[],$6,$7,NULLIF($8,'')::date,NULLIF($9,'')::date,$10,$11,$12,$13,'active')
+      ON CONFLICT(manager_access_id,national_fighter_id) DO UPDATE SET visibility=EXCLUDED.visibility,selected_promoter_ids=EXCLUDED.selected_promoter_ids,preferred_division=EXCLUDED.preferred_division,preferred_rounds=EXCLUDED.preferred_rounds,availability_from=EXCLUDED.availability_from,availability_to=EXCLUDED.availability_to,location_preference=EXCLUDED.location_preference,travel_available=EXCLUDED.travel_available,public_note=EXCLUDED.public_note,private_minimum_purse=EXCLUDED.private_minimum_purse,status='active',updated_at=NOW()
+      RETURNING id,national_fighter_id,visibility,status,updated_at`,
+      [randomUUID(),req.manager.id,fighterId,visibility,selected,division,rounds,from,to,location,travel,note,minPurse]);
+    res.status(201).json({success:true,data:saved.rows[0],message:"Fighter Market listing saved. Public fighter profiles and National Boxer Vault records are unchanged."});
+  }catch(e){console.error("Manager market listing save failed:",e.message);return sendError(res,500,"Unable to save this Fighter Market listing.");}
+});
+app.patch("/api/manager/market/listings/:id",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  try{
+    const status=String(req.body.status||"").toLowerCase();
+    if(!["active","paused","withdrawn"].includes(status))return sendError(res,400,"Choose active, paused or withdrawn.");
+    const r=await pool.query("UPDATE zero43_fighter_market_listings SET status=$3,updated_at=NOW() WHERE id=$1 AND manager_access_id=$2 RETURNING id,status,updated_at",[req.params.id,req.manager.id,status]);
+    if(!r.rows.length)return sendError(res,404,"Your listing was not found.");
+    res.json({success:true,data:r.rows[0]});
+  }catch(e){return sendError(res,500,"Unable to update the listing.");}
+});
+app.get("/api/admin/network/manager-fighter-links",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const r=await pool.query(`SELECT link.id,link.status,link.linked_at,ma.id AS manager_access_id,ma.full_name AS manager_name,ma.email AS manager_email,nf.id AS fighter_id,nf.full_name AS fighter_name,nf.ring_name,nf.weight_division
+      FROM zero43_manager_fighter_links link JOIN zero43_manager_access ma ON ma.id=link.manager_access_id JOIN zero43_national_fighters nf ON nf.id=link.national_fighter_id
+      ORDER BY link.updated_at DESC`);
+    const managers=await pool.query("SELECT id,full_name,email,status FROM zero43_manager_access WHERE status='approved' ORDER BY full_name");
+    const fighters=await pool.query("SELECT id,full_name,ring_name,weight_division FROM zero43_national_fighters WHERE verification_status IN ('verified','in_review') ORDER BY full_name LIMIT 3000");
+    res.json({success:true,data:r.rows,managers:managers.rows,fighters:fighters.rows});
+  }catch(e){return sendError(res,500,"Unable to load manager-fighter associations.");}
+});
+app.post("/api/admin/network/manager-fighter-links",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const managerId=String(req.body.manager_access_id||"").trim(),fighterId=String(req.body.fighter_id||"").trim();
+    if(!managerId||!fighterId)return sendError(res,400,"Choose an approved manager and a National Boxer Vault fighter.");
+    const manager=await pool.query("SELECT id FROM zero43_manager_access WHERE id=$1 AND status='approved'",[managerId]);
+    const fighter=await pool.query("SELECT id FROM zero43_national_fighters WHERE id=$1 AND verification_status IN ('verified','in_review')",[fighterId]);
+    if(!manager.rows.length||!fighter.rows.length)return sendError(res,400,"The manager must be approved and the boxer must exist in the National Boxer Vault.");
+    const r=await pool.query(`INSERT INTO zero43_manager_fighter_links(id,manager_access_id,national_fighter_id,status,linked_by) VALUES($1,$2,$3,'approved',$4)
+      ON CONFLICT(manager_access_id,national_fighter_id) DO UPDATE SET status='approved',linked_by=EXCLUDED.linked_by,updated_at=NOW()
+      RETURNING id,status,linked_at`,[randomUUID(),managerId,fighterId,req.authUser.id]);
+    res.status(201).json({success:true,data:r.rows[0],message:"Manager-fighter association approved. The manager can now list this boxer in Fighter Market."});
+  }catch(e){console.error("Admin manager-fighter link failed:",e.message);return sendError(res,500,"Unable to approve this manager-fighter association.");}
+});
+app.delete("/api/admin/network/manager-fighter-links/:id",verifySupabaseUser,requireAdmin,async(req,res)=>{
+  try{
+    const r=await pool.query("UPDATE zero43_manager_fighter_links SET status='revoked',linked_by=$2,updated_at=NOW() WHERE id=$1 RETURNING id,status",[req.params.id,req.authUser.id]);
+    if(!r.rows.length)return sendError(res,404,"Manager-fighter association not found.");
+    await pool.query("UPDATE zero43_fighter_market_listings SET status='withdrawn',updated_at=NOW() WHERE id IN (SELECT l.id FROM zero43_fighter_market_listings l JOIN zero43_manager_fighter_links x ON x.manager_access_id=l.manager_access_id AND x.national_fighter_id=l.national_fighter_id WHERE x.id=$1)",[req.params.id]);
+    res.json({success:true,data:r.rows[0]});
+  }catch(e){return sendError(res,500,"Unable to revoke this association.");}
+});
+
 async function findBsaAdjacentOpponents(targetRank){
   const empty={higher:[],lower:[]};
   if(!targetRank||!targetRank.gender||!targetRank.weight_division)return empty;
