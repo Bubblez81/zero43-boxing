@@ -67,7 +67,7 @@ header {
 }
 
 .brand {display:flex;align-items:center;gap:10px;color:var(--gold);font-size:23px;font-weight:1000;flex-shrink:0}
-.brand img {width:48px;height:48px;object-fit:contain;background:transparent;mix-blend-mode:screen}
+.brand img {width:48px;height:48px;object-fit:contain}
 .brand small {display:block;font-size:9px;letter-spacing:4px;color:white}
 nav {display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
 nav button {
@@ -4039,34 +4039,9 @@ async function loadPromoterMarketWorkspace(root){
    const offerSection=document.createElement("section");offerSection.style.cssText="grid-column:1/-1";addText(offerSection,"h4","MY FIGHT OFFERS","color:#d6ad55;letter-spacing:1px");(offers.data||[]).forEach(o=>{const wrap=document.createElement("div");wrap.className="matchmaker-candidate";const line=document.createElement("p");line.className="matchmaker-help";line.textContent=o.fighter_name+" · "+String(o.status).toUpperCase()+" · "+(o.manager_response||"Awaiting manager response")+(o.counter_purse!=null?" · Counter purse R "+Number(o.counter_purse).toLocaleString("en-ZA"):"")+(o.counter_terms?" · "+o.counter_terms:"");wrap.appendChild(line);if(["pending","countered"].includes(o.status)){const response=document.createElement("textarea");response.placeholder="Reply or counter-offer message";const purse=document.createElement("input");purse.type="number";purse.min="0";purse.step="100";purse.placeholder="Counter purse (R, optional)";const actions=document.createElement("div");[["accepted","ACCEPT OFFER"],["countered","SEND COUNTER"],["withdrawn","WITHDRAW"]].forEach(([state,label])=>{const b=document.createElement("button");b.type="button";b.className="admin-btn";b.textContent=label;b.onclick=async()=>{if(state==="withdrawn"&&!confirm("Withdraw this offer?"))return;try{await api("/api/promoter/market/offers/"+encodeURIComponent(o.id),{method:"PATCH",body:JSON.stringify({status,message:response.value,counter_purse:purse.value})});await renderListings();}catch(e){status.textContent=e.message;}};actions.appendChild(b);});wrap.append(response,purse,actions);}offerSection.appendChild(wrap);});body.appendChild(offerSection);
    if(!rows.length)addText(body,"p","No fighters are currently available to your promoter account. Active open listings and invitations will appear here when managers publish them.","grid-column:1/-1;color:#ccc");
    status.textContent="Loaded "+rows.length+" available fighter listing(s) and "+(offers.data||[]).length+" offer(s).";
-  }catch(e){status.textContent="Fighter Market could not load: "+(e&&e.message?e.message:String(e));body.innerHTML="";const retry=document.createElement("button");retry.type="button";retry.className="admin-btn";retry.textContent="RETRY";retry.setAttribute("aria-label","Retry loading ZERO43 Fighter Market");retry.style.cssText="display:block;position:relative;z-index:5;min-height:48px;min-width:140px;cursor:pointer;pointer-events:auto";retry.addEventListener("click",async event=>{event.preventDefault();event.stopPropagation();if(retry.disabled)return;retry.disabled=true;retry.textContent="RETRYING...";status.textContent="Retrying ZERO43 Fighter Market access and listings...";try{await renderListings();}catch(retryError){status.textContent="Retry failed: "+(retryError&&retryError.message?retryError.message:String(retryError));retry.disabled=false;retry.textContent="RETRY";}});body.appendChild(retry);}
+  }catch(e){status.textContent=e.message;body.innerHTML="";const retry=document.createElement("button");retry.className="admin-btn";retry.textContent="RETRY";retry.onclick=renderListings;body.appendChild(retry);}
  }
-  const auth=document.createElement("div");auth.style.cssText="display:grid;gap:9px;margin:10px 0;padding:14px;border:1px solid #806333;border-radius:8px;background:#0d0d0d";
-  const email=document.createElement("input");email.type="email";email.placeholder="Email address";email.autocomplete="email";
-  const password=document.createElement("input");password.type="password";password.placeholder="Password (minimum 8 characters)";password.autocomplete="new-password";
-  const sign=document.createElement("button");sign.className="gold-btn";sign.textContent="SIGN IN TO FIGHTER MARKET";sign.type="button";
-  const register=document.createElement("button");register.className="admin-btn";register.textContent="REGISTER AS A PROMOTER";register.type="button";
-  const application=document.createElement("div");application.style.cssText="display:none;gap:8px;margin-top:8px;padding-top:12px;border-top:1px solid #554321";
-  const fullName=document.createElement("input");fullName.placeholder="Full name";fullName.autocomplete="name";
-  const organisation=document.createElement("input");organisation.placeholder="Promotion / organisation";
-  const contact=document.createElement("input");contact.placeholder="Contact number";contact.autocomplete="tel";
-  const reason=document.createElement("textarea");reason.placeholder="Tell ZERO43 about your promotion and boxing activities (optional)";reason.maxLength=2000;
-  const submitApplication=document.createElement("button");submitApplication.className="gold-btn";submitApplication.textContent="CREATE ACCOUNT & APPLY FOR APPROVAL";submitApplication.type="button";
-  const signInApply=document.createElement("button");signInApply.className="admin-btn";signInApply.textContent="I HAVE CONFIRMED MY EMAIL — SIGN IN & SUBMIT APPLICATION";signInApply.type="button";signInApply.style.display="none";
-  const submitPromoterApplication=async()=>{
-   const {data:sessionData}=await supabaseClient.auth.getSession();
-   if(!sessionData.session)throw new Error("Sign in after confirming your email before submitting the promoter application.");
-   const response=await fetch(API_BASE_URL+"/api/matchmaker/apply",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionData.session.access_token},body:JSON.stringify({full_name:fullName.value.trim(),organisation:organisation.value.trim(),role_title:"Promoter",contact_number:contact.value.trim(),reason:reason.value.trim()})});
-   const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Unable to submit promoter application.");
-   status.textContent="Your ZERO43 promoter application has been submitted and is "+String(result.application.status||"pending").toUpperCase()+". Fighter Market access will be enabled after administrator approval.";
-   application.style.display="none";sign.style.display="none";register.style.display="none";
-  };
-  sign.onclick=async()=>{sign.disabled=true;try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;const {data:sessionData}=await supabaseClient.auth.getSession();if(sessionData.session){auth.style.display="none";await renderListings();}}catch(e){status.textContent=e.message;}finally{sign.disabled=false;}};
-  register.onclick=()=>{application.style.display=application.style.display==="none"?"grid":"none";};
-  submitApplication.onclick=async()=>{submitApplication.disabled=true;try{if(!email.value.trim()||password.value.length<8||fullName.value.trim().length<2)throw new Error("Enter your email, a password of at least 8 characters and your full name.");const {data,error}=await supabaseClient.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(data.session){await submitPromoterApplication();}else{status.textContent="Your account has been created. Confirm your email, return to ZERO43, sign in with the same details, then choose “I HAVE CONFIRMED MY EMAIL” to submit your promoter application for approval.";signInApply.style.display="block";}}catch(e){status.textContent=e.message;}finally{submitApplication.disabled=false;}};
-  signInApply.onclick=async()=>{signInApply.disabled=true;try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await submitPromoterApplication();}catch(e){status.textContent=e.message;}finally{signInApply.disabled=false;}};
-  application.append(fullName,organisation,contact,reason,submitApplication,signInApply);auth.append(email,password,sign,register,application);body.appendChild(auth);
-  const {data}=await supabaseClient.auth.getSession();if(data.session){auth.style.display="none";await renderListings();}else status.textContent="An approved ZERO43 promoter account is required to access Fighter Market. New promoters can register below and apply for administrator approval.";
+ const auth=document.createElement("div");auth.style.cssText="display:grid;gap:8px;margin:10px 0";const email=document.createElement("input");email.type="email";email.placeholder="Approved promoter email";const password=document.createElement("input");password.type="password";password.placeholder="Password";const sign=document.createElement("button");sign.className="gold-btn";sign.textContent="SIGN IN TO FIGHTER MARKET";sign.onclick=async()=>{sign.disabled=true;try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;auth.style.display="none";await renderListings();}catch(e){status.textContent=e.message;}finally{sign.disabled=false;}};auth.append(email,password,sign);body.appendChild(auth);const {data}=await supabaseClient.auth.getSession();if(data.session){auth.style.display="none";await renderListings();}else status.textContent="Sign in with your approved promoter account to browse listings and submit offers.";
 }
 function loadPromoterDesk(){
  const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
@@ -4529,20 +4504,7 @@ function showNetworkPage(page,button,fromPopState=false) {
   if(page==="RECORDS") loadPublicBoxerRecords();
   else if(page==="MATCHMAKER") loadMatchmakerDesk();
   else if(page==="MANAGER") loadManagerDesk();
-  else if(page==="MANAGER_MARKET") {
-     loadManagerMarketDesk();
-     // Enter the manager market at the top of its own viewport.
-     const resetManagerMarketScroll=()=>{
-       const section=document.getElementById("networkSection");
-       const results=document.getElementById("networkResults");
-       if(section)section.scrollTop=0;
-       if(results)results.scrollTo({top:0,left:0,behavior:"instant"});
-       window.scrollTo({top:0,left:0,behavior:"instant"});
-     };
-     resetManagerMarketScroll();
-     requestAnimationFrame(()=>requestAnimationFrame(resetManagerMarketScroll));
-     setTimeout(resetManagerMarketScroll,180);
-   }
+  else if(page==="MANAGER_MARKET") loadManagerMarketDesk();
   else if(page==="MARKET") loadFighterMarketGateway();
   else if(page==="HIGHLIGHTS") loadNetworkHighlights();
   else if(page==="FIGHTERS") loadNetworkFighters();
