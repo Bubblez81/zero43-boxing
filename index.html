@@ -4337,13 +4337,46 @@ function setZero43NetworkPhoneMode(enabled){
 }
 
 function loadFighterMarketGateway(){
- const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");root.innerHTML="";notice.textContent="ZERO43 Fighter Market connects approved promoters with verified fighter availability listings.";
- const shell=document.createElement("div");shell.className="matchmaker-shell";shell.style.maxWidth="980px";shell.style.margin="18px auto";
- const card=document.createElement("section");card.className="matchmaker-panel";card.style.cssText="padding:22px;margin-bottom:14px";
- const h=document.createElement("h3");h.textContent="FOR APPROVED PROMOTERS";h.style.color="#d6ad55";
- const p=document.createElement("p");p.className="matchmaker-help";p.textContent="Browse available fighters, view private invitations and submit structured proposals covering opponent, division, rounds, date, venue, purse and travel terms.";
- const b=document.createElement("button");b.type="button";b.className="gold-btn";b.textContent="OPEN PROMOTER MARKET DESK";b.onclick=()=>showNetworkPage("EVENTS");
- card.append(h,p,b);shell.appendChild(card);root.appendChild(shell);
+ const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
+ root.innerHTML="";
+ notice.textContent="ZERO43 Fighter Market connects approved managers and promoters through verified fighter availability listings, private invitations and structured fight offers.";
+ const shell=document.createElement("div");
+ shell.className="matchmaker-shell";
+ shell.style.maxWidth="980px";
+ shell.style.margin="18px auto";
+ const makeAccessCard=(title,description,buttonText,route)=>{
+  const card=document.createElement("section");
+  card.className="matchmaker-panel";
+  card.style.cssText="padding:22px;margin-bottom:14px";
+  const h=document.createElement("h3");
+  h.textContent=title;
+  h.style.cssText="color:#d6ad55;letter-spacing:1px";
+  const p=document.createElement("p");
+  p.className="matchmaker-help";
+  p.textContent=description;
+  const b=document.createElement("button");
+  b.type="button";
+  b.className="gold-btn";
+  b.textContent=buttonText;
+  b.onclick=()=>showNetworkPage(route);
+  card.append(h,p,b);
+  return card;
+ };
+ shell.append(
+  makeAccessCard(
+   "FOR APPROVED PROMOTERS",
+   "Browse available fighters, view private invitations and submit structured proposals covering opponent, division, rounds, date, venue, purse and travel terms.",
+   "OPEN PROMOTER MARKET DESK",
+   "EVENTS"
+  ),
+  makeAccessCard(
+   "FOR APPROVED MANAGERS",
+   "Manage availability listings only for boxers officially linked to your approved manager account. Set visibility, review promoter fight offers and accept, decline or counter proposals. Your public fighter profiles and National Boxer Vault records remain unchanged.",
+   "OPEN MANAGER MARKET DESK",
+   "MANAGER"
+  )
+ );
+ root.appendChild(shell);
 }
 function showNetworkPage(page,button,fromPopState=false) {
   page=String(page||"FIGHTERS").toUpperCase();
