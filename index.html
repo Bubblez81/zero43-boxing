@@ -6986,7 +6986,8 @@ document.addEventListener("visibilitychange",function() {
 // Enable installable app support and offline caching on supported devices.
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
+    navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"})
+      .then(registration => registration.update())
       .catch(error => console.error("ZERO43 offline support could not start:", error));
   });
 }
