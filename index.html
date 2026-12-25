@@ -4885,6 +4885,8 @@ function makeCard(video) {
     const img = document.createElement("img");
     img.src = video.image;
     img.alt = video.title;
+    img.loading = "lazy";
+    img.decoding = "async";
     img.onerror = function(){this.style.display="none";};
     thumb.appendChild(img);
   }
@@ -5133,7 +5135,7 @@ function openPlayer(video,fromPopState=false) {
     playerVideo.controls = false;
     playerVideo.autoplay = video.category !== "MANAGER ACADEMY";
     playerVideo.playsInline = true;
-    playerVideo.preload = "auto";
+    playerVideo.preload = "metadata";
     playerVideo.setAttribute("playsinline","");
     playerVideo.setAttribute("webkit-playsinline","");
     playerVideo.src = video.link;
