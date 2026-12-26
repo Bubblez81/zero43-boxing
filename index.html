@@ -2155,8 +2155,8 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
   <p style="margin-top:8px;font-size:11px">THE HOME OF BOXING</p>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/dist/umd/supabase.js"></script>
+<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.105.0/dist/umd/supabase.js"><\/script>');}</script>
 <script>
 // ZERO43 OBS / CLOUDFLARE STREAM CONTROL ROOM
 function copyZero43ObsValue(id) {
@@ -2303,7 +2303,7 @@ const API_BASE_URL = "https://zero43-boxing.onrender.com";
 // Keep public navigation alive if the Supabase browser library is unavailable.
 const supabaseClient = window.supabase && typeof window.supabase.createClient === "function"
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,experimental:{passkey:true}}
     })
   : (function(){
       console.error("ZERO43: Supabase library unavailable; public navigation is continuing in limited mode.");
@@ -2642,6 +2642,74 @@ function loadNetworkHighlights(){
 
 
 
+
+// ZERO43 BIOMETRIC SIGN-IN — Supabase Passkeys (WebAuthn).
+// The device performs Face ID / fingerprint / PIN verification. ZERO43 never receives biometric data.
+function zero43PasskeyPanel(){
+ const panel=matchmakerEl("section","matchmaker-panel");
+ panel.style.maxWidth="720px";panel.style.margin="0 auto 18px";
+ panel.append(matchmakerEl("h3","","SECURE DEVICE SIGN-IN"));
+ panel.append(matchmakerEl("p","matchmaker-help","Register this device's passkey. Your phone or computer will use its available biometric or screen-lock verification."));
+ const status=matchmakerEl("p","matchmaker-help","");
+ const register=matchmakerEl("button","gold-btn","REGISTER FACE / FINGERPRINT PASSKEY");
+ register.type="button";
+ register.onclick=async()=>{
+  register.disabled=true;status.textContent="Starting secure passkey registration...";
+  try{
+   if(!window.PublicKeyCredential||!navigator.credentials)throw new Error("This browser does not support passkeys. Update your browser or use password sign-in.");
+   const {data,error}=await supabaseClient.auth.registerPasskey();
+   if(error)throw error;
+   status.textContent="Passkey registered successfully on this device. You can now use it to sign in.";
+   await refresh();
+  }catch(e){status.textContent=e.message||"Passkey registration failed. Check that passkeys are enabled for ZERO43 and try again.";}
+  finally{register.disabled=false;}
+ };
+ const list=matchmakerEl("div","matchmaker-help","");
+ async function refresh(){
+  list.innerHTML="";
+  try{
+   const {data,error}=await supabaseClient.auth.passkey.list();
+   if(error)throw error;
+   if(!data||!data.length){list.textContent="No passkeys registered on this account yet.";return;}
+   data.forEach(item=>{
+    const row=matchmakerEl("div","");
+    row.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #39332a";
+    const label=matchmakerEl("span","",((item.friendly_name||"Passkey")+" · "+new Date(item.created_at).toLocaleDateString()));
+    const remove=matchmakerEl("button","auth-link","REMOVE");
+    remove.type="button";remove.onclick=async()=>{
+     if(!window.confirm("Remove this passkey from your ZERO43 account?"))return;
+     remove.disabled=true;
+     try{const {error}=await supabaseClient.auth.passkey.delete({passkeyId:item.id});if(error)throw error;await refresh();}
+     catch(e){status.textContent=e.message||"Unable to remove passkey.";remove.disabled=false;}
+    };
+    row.append(label,remove);list.appendChild(row);
+   });
+  }catch(e){list.textContent=e.message||"Unable to load passkeys. Passkey authentication may not yet be enabled.";}
+ }
+ panel.append(register,status,list);
+ refresh();
+ return panel;
+}
+function zero43PasskeySignInButton(onSignedIn){
+ const button=matchmakerEl("button","admin-btn","SIGN IN WITH FACE / FINGERPRINT");
+ button.type="button";
+ button.onclick=async()=>{
+  button.disabled=true;
+  let status=button.parentElement&&button.parentElement.querySelector(".zero43-passkey-status");
+  if(!status){status=matchmakerEl("p","matchmaker-help zero43-passkey-status","");button.after(status);}
+  status.textContent="Waiting for your device's secure verification...";
+  try{
+   if(!window.PublicKeyCredential||!navigator.credentials)throw new Error("This browser does not support passkeys. Use your password or update your browser.");
+   const {error}=await supabaseClient.auth.signInWithPasskey();
+   if(error)throw error;
+   status.textContent="Identity verified. Checking your ZERO43 access...";
+   await onSignedIn();
+  }catch(e){status.textContent=e.message||"Passkey sign-in failed. Try again or use your password.";}
+  finally{button.disabled=false;}
+ };
+ return button;
+}
+
 // ZERO43 MANAGER DESK — APPROVAL-GATED OPPONENT SEARCH
 async function managerApi(path,options={}){
  const {data,error}=await supabaseClient.auth.getSession();
@@ -2676,7 +2744,7 @@ function renderManagerSignIn(root){
  const signin=matchmakerEl("button","gold-btn","SIGN IN");signin.type="button";signin.onclick=async()=>{status.textContent="Signing in...";try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await loadManagerDesk();}catch(e){status.textContent=e.message;}};
  const signup=matchmakerEl("button","admin-btn","CREATE MANAGER ACCOUNT");signup.type="button";signup.onclick=async()=>{if(!email.value.trim()||password.value.length<8){status.textContent="Enter an email and a password of at least 8 characters.";return;}status.textContent="Creating account...";try{const {data,error}=await supabaseClient.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(!data.session)status.textContent="Account created. Confirm your email, then return here to sign in and apply for approval.";else await loadManagerDesk();}catch(e){status.textContent=e.message;}};
  const forgot=matchmakerEl("button","auth-link","FORGOT PASSWORD?");forgot.type="button";forgot.onclick=async()=>{try{if(!email.value.trim())throw new Error("Enter your email address first.");const {error}=await supabaseClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:window.location.origin+window.location.pathname});if(error)throw error;status.textContent="Password reset email sent.";}catch(e){status.textContent=e.message;}};
- p.append(matchmakerEl("label","","EMAIL ADDRESS"),email,matchmakerEl("label","","PASSWORD"),password,signin,signup,forgot,status);
+ const passkeySignin=zero43PasskeySignInButton(loadManagerDesk);p.append(matchmakerEl("label","","EMAIL ADDRESS"),email,matchmakerEl("label","","PASSWORD"),password,signin,passkeySignin,signup,forgot,status);
 }
 function renderManagerApplication(root){
  const p=managerGate(root,"APPLY FOR MANAGER ACCESS","Complete this application for ZERO43 administrator review. Opponent searching remains locked until approval.");
@@ -2753,6 +2821,7 @@ function loadPublicBoxerRecords(){
  notice.textContent="Public boxer-record search is available to everyone. Private National Boxer Vault information remains restricted.";
 }
 function renderApprovedManagerDesk(root){
+ root.appendChild(zero43PasskeyPanel());
  const shell=matchmakerEl("div","matchmaker-shell");
  const p=matchmakerEl("section","matchmaker-panel");
  p.classList.add("manager-ranking-panel");
@@ -2928,9 +2997,10 @@ function matchmakerRank(f){const rows=matchmakerRankings.filter(r=>r.fighter_id=
 async function matchmakerApi(path,options={}){const {data,error}=await supabaseClient.auth.getSession();if(error||!data.session?.access_token)throw new Error("Please sign in to your approved matchmaker account.");const response=await fetch(API_BASE_URL+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token,...(options.headers||{})}});const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Matchmaker request failed.");return result;}
 function matchmakerGate(root,notice,title,description){root.innerHTML="";const p=matchmakerEl("section","matchmaker-panel");p.style.maxWidth="720px";p.style.margin="20px auto";p.append(matchmakerEl("h3","",title),matchmakerEl("p","matchmaker-help",description));root.appendChild(p);notice.textContent="";return p;}
 async function loadMatchmakerDesk(){const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");root.innerHTML="";notice.textContent="Checking matchmaker access...";try{const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(!data.session){renderMatchmakerSignIn(root,notice);return;}const access=await matchmakerApi("/api/matchmaker/access");if(!access.application){renderMatchmakerApplication(root,notice);return;}if(access.application.status!=="approved"){const p=matchmakerGate(root,notice,"MATCHMAKER ACCESS "+access.application.status.toUpperCase(),"Your application is "+access.application.status+". An administrator must approve your account before opponent searching is enabled. The National Boxer Vault is not accessible here.");p.appendChild(matchmakerEl("p","matchmaker-help","Account: "+access.application.email));const refresh=matchmakerEl("button","gold-btn","CHECK APPROVAL STATUS");refresh.type="button";refresh.onclick=()=>loadMatchmakerDesk();p.appendChild(refresh);const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();loadMatchmakerDesk();};p.appendChild(out);return;}renderApprovedMatchmakerDesk(root,notice);}catch(e){notice.textContent=e.message;matchmakerGate(root,notice,"MATCHMAKER SIGN-IN REQUIRED","Sign in with your registered matchmaker account. Only approved accounts can use this desk.");}}
-function renderMatchmakerSignIn(root,notice){const p=matchmakerGate(root,notice,"REGISTERED MATCHMAKERS ONLY","Sign in to an approved account, or create an account and submit it for administrator approval. The National Boxer Vault remains private.");const email=matchmakerEl("input");email.type="email";email.placeholder="Email address";email.autocomplete="email";const password=matchmakerEl("input");password.type="password";password.placeholder="Password (minimum 8 characters)";const status=matchmakerEl("p","matchmaker-help","");const signin=matchmakerEl("button","gold-btn","SIGN IN");signin.type="button";signin.onclick=async()=>{status.textContent="Signing in...";try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await loadMatchmakerDesk();}catch(e){status.textContent=e.message;}};const signup=matchmakerEl("button","admin-btn","CREATE MATCHMAKER ACCOUNT");signup.type="button";signup.onclick=async()=>{if(!email.value.trim()||password.value.length<8){status.textContent="Enter an email and a password of at least 8 characters.";return;}status.textContent="Creating account...";try{const {data,error}=await supabaseClient.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(!data.session){status.textContent="Account created. Confirm your email, then return here to sign in and apply for approval.";}else{await loadMatchmakerDesk();}}catch(e){status.textContent=e.message;}};const forgot=matchmakerEl("button","auth-link","FORGOT PASSWORD?");forgot.type="button";forgot.onclick=async()=>{try{if(!email.value.trim())throw new Error("Enter your email address first.");const {error}=await supabaseClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:window.location.origin+window.location.pathname});if(error)throw error;status.textContent="Password reset email sent.";}catch(e){status.textContent=e.message;}};p.append(matchmakerEl("label","","EMAIL ADDRESS"),email,matchmakerEl("label","","PASSWORD"),password,signin,signup,forgot,status);}
+function renderMatchmakerSignIn(root,notice){const p=matchmakerGate(root,notice,"REGISTERED MATCHMAKERS ONLY","Sign in to an approved account, or create an account and submit it for administrator approval. The National Boxer Vault remains private.");const email=matchmakerEl("input");email.type="email";email.placeholder="Email address";email.autocomplete="email";const password=matchmakerEl("input");password.type="password";password.placeholder="Password (minimum 8 characters)";const status=matchmakerEl("p","matchmaker-help","");const signin=matchmakerEl("button","gold-btn","SIGN IN");signin.type="button";signin.onclick=async()=>{status.textContent="Signing in...";try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await loadMatchmakerDesk();}catch(e){status.textContent=e.message;}};const signup=matchmakerEl("button","admin-btn","CREATE MATCHMAKER ACCOUNT");signup.type="button";signup.onclick=async()=>{if(!email.value.trim()||password.value.length<8){status.textContent="Enter an email and a password of at least 8 characters.";return;}status.textContent="Creating account...";try{const {data,error}=await supabaseClient.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:window.location.origin+window.location.pathname}});if(error)throw error;if(!data.session){status.textContent="Account created. Confirm your email, then return here to sign in and apply for approval.";}else{await loadMatchmakerDesk();}}catch(e){status.textContent=e.message;}};const forgot=matchmakerEl("button","auth-link","FORGOT PASSWORD?");forgot.type="button";forgot.onclick=async()=>{try{if(!email.value.trim())throw new Error("Enter your email address first.");const {error}=await supabaseClient.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:window.location.origin+window.location.pathname});if(error)throw error;status.textContent="Password reset email sent.";}catch(e){status.textContent=e.message;}};const passkeySignin=zero43PasskeySignInButton(()=>loadMatchmakerDesk());p.append(matchmakerEl("label","","EMAIL ADDRESS"),email,matchmakerEl("label","","PASSWORD"),password,signin,passkeySignin,signup,forgot,status);}
 function renderMatchmakerApplication(root,notice){const p=matchmakerGate(root,notice,"APPLY FOR MATCHMAKER ACCESS","Complete this application for ZERO43 administrator review. Opponent searching remains locked until approval.");const fields=[["full_name","Full name","text"],["organisation","Organisation / promotion / boxing body","text"],["role_title","Your role","text"],["contact_number","Contact number (optional)","tel"],["reason","Tell us about your matchmaker experience","textarea"]],inputs={};fields.forEach(([key,label,type])=>{p.appendChild(matchmakerEl("label","",label));const el=matchmakerEl(type==="textarea"?"textarea":"input");if(type!=="textarea")el.type=type;el.placeholder=label;inputs[key]=el;p.appendChild(el);});const status=matchmakerEl("p","matchmaker-help","");const submit=matchmakerEl("button","gold-btn","SUBMIT FOR APPROVAL");submit.type="button";submit.onclick=async()=>{submit.disabled=true;status.textContent="Submitting...";try{const body={};Object.keys(inputs).forEach(k=>body[k]=inputs[k].value.trim());await matchmakerApi("/api/matchmaker/apply",{method:"POST",body:JSON.stringify(body)});await loadMatchmakerDesk();}catch(e){status.textContent=e.message;submit.disabled=false;}};const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();loadMatchmakerDesk();};p.append(submit,status,out);}
 function renderApprovedMatchmakerDesk(root,notice){
+ root.appendChild(zero43PasskeyPanel());
  const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
  p.append(matchmakerEl("h3","","INTELLIGENT MATCHMAKER DESK"),matchmakerEl("p","matchmaker-help","Search any boxer by full name or ring name. ZERO43 checks the BSA ratings and the available National Boxer Vault records, then identifies relevant boxers in the same gender and weight division. Suggestions are based on published rankings and are not confirmed fight agreements."));
  const search=matchmakerEl("input");search.type="search";search.placeholder="Enter a boxer's full name or ring name";
