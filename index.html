@@ -2727,35 +2727,40 @@ async function zero43RenderPasskeyGate(root,notice,returnRole){
  const panel=matchmakerEl("section","matchmaker-panel");
  panel.style.maxWidth="720px";panel.style.margin="20px auto";
  panel.append(matchmakerEl("h3","","BIOMETRIC ACCESS REQUIRED"));
- panel.append(matchmakerEl("p","matchmaker-help","Your Manager and Promoter areas are locked until you verify with your registered ZERO43 passkey. Password sign-in cannot open these desks."));
- const status=matchmakerEl("p","matchmaker-help","Checking your registered passkeys...");
+ panel.append(matchmakerEl("p","matchmaker-help","Your Manager Desk is protected by a ZERO43 passkey. Sign in with your password first, then register or use your device's face, fingerprint or screen-lock verification."));
+ const status=matchmakerEl("p","matchmaker-help","Preparing secure access...");
  panel.appendChild(status);root.appendChild(panel);
+
+ const register=matchmakerEl("button","gold-btn","REGISTER FACE / FINGERPRINT PASSKEY");
+ register.type="button";
+ register.onclick=async()=>{
+  register.disabled=true;status.textContent="Registering your secure passkey...";
+  try{
+   const {error:registrationError}=await supabaseClient.auth.registerPasskey();
+   if(registrationError)throw registrationError;
+   await supabaseClient.auth.signOut();
+   if(returnRole==="manager")renderManagerSignIn(root);else renderMatchmakerSignIn(root,notice);
+   if(notice)notice.textContent="Passkey registered successfully. Sign in again, then choose SIGN IN WITH FACE / FINGERPRINT.";
+  }catch(e){status.textContent=e.message||"Passkey registration failed. Check ZERO43 passkey settings and try again.";register.disabled=false;}
+ };
+ panel.appendChild(register);
+
  try{
   const {data,error}=await supabaseClient.auth.passkey.list();
   if(error)throw error;
   if(data&&data.length){
+   register.remove();
    status.textContent="A passkey is already registered to this account. Sign out, then use the passkey sign-in button.";
    const out=matchmakerEl("button","gold-btn","SIGN OUT & USE PASSKEY");
    out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();if(returnRole==="manager")renderManagerSignIn(root);else renderMatchmakerSignIn(root,notice);};
    panel.appendChild(out);
   }else{
-   status.textContent="First-time setup: register a passkey on this device. Your device will ask for its available face, fingerprint or screen-lock verification.";
-   const register=matchmakerEl("button","gold-btn","REGISTER FACE / FINGERPRINT PASSKEY");
-   register.type="button";register.onclick=async()=>{
-    register.disabled=true;status.textContent="Registering your secure passkey...";
-    try{
-     const {error:registrationError}=await supabaseClient.auth.registerPasskey();
-     if(registrationError)throw registrationError;
-     await supabaseClient.auth.signOut();
-     if(returnRole==="manager")renderManagerSignIn(root);else renderMatchmakerSignIn(root,notice);
-     if(notice)notice.textContent="Passkey registered successfully. Use SIGN IN WITH FACE / FINGERPRINT to enter.";
-    }catch(e){status.textContent=e.message||"Passkey registration failed. Check the ZERO43 passkey settings and try again.";register.disabled=false;}
-   };
-   panel.appendChild(register);
+   status.textContent="No passkey is registered yet. Select REGISTER FACE / FINGERPRINT PASSKEY and follow your device's security prompt.";
   }
- }catch(e){status.textContent=e.message||"Unable to check passkeys. Please contact ZERO43 support.";}
+ }catch(e){
+  status.textContent="We could not check existing passkeys, but you can still try registration below. "+(e.message||"");
+ }
 }
-
 function zero43RenderRoleChoice(root,notice){
  root.innerHTML="";notice.textContent="Biometric verification successful. Choose your approved ZERO43 workspace.";
  const panel=matchmakerEl("section","matchmaker-panel");panel.style.maxWidth="720px";panel.style.margin="20px auto";
