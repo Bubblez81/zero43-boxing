@@ -3378,6 +3378,20 @@ function verifyGuestToken(token) {
 // SUPABASE AUTHENTICATION
 // --------------------------------------------------
 
+function hasRecentPasskeyAuth(token) {
+  try {
+    const parts = String(token || "").split(".");
+    if (parts.length !== 3) return false;
+    const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+    const methods = Array.isArray(payload.amr) ? payload.amr : [];
+    const latest = methods[0];
+    const method = typeof latest === "string" ? latest : latest && latest.method;
+    return method === "passkey";
+  } catch (_) {
+    return false;
+  }
+}
+
 async function verifySupabaseUser(req, res, next) {
   try {
     if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
@@ -3424,6 +3438,7 @@ async function verifySupabaseUser(req, res, next) {
       return sendError(res, 401, "Unable to verify your login.");
     }
 
+    req.authToken = token;
     req.authUser = user;
     next();
 
@@ -4659,6 +4674,7 @@ app.get(
 
 async function requireApprovedMatchmaker(req,res,next) {
   try {
+    if (!hasRecentPasskeyAuth(req.authToken)) return sendError(res,403,'Passkey verification is required to open the Matchmaker / Promoter Desk. Please sign in with your registered passkey.');
     let result=await pool.query("SELECT id,status,email,auth_user_id FROM zero43_matchmaker_access WHERE auth_user_id=$1 LIMIT 1",[req.authUser.id]);
     if(!result.rows.length && req.authUser.email_confirmed_at && req.authUser.email) {
       const byEmail=await pool.query("SELECT id,status,email,auth_user_id FROM zero43_matchmaker_access WHERE LOWER(email)=LOWER($1) LIMIT 2",[req.authUser.email]);
@@ -4992,6 +5008,7 @@ app.patch("/api/admin/network/matchmaking-requests/:id",verifySupabaseUser,requi
 /* ZERO43 MANAGER ACCESS AND PRIVATE OPPONENT SEARCH */
 async function requireApprovedManager(req,res,next) {
   try {
+    if (!hasRecentPasskeyAuth(req.authToken)) return sendError(res,403,'Passkey verification is required to open the Manager Desk. Please sign in with your registered passkey.');
     let r=await pool.query("SELECT id,status,email,auth_user_id FROM zero43_manager_access WHERE auth_user_id=$1 LIMIT 1",[req.authUser.id]);
     if(!r.rows.length && req.authUser.email_confirmed_at && req.authUser.email) {
       const byEmail=await pool.query("SELECT id,status,email,auth_user_id FROM zero43_manager_access WHERE LOWER(email)=LOWER($1) LIMIT 2",[req.authUser.email]);
