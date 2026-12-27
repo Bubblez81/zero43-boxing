@@ -64,10 +64,8 @@
     const tabs=el("div","z43-market-tabs");
     tabs.append(button("MANAGER — LIST A BOXER",()=>renderManager(root)),button("PROMOTER — FIND A FIGHTER",()=>renderPromoter(root)));
     shell.append(intro,tabs);
-    if(typeof isAdmin!=="undefined"&&isAdmin){
-      const admin=panel(shell,"ZERO43 ADMIN — MANAGER / BOXER LINKS","");
-      loadAdminLinks(admin);
-    }
+    // Admin-only manager/boxer linking is handled inside the private Admin Control Panel.
+    // Never render these controls in the public Fighter Market, even for an admin session.
     root.append(shell);
   }
   function marketHasPasskeySession(session){
