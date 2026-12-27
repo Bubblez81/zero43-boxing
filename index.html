@@ -151,6 +151,8 @@ n {padding:30px 5% 80px}
   background:#151515;border:1px solid var(--gold);padding:25px;border-radius:8px;
 }
 #admin h2 {color:var(--gold);margin-bottom:20px}
+#managerBoxerLinksAdmin {display:none !important}
+body.zero43-admin-open #managerBoxerLinksAdmin {display:block !important}
 .field {margin-bottom:16px}
 .field label {display:block;font-size:12px;margin-bottom:7px;color:var(--gold)}
 .field input,.field textarea,.field select {
@@ -4566,6 +4568,7 @@ function loadSharedLogo() {
 
 /* AUTH PANELS */
 function hideAllAuthPanels() {
+  document.body.classList.remove("zero43-admin-open");
   document.getElementById("login").style.display = "none";
   document.getElementById("passwordReset").style.display = "none";
   document.getElementById("admin").style.display = "none";
@@ -4594,6 +4597,7 @@ function showAdminPanel() {
   document.getElementById("player").style.display = "none";
   document.getElementById("viewerAccountBar").style.display = "none";
   document.getElementById("admin").style.display = "block";
+  document.body.classList.add("zero43-admin-open");
   const managerBoxerLinksAdmin = document.getElementById("managerBoxerLinksAdmin");
   if(managerBoxerLinksAdmin) managerBoxerLinksAdmin.style.display = "block";
   renderAdmin();
