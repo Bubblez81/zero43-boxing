@@ -5078,6 +5078,39 @@ async function findBsaNextOpponent(targetRank){
   const adjacent=await findBsaAdjacentOpponents(targetRank);
   return adjacent.lower;
 }
+// Public Manager Centre directory: published BSA rankings only. Never expose private Vault records here.
+app.get("/api/manager/public-division",async(req,res)=>{
+  try{
+    const division=String(req.query.division||"").trim().slice(0,100)
+      .replace(/[-_]+/g," ").replace(/\\s+/g," ").trim();
+    const divisionKey=division.toLowerCase().replace(/[^a-z]/g,"");
+    const normalizedDivision=divisionKey==="minimumweight"||divisionKey==="miniflyweight"
+      ?"Mini Flyweight"
+      :divisionKey==="superbantamweight"||divisionKey==="juniorfeatherweight"
+        ?"Junior Featherweight"
+        :divisionKey==="lightflyweight"||divisionKey==="juniorflyweight"
+          ?"Junior Flyweight"
+          :divisionKey==="superflyweight"||divisionKey==="juniorbantamweight"
+            ?"Junior Bantamweight":division;
+    const gender=String(req.query.gender||"").trim().slice(0,20);
+    if(normalizedDivision.length<3)return sendError(res,400,"Choose a weight division first.");
+    if(gender && !["Male","Female"].includes(gender))return sendError(res,400,"Choose a valid boxer category.");
+    const ranked=await pool.query(`
+      SELECT gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes
+      FROM (
+        SELECT DISTINCT ON (gender,weight_division,normalized_name)
+          gender,weight_division,rank_position,designation,full_name,province,source_date,source_url,source_notes
+        FROM zero43_bsa_rankings
+        WHERE LOWER(weight_division)=LOWER($1) AND ($2='' OR gender=$2)
+        ORDER BY gender,weight_division,normalized_name,source_date DESC NULLS LAST
+      ) latest
+      ORDER BY gender,CASE WHEN designation='champion' THEN 0 WHEN designation='ranked' THEN 1 ELSE 2 END,
+        rank_position NULLS LAST,full_name
+    `,[normalizedDivision,gender]);
+    res.json({success:true,division:normalizedDivision,gender,ranked:ranked.rows,unranked:[],
+      message:ranked.rows.length?"Public Boxing South Africa rankings loaded.":"No published BSA rankings are currently available for this division and category."});
+  }catch(e){console.error("Public Manager Centre division search failed:",e.message);return sendError(res,500,"Unable to load public division rankings.");}
+});
 app.get("/api/manager/division",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
   try{
     // Accept common search spellings such as "mini-flyweight" and "Mini Flyweight".
