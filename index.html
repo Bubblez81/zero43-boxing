@@ -2155,8 +2155,8 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
   <p style="margin-top:8px;font-size:11px">THE HOME OF BOXING</p>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0/dist/umd/supabase.js"></script>
-<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.105.0/dist/umd/supabase.js"><\/script>');}</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
+<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"><\/script>');}</script>
 <script>
 // ZERO43 OBS / CLOUDFLARE STREAM CONTROL ROOM
 function copyZero43ObsValue(id) {
@@ -2303,7 +2303,7 @@ const API_BASE_URL = "https://zero43-boxing.onrender.com";
 // Keep public navigation alive if the Supabase browser library is unavailable.
 const supabaseClient = window.supabase && typeof window.supabase.createClient === "function"
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,experimental:{passkey:true}}
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
     })
   : (function(){
       console.error("ZERO43: Supabase library unavailable; public navigation is continuing in limited mode.");
