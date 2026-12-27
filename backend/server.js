@@ -3384,9 +3384,7 @@ function hasRecentPasskeyAuth(token) {
     if (parts.length !== 3) return false;
     const payload = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
     const methods = Array.isArray(payload.amr) ? payload.amr : [];
-    const latest = methods[0];
-    const method = typeof latest === "string" ? latest : latest && latest.method;
-    return method === "passkey";
+    return methods.some(item => (typeof item === "string" ? item : item && item.method) === "passkey");
   } catch (_) {
     return false;
   }
