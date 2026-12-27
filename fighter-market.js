@@ -81,7 +81,7 @@
     }catch(_){return false;}
   }
   function marketPasskeyGate(root,role,onReady){
-    const p=panel(root,"FIGHTER MARKET — SECURE ACCESS","Use the passkey already registered to your account. Your device will verify you with face recognition, fingerprint or its screen-lock PIN. No email or password is needed for normal Fighter Market sign-in.");
+    const p=panel(root,"FIGHTER MARKET — SECURE ACCESS","");
     const msg=el("p","z43-market-status","Tap once to open your device's passkey verification prompt.");
     p.append(msg);
     const signIn=button("SIGN IN WITH FACE / FINGERPRINT",async()=>{
