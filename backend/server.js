@@ -4674,7 +4674,6 @@ app.get(
 
 async function requireApprovedMatchmaker(req,res,next) {
   try {
-    if (!hasRecentPasskeyAuth(req.authToken)) return sendError(res,403,'Passkey verification is required to open the Matchmaker / Promoter Desk. Please sign in with your registered passkey.');
     let result=await pool.query("SELECT id,status,email,auth_user_id FROM zero43_matchmaker_access WHERE auth_user_id=$1 LIMIT 1",[req.authUser.id]);
     if(!result.rows.length && req.authUser.email_confirmed_at && req.authUser.email) {
       const byEmail=await pool.query("SELECT id,status,email,auth_user_id FROM zero43_matchmaker_access WHERE LOWER(email)=LOWER($1) LIMIT 2",[req.authUser.email]);
@@ -4693,7 +4692,7 @@ async function requireApprovedMatchmaker(req,res,next) {
   }
 }
 
-registerFighterMarketRoutes({ app, pool, verifySupabaseUser, requireApprovedManager, requireApprovedMatchmaker, requireAdmin, sendError, randomUUID });
+registerFighterMarketRoutes({ app, pool, verifySupabaseUser, requireApprovedManager, requireApprovedMatchmaker, requireFighterMarketPasskey, requireAdmin, sendError, randomUUID });
 
 app.get("/api/matchmaker/access",verifySupabaseUser,async(req,res)=>{
   try {
@@ -5006,9 +5005,13 @@ app.patch("/api/admin/network/matchmaking-requests/:id",verifySupabaseUser,requi
 });
 
 /* ZERO43 MANAGER ACCESS AND PRIVATE OPPONENT SEARCH */
+async function requireFighterMarketPasskey(req,res,next) {
+  if (!hasRecentPasskeyAuth(req.authToken)) return sendError(res,403,"Fighter Market passkey verification is required. Sign in with your registered passkey to manage or browse available fighters.");
+  next();
+}
+
 async function requireApprovedManager(req,res,next) {
   try {
-    if (!hasRecentPasskeyAuth(req.authToken)) return sendError(res,403,'Passkey verification is required to open the Manager Desk. Please sign in with your registered passkey.');
     let r=await pool.query("SELECT id,status,email,auth_user_id FROM zero43_manager_access WHERE auth_user_id=$1 LIMIT 1",[req.authUser.id]);
     if(!r.rows.length && req.authUser.email_confirmed_at && req.authUser.email) {
       const byEmail=await pool.query("SELECT id,status,email,auth_user_id FROM zero43_manager_access WHERE LOWER(email)=LOWER($1) LIMIT 2",[req.authUser.email]);
