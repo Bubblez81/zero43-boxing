@@ -2048,7 +2048,7 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
       <p class="admin-note"><a href="https://boxingsa.co.za/approved-licensees/" target="_blank" rel="noopener noreferrer" style="color:#f2d58b">OPEN OFFICIAL BSA 2026/2027 REGISTER ↗</a> · <a href="https://boxingsa.co.za/wp-content/uploads/2026/09/BSA-Licensees-2026.2027-1.pdf" target="_blank" rel="noopener noreferrer" style="color:#f2d58b">OPEN BSA LICENSING SUMMARY ↗</a></p>
       <p id="bsaRegisterSummary" class="admin-note">Loading ZERO43 BSA intelligence register...</p>
       <p id="bsaCategoryBreakdown" class="admin-note">Loading BSA licence category totals...</p>
-      <div class="field"><label>SEARCH NAME OR LICENCE NUMBER</label><input id="bsaSearch" placeholder="Search licensee..." oninput="loadBsaLicensees()"></div>
+      <div class="field"><label>SEARCH NAME, LICENCE NUMBER, CATEGORY OR PROVINCE</label><input id="bsaSearch" placeholder="Type a name, e.g. Mamakgohlo, or Ring Announcer..." oninput="loadBsaLicensees()"></div>
       <div class="field"><label>LICENCE CATEGORY</label><select id="bsaTypeFilter" onchange="loadBsaLicensees()"><option value="">All categories</option><option>Boxer</option><option>Manager</option><option>Trainer</option><option>Promoter</option><option>Ring Official</option><option>Second</option><option>Ring Announcer</option><option>Matchmaker</option></select></div>
       <div class="field"><label>VERIFICATION STATUS</label><select id="bsaStatusFilter" onchange="loadBsaLicensees()"><option value="all">All statuses</option><option value="listed">Listed on BSA public register</option><option value="verified">Licence number verified</option><option value="needs_review">Needs review</option><option value="not_listed">Not currently listed</option></select></div>
       <div class="field"><label>IMPORT OFFICIAL REGISTER CSV (MAX 2 MB)</label><input id="bsaCsv" type="file" accept=".csv,text/csv"></div>
@@ -2058,7 +2058,11 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
       <button class="admin-btn" type="button" onclick="previewBsaCsv()">PREVIEW REGISTER CSV</button>
       <button class="admin-btn" id="bsaCsvImport" type="button" onclick="importBsaCsv()" disabled>IMPORT REGISTER ENTRIES</button>
       <p id="bsaCsvStatus" class="admin-note" role="status"></p><div id="bsaCsvPreview"></div>
-      <div id="bsaLicenseeResults" class="admin-note">Official licence records will appear here.</div>
+      <details id="bsaLicenseeFolder" style="margin:14px 0;border:1px solid #6b542c;border-radius:8px;background:#101010;padding:10px">
+       <summary style="cursor:pointer;color:var(--gold);font-weight:700;padding:8px">OPEN BSA LICENSEE FOLDER — VIEW MATCHING RECORDS</summary>
+       <p class="admin-note">The full register is kept inside this folder. Use the search and filters above to find a person or category.</p>
+       <div id="bsaLicenseeResults" class="admin-note">Official licence records will appear here.</div>
+      </details>
       <hr style="border-color:#444;margin:28px 0">
       <p class="admin-note">Legacy ranking-link records are kept in the background for the rankings module. Use PUBLIC BOXER PROFILE MANAGER at the top of this page to add or edit boxer details shown to visitors.</p><div id="networkAdminFighters" style="display:none"></div>
 <h4 style="color:var(--gold);margin:22px 0 12px">MANAGER ACCESS APPROVALS</h4><p class="admin-note">Review manager applications. Approved managers can search boxer profiles and published ratings but cannot open the private National Boxer Vault.</p><div id="networkAdminManagers" class="admin-note">Loading manager applications...</div><hr style="border-color:#444;margin:25px 0">
