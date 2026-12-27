@@ -65,7 +65,7 @@ async function ensureFighterMarketTables(pool) {
 
 function registerFighterMarketRoutes(deps) {
   const { app, pool, verifySupabaseUser, requireApprovedManager, requireApprovedMatchmaker,
-    requireAdmin, sendError, randomUUID } = deps;
+    requireFighterMarketPasskey, requireAdmin, sendError, randomUUID } = deps;
 
   const requireApprovedPromoter = [
     requireApprovedMatchmaker,
@@ -87,14 +87,14 @@ function registerFighterMarketRoutes(deps) {
     }
   ];
 
-  app.get("/api/manager/market/promoters",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  app.get("/api/manager/market/promoters",verifySupabaseUser,requireApprovedManager,requireFighterMarketPasskey,async(req,res)=>{
     try {
       const r=await pool.query("SELECT id,full_name,organisation,email FROM zero43_matchmaker_access WHERE status='approved' AND LOWER(role_title) LIKE '%promot%' ORDER BY full_name");
       res.json({success:true,data:r.rows});
     } catch(e) { return sendError(res,500,"Unable to load approved promoters."); }
   });
 
-  app.get("/api/manager/market/fighters",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  app.get("/api/manager/market/fighters",verifySupabaseUser,requireApprovedManager,requireFighterMarketPasskey,async(req,res)=>{
     try {
       const r = await pool.query(`
         SELECT nf.id,nf.full_name,nf.ring_name,nf.gender,nf.weight_division,nf.location,
@@ -117,7 +117,7 @@ function registerFighterMarketRoutes(deps) {
     }
   });
 
-  app.post("/api/manager/market/listings",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  app.post("/api/manager/market/listings",verifySupabaseUser,requireApprovedManager,requireFighterMarketPasskey,async(req,res)=>{
     try {
       const fighterId=String(req.body.fighter_id||"").trim();
       const visibility=String(req.body.visibility||"").toLowerCase();
@@ -177,7 +177,7 @@ function registerFighterMarketRoutes(deps) {
     }
   });
 
-  app.patch("/api/manager/market/listings/:id",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  app.patch("/api/manager/market/listings/:id",verifySupabaseUser,requireApprovedManager,requireFighterMarketPasskey,async(req,res)=>{
     try {
       const status=String(req.body.status||"").toLowerCase();
       if(!["active","paused","withdrawn"].includes(status))
@@ -190,7 +190,7 @@ function registerFighterMarketRoutes(deps) {
     } catch(e) { return sendError(res,500,"Unable to update the listing."); }
   });
 
-  app.get("/api/promoter/market/listings",verifySupabaseUser,...requireApprovedPromoter,async(req,res)=>{
+  app.get("/api/promoter/market/listings",verifySupabaseUser,...requireApprovedPromoter,requireFighterMarketPasskey,async(req,res)=>{
     try {
       const r=await pool.query(`
         SELECT l.id AS listing_id,l.visibility,l.preferred_division,l.preferred_rounds,
@@ -213,7 +213,7 @@ function registerFighterMarketRoutes(deps) {
     }
   });
 
-  app.post("/api/promoter/market/offers",verifySupabaseUser,...requireApprovedPromoter,async(req,res)=>{
+  app.post("/api/promoter/market/offers",verifySupabaseUser,...requireApprovedPromoter,requireFighterMarketPasskey,async(req,res)=>{
     try {
       const listingId=String(req.body.listing_id||"").trim();
       const opponent=String(req.body.proposed_opponent||"").trim().slice(0,160);
@@ -246,7 +246,7 @@ function registerFighterMarketRoutes(deps) {
     }
   });
 
-  app.get("/api/manager/market/offers",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  app.get("/api/manager/market/offers",verifySupabaseUser,requireApprovedManager,requireFighterMarketPasskey,async(req,res)=>{
     try {
       const r=await pool.query(`
         SELECT o.id,o.status,o.proposed_opponent,o.proposed_division,o.proposed_rounds,
@@ -265,7 +265,7 @@ function registerFighterMarketRoutes(deps) {
     }
   });
 
-  app.patch("/api/manager/market/offers/:id",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  app.patch("/api/manager/market/offers/:id",verifySupabaseUser,requireApprovedManager,requireFighterMarketPasskey,async(req,res)=>{
     try {
       const hasStatus=Object.prototype.hasOwnProperty.call(req.body||{},"status");
       const hasResponse=Object.prototype.hasOwnProperty.call(req.body||{},"manager_response");
@@ -290,7 +290,7 @@ function registerFighterMarketRoutes(deps) {
     } catch(e) { return sendError(res,500,"Unable to update this fight proposal."); }
   });
 
-  app.delete("/api/manager/market/offers/:id",verifySupabaseUser,requireApprovedManager,async(req,res)=>{
+  app.delete("/api/manager/market/offers/:id",verifySupabaseUser,requireApprovedManager,requireFighterMarketPasskey,async(req,res)=>{
     try {
       const r=await pool.query(`
         DELETE FROM zero43_fighter_market_offers o
@@ -302,7 +302,7 @@ function registerFighterMarketRoutes(deps) {
     } catch(e) { return sendError(res,500,"Unable to delete this fight proposal."); }
   });
 
-  app.get("/api/promoter/market/offers",verifySupabaseUser,...requireApprovedPromoter,async(req,res)=>{
+  app.get("/api/promoter/market/offers",verifySupabaseUser,...requireApprovedPromoter,requireFighterMarketPasskey,async(req,res)=>{
     try {
       const r=await pool.query(`
         SELECT o.id,o.status,o.proposed_opponent,o.proposed_division,o.proposed_rounds,
