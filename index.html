@@ -2003,7 +2003,8 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
       <p class="admin-note">Add and publish verified fighter profiles and boxing events. Draft records remain private. Only publish information that has been checked and approved.</p>
       <p id="networkAdminStatus" role="status"></p>
 
-      <section id="managerBoxerLinksAdmin" style="display:none;padding:18px;margin:18px 0 28px;background:#101010;border:1px solid #806333;border-radius:8px">
+      <template id="managerBoxerLinksAdminTemplate">
+<section id="managerBoxerLinksAdmin" style="display:none;padding:18px;margin:18px 0 28px;background:#101010;border:1px solid #806333;border-radius:8px">
         <h3 style="color:var(--gold);margin-bottom:10px">MANAGER &amp; BOXER LINKS</h3>
         <p class="admin-note">Only ZERO43 administrators can approve these associations. A linked boxer becomes available in the approved manager's Fighter Market Control Room. This does not edit the public profile or National Boxer Vault record.</p>
         <div class="field"><label>SEARCH APPROVED MANAGER</label><input id="mblManagerSearch" type="search" placeholder="Search manager name or email" oninput="filterManagerBoxerLinkOptions()"></div>
@@ -2016,6 +2017,7 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h4 style="color:var(--gold);flex:1">EXISTING MANAGER / BOXER LINKS</h4><button class="admin-btn" type="button" onclick="loadManagerBoxerLinksAdmin()">REFRESH LINKS</button></div>
         <div id="mblList"><p class="empty-message">Loading manager and boxer links...</p></div>
       </section>
+</template>
 
       <h3 style="color:var(--gold)">PUBLIC BOXER PROFILE MANAGER</h3>
 <p class="admin-note">This is the main editor for boxer profiles shown to visitors. Search for the boxer first, press EDIT on the matching record, make your changes and save. Only use ADD NEW BOXER when the search confirms there is no existing record. Changes to published boxer details flow to the visitor-facing directory. Keep the verification status accurate and never mark a record verified without reliable evidence.</p>
@@ -4597,6 +4599,10 @@ function showAdminPanel() {
   document.getElementById("player").style.display = "none";
   document.getElementById("viewerAccountBar").style.display = "none";
   document.getElementById("admin").style.display = "block";
+  const managerLinksTemplate = document.getElementById("managerBoxerLinksAdminTemplate");
+  if(managerLinksTemplate && !document.getElementById("managerBoxerLinksAdmin")) {
+    managerLinksTemplate.parentNode.insertBefore(managerLinksTemplate.content.cloneNode(true), managerLinksTemplate.nextSibling);
+  }
   document.body.classList.add("zero43-admin-open");
   const managerBoxerLinksAdmin = document.getElementById("managerBoxerLinksAdmin");
   if(managerBoxerLinksAdmin) managerBoxerLinksAdmin.style.display = "block";
