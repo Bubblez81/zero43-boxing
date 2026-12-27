@@ -2075,7 +2075,7 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
       <p id="matchmakerShortlistStatus" class="admin-note" role="status"></p>
       <div id="networkAdminMatchmakerShortlist"></div>
 <hr style="border-color:#444;margin:28px 0">
-<hr style="border-color:#444;margin:28px 0"><h4 style="color:var(--gold)">NATIONAL BOXER FIGHT HISTORY</h4>
+<h4 style="color:var(--gold)">NATIONAL BOXER FIGHT HISTORY</h4>
 <p class="admin-note">Record confirmed previous bouts for a boxer. Every bout needs a supporting source link. Saved fight-history entries appear on the boxer’s visitor-facing profile.</p>
 <div class="field"><label>BOXER *</label><select id="nfhNationalFighter"><option value="">Loading national boxers...</option></select></div>
 <div class="field"><label>OPPONENT FULL NAME *</label><input id="nfhNationalOpponent" maxlength="160" placeholder="Opponent's full name"></div>
@@ -2091,11 +2091,6 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
 <div id="nationalFightHistoryResults" class="admin-note">Loading private fight history...</div>
 <hr style="border-color:#444;margin:25px 0"><h4 style="color:var(--gold)">BULK BIOGRAPHY WORKLIST</h4><p class="admin-note">Download boxer records whose biography is blank. Fill the biography column using reliable sources, then import the completed CSV below. This worklist never creates or deletes fighters.</p><button class="admin-btn" type="button" onclick="downloadNationalBiographyWorklist()">DOWNLOAD MISSING BIOGRAPHIES CSV</button> <button class="admin-btn" type="button" onclick="copyNextNationalBiographyNames()">COPY NEXT 25 FIGHTER NAMES</button><p id="nfBioWorklistStatus" class="admin-note"></p>
 <hr style="border-color:#444;margin:25px 0"><h4 style="color:var(--gold)">BULK CSV IMPORT</h4><p class="admin-note">Download the template, include Male or Female in the gender column for international opponent matching, fill only sourced information, then preview. Possible duplicates are excluded. Imported boxer records appear in the visitor-facing directory unless their verification status is set to Rejected.</p><button class="admin-btn" onclick="downloadNationalCsvTemplate()">DOWNLOAD CSV TEMPLATE</button><div class="field"><label>CSV FILE (MAX 2 MB)</label><input id="nfCsv" type="file" accept=".csv,text/csv"></div><button class="admin-btn" onclick="previewNationalCsv()">PREVIEW CSV</button><button class="admin-btn" id="nfCsvImport" onclick="importNationalCsv()" disabled>IMPORT VALID ROWS</button><p id="nfCsvStatus" class="admin-note"></p><div id="nfCsvPreview"></div>
-      <hr style="border-color:#444;margin:28px 0">
-
-
-      <hr style="border-color:#444;margin:28px 0">
-
       <hr style="border-color:#444;margin:28px 0">
       <h4 style="color:var(--gold);margin:22px 0 12px">PROMOTERS, MATCHMAKERS & INDUSTRY DIRECTORY</h4>
       <p class="admin-note">Create verified profiles for boxing professionals and organisations. Drafts remain private until you publish them.</p>
@@ -2136,11 +2131,6 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
       <p class="admin-note">Your logo will be saved online and displayed to everyone using the app.</p>
     </div>
 
-    <hr style="border-color:#444;margin:25px 0">
-
-    <button class="admin-btn" onclick="logout()">LOG OUT</button>
-
-    <hr style="border-color:#444;margin:25px 0">
     <section id="fighterMediaAdmin" style="padding:16px;margin:0 0 24px;background:#101010;border:1px solid #806333;border-radius:6px">
       <h3 style="color:var(--gold);margin-bottom:10px">FIGHTER MEDIA MANAGER</h3>
       <p class="admin-note">Upload short videos directly to an individual Boxer Vault profile. Choose a fighter, select Fight Highlights or Training Drills, and manage that fighter's clips here. Maximum duration: 50 seconds per clip.</p>
@@ -2164,6 +2154,9 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
     <p class="admin-note">New comments are published immediately. You can delete comments here. Older pending comments can still be approved.</p>
     <button class="admin-btn" onclick="renderCommentModeration()">REFRESH COMMENTS</button>
     <div id="commentModerationList"><p class="empty-message">Loading comments...</p></div>
+
+    <hr style="border-color:#444;margin:25px 0">
+    <button class="admin-btn" onclick="logout()">LOG OUT</button>
   </div>
 </main>
 
