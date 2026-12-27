@@ -2001,7 +2001,7 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
       <p class="admin-note">Add and publish verified fighter profiles and boxing events. Draft records remain private. Only publish information that has been checked and approved.</p>
       <p id="networkAdminStatus" role="status"></p>
 
-      <section id="managerBoxerLinksAdmin" style="padding:18px;margin:18px 0 28px;background:#101010;border:1px solid #806333;border-radius:8px">
+      <section id="managerBoxerLinksAdmin" style="display:none;padding:18px;margin:18px 0 28px;background:#101010;border:1px solid #806333;border-radius:8px">
         <h3 style="color:var(--gold);margin-bottom:10px">MANAGER &amp; BOXER LINKS</h3>
         <p class="admin-note">Only ZERO43 administrators can approve these associations. A linked boxer becomes available in the approved manager's Fighter Market Control Room. This does not edit the public profile or National Boxer Vault record.</p>
         <div class="field"><label>SEARCH APPROVED MANAGER</label><input id="mblManagerSearch" type="search" placeholder="Search manager name or email" oninput="filterManagerBoxerLinkOptions()"></div>
@@ -4569,6 +4569,8 @@ function hideAllAuthPanels() {
   document.getElementById("login").style.display = "none";
   document.getElementById("passwordReset").style.display = "none";
   document.getElementById("admin").style.display = "none";
+  const managerBoxerLinksAdmin = document.getElementById("managerBoxerLinksAdmin");
+  if(managerBoxerLinksAdmin) managerBoxerLinksAdmin.style.display = "none";
 }
 
 function showPasswordReset() {
@@ -4592,6 +4594,8 @@ function showAdminPanel() {
   document.getElementById("player").style.display = "none";
   document.getElementById("viewerAccountBar").style.display = "none";
   document.getElementById("admin").style.display = "block";
+  const managerBoxerLinksAdmin = document.getElementById("managerBoxerLinksAdmin");
+  if(managerBoxerLinksAdmin) managerBoxerLinksAdmin.style.display = "block";
   renderAdmin();
   renderAnalytics();
   renderCommentModeration();
