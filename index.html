@@ -2767,7 +2767,7 @@ function zero43RenderRoleChoice(root,notice){
  panel.append(matchmakerEl("h3","","WELCOME TO ZERO43"),matchmakerEl("p","matchmaker-help","Your account has both approved roles. Select the workspace you want to open."));
  const manager=matchmakerEl("button","gold-btn","OPEN MANAGER CENTRE");manager.type="button";manager.onclick=()=>{renderApprovedManagerDesk(root);notice.textContent="Manager access active.";};
  const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();renderManagerSignIn(root);};
- panel.append(manager,promoter,out);root.appendChild(panel);
+ panel.append(manager,out);root.appendChild(panel);
 }
 
 
