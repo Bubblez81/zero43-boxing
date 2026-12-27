@@ -21,7 +21,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ZERO43 Boxing Network">
 <title>ZERO43 Boxing Network</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Marcellus&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
 <style>
 :root {
@@ -79,7 +79,7 @@ nav button {
 .hero {
   min-height:390px;padding:65px 7%;display:flex;align-items:center;
   background:linear-gradient(90deg,#050505 5%,#050505bb 55%,transparent),
-  url("https://images.pexels.com/photos/35247738/pexels-photo-35247738/free-photo-of-black-male-boxer-in-red-gloves-posing.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=2000&h=1200") center/cover;
+  url("https://images.pexels.com/photos/35247738/pexels-photo-35247738/free-photo-of-black-male-boxer-in-red-gloves-posing.jpeg?auto=compress&cs=tinysrgb&fit=crop&w=1200&h=720") center/cover;
 }
 .hero-content {max-width:650px}
 .hero h1 {font-size:clamp(36px,6vw,70px);font-weight:1000;line-height:1}
@@ -7060,7 +7060,7 @@ document.addEventListener("visibilitychange",function() {
 // Enable installable app support and offline caching on supported devices.
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js?v=20261227-1", {updateViaCache:"none"})
+    navigator.serviceWorker.register("./service-worker.js?v=20261227-2", {updateViaCache:"none"})
       .catch(error => console.error("ZERO43 offline support could not start:", error));
   });
 }
