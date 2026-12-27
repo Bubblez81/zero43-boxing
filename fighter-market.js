@@ -108,7 +108,7 @@
     const msg=el("p","z43-market-status");p.append(msg);
     p.append(button("SIGN IN",async()=>{
       msg.textContent="Signing in for first-time setup...";
-      try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await onReady();}
+      try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;msg.textContent="Account verified. Register a passkey below once, then use face, fingerprint or your device PIN for future Fighter Market sign-ins.";}
       catch(e){msg.textContent=e.message;}
     }));
     p.append(button("REGISTER PASSKEY — FIRST TIME ONLY",async()=>{
@@ -120,6 +120,7 @@
         const {error}=await supabaseClient.auth.registerPasskey();if(error)throw error;
         const {error:outError}=await supabaseClient.auth.signOut();if(outError)throw outError;
         msg.textContent="Passkey registered. From now on, use face, fingerprint or your device PIN to enter.";
+        p.remove();
         marketPasskeyGate(root,role,onReady);
       }catch(e){msg.textContent=e.message||"Passkey registration failed.";}
     },true));
@@ -129,8 +130,8 @@
         if(!email.value.trim()||password.value.length<8)throw new Error("Enter your email and a password of at least 8 characters.");
         const {data,error}=await supabaseClient.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:window.location.origin+window.location.pathname}});
         if(error)throw error;
-        if(!data.session)msg.textContent="Account created. Confirm your email, then return and sign in.";
-        else await onReady();
+        if(!data.session)msg.textContent="Account created. Confirm your email, then return and complete first-time passkey setup.";
+        else msg.textContent="Account created and verified. Register a passkey below once to enable passwordless Fighter Market access.";
       }catch(e){msg.textContent=e.message;}
     },true));
     p.append(button("BACK TO FIGHTER MARKET",()=>renderLanding(root),true));
