@@ -2009,8 +2009,11 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
         <p class="admin-note">Only ZERO43 administrators can approve these associations. A linked boxer becomes available in the approved manager's Fighter Market Control Room. This does not edit the public profile or National Boxer Vault record.</p>
         <div class="field"><label>SEARCH APPROVED MANAGER</label><input id="mblManagerSearch" type="search" placeholder="Search manager name or email" oninput="filterManagerBoxerLinkOptions()"></div>
         <div class="field"><label>APPROVED MANAGER</label><select id="mblManager"><option value="">Loading approved managers...</option></select></div>
-        <div class="field"><label>SEARCH NATIONAL BOXER VAULT</label><input id="mblFighterSearch" type="search" placeholder="Search boxer name or division" oninput="filterManagerBoxerLinkOptions()"></div>
-        <div class="field"><label>NATIONAL BOXER VAULT FIGHTER</label><select id="mblFighter"><option value="">Loading Vault fighters...</option></select></div>
+        <div class="field"><label>FIND A BOXER — NAME OR WEIGHT DIVISION</label><input id="mblFighterSearch" type="search" placeholder="Type a boxer name or division, e.g. Qhamani or Mini-Flyweight" oninput="filterManagerBoxerLinkOptions()"><p class="admin-note">Search first to narrow the National Boxer Vault list. All existing Vault fighters remain available.</p></div>
+        <details id="mblFighterFolder" style="margin:0 0 16px;padding:12px;background:#101010;border:1px solid #554321;border-radius:5px">
+          <summary style="color:var(--gold);font-weight:900;cursor:pointer">OPEN NATIONAL BOXER VAULT FOLDER — SELECT A FIGHTER</summary>
+          <div class="field" style="margin:14px 0 0"><label>SELECT MATCHING BOXER</label><select id="mblFighter"><option value="">Loading Vault fighters...</option></select></div>
+        </details>
         <button class="admin-btn" id="mblApprove" type="button" onclick="approveManagerBoxerLink()">APPROVE MANAGER ↔ BOXER LINK</button>
         <p id="mblStatus" role="status" class="admin-note" aria-live="polite"></p>
         <hr style="border-color:#444;margin:18px 0">
