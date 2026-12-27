@@ -70,6 +70,42 @@
     }
     root.append(shell);
   }
+  function marketHasPasskeySession(session){
+    try{
+      const token=session&&session.access_token;if(!token)return false;
+      const part=token.split(".")[1];if(!part)return false;
+      const normalized=part.replace(/-/g,"+").replace(/_/g,"/");
+      const payload=JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length/4)*4,"=")));
+      const latest=Array.isArray(payload.amr)?payload.amr[0]:null;
+      const method=typeof latest==="string"?latest:latest&&latest.method;
+      return method==="passkey";
+    }catch(_){return false;}
+  }
+  function marketPasskeyGate(root,role,onReady){
+    const p=panel(root,"FIGHTER MARKET — SECURE ACCESS","Passkey protection applies only to Fighter Market activities: publishing available boxers, browsing listings and sending or managing fight proposals. Your Manager Desk and Promoter Desk remain separate.");
+    const msg=el("p","z43-market-status","Verify with your device's fingerprint, face recognition or screen-lock security.");
+    p.append(msg);
+    p.append(button("REGISTER FACE / FINGERPRINT PASSKEY",async()=>{
+      try{
+        msg.textContent="Registering your Fighter Market passkey...";
+        const {error}=await supabaseClient.auth.registerPasskey();if(error)throw error;
+        msg.textContent="Passkey registered. Please sign in using your passkey.";
+        const {error:outError}=await supabaseClient.auth.signOut();if(outError)throw outError;
+        authPanel(root,role,onReady);
+      }catch(e){msg.textContent=e.message||"Passkey registration failed.";}
+    }));
+    p.append(button("SIGN IN WITH FACE / FINGERPRINT",async()=>{
+      try{
+        msg.textContent="Verifying your passkey...";
+        if(!window.PublicKeyCredential||!navigator.credentials)throw new Error("This browser does not support passkeys.");
+        const {error}=await supabaseClient.auth.signInWithPasskey();if(error)throw error;
+        await onReady();
+      }catch(e){msg.textContent=e.message||"Passkey sign-in failed.";}
+    },true));
+    p.append(button("SIGN OUT / CHANGE ACCOUNT",async()=>{
+      await supabaseClient.auth.signOut();authPanel(root,role,onReady);
+    },true));
+  }
   function authPanel(root,role,onReady){
     const p=panel(root,role+" ACCOUNT","Sign in or create an account. Market access is enabled only after ZERO43 administrator approval.");
     const email=field(p,"EMAIL ADDRESS","email","","Email address"),password=field(p,"PASSWORD","password","","At least 8 characters");
@@ -105,6 +141,7 @@
         p.append(button("CHECK APPROVAL STATUS",()=>renderManager(root)));
         return;
       }
+      if(!marketHasPasskeySession(data.session)){marketPasskeyGate(shell,"MANAGER",()=>renderManager(root));return;}
       const intro=panel(shell,"MANAGER CONTROL ROOM","Only boxers officially linked to your approved manager account can be listed. Your private minimum purse is never shown to promoters.");
       const content=el("div","z43-market-grid");shell.append(content);
       const [fighters,promoters,offers]=await Promise.all([
@@ -225,6 +262,7 @@
       if(!String(access.application.role_title||"").toLowerCase().includes("promot")){
         panel(shell,"PROMOTER ROLE REQUIRED","This approved account is registered as a matchmaker, not a promoter. Ask ZERO43 Admin to update the account role before using Fighter Market.");return;
       }
+      if(!marketHasPasskeySession(data.session)){marketPasskeyGate(shell,"PROMOTER",()=>renderPromoter(root));return;}
       const [listings,offers]=await Promise.all([marketApi("/api/promoter/market/listings"),marketApi("/api/promoter/market/offers")]);
       const browse=panel(shell,"AVAILABLE FIGHTERS","Only listings whose visibility settings include your approved promoter account appear here.");
       const grid=el("div","z43-market-grid");browse.append(grid);
