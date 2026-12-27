@@ -3079,7 +3079,7 @@ function renderApprovedMatchmakerDesk(root,notice){
   try{
    const response=await fetch(API_BASE_URL+"/api/matchmaker/search?q="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender));
    const r=await response.json();
-   if(!response.ok||!r.success)throw new Error(r.error||"Promoter Intelligence search failed.");
+   if(!response.ok||!r.success)throw new Error(r.error||"Matchmaking Intelligence search failed.");
    if(r.target){
     // One professional shortlist only: three opponent options, then the searched boxer in slot four.
     buildPromoterProfessionalShortlist(r.target,r,results);
@@ -4078,7 +4078,7 @@ function closeFighterProfile(){const overlay=document.getElementById('fighterPro
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeFighterProfile();});
 let activePublicEventEditCode="";
 
-/* ZERO43 PROMOTER INTELLIGENCE DESK — replacement for Events */
+/* ZERO43 MATCHMAKING INTELLIGENCE — public matchmaking research feature */
 function loadPromoterDesk(){
  const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
  root.style.setProperty("display","block","important");
@@ -4087,12 +4087,12 @@ function loadPromoterDesk(){
  root.style.minHeight="0";
  root.innerHTML=`
   <section class="matchmaker-panel" style="width:100%;box-sizing:border-box;margin:0 0 16px">
-   <h3 style="color:#d6ad55;font-size:18px;letter-spacing:1px;margin:0 0 12px">PROMOTER INTELLIGENCE — FIND BOXERS &amp; FIGHTS</h3>
-   <p class="matchmaker-help" style="margin:0 0 16px">Search a boxer by name. ZERO43 Intelligence checks available Boxer Vault profiles, BSA rankings and sourced international profiles to identify relevant opponents in the same gender and weight division.</p>
+   <h3 style="color:#d6ad55;font-size:18px;letter-spacing:1px;margin:0 0 12px">FIND THE RIGHT FIGHT</h3>
+   <p class="matchmaker-help" style="margin:0 0 16px">An intelligent boxing matchmaking research system that identifies, compares and recommends potential opponents using boxer records, rankings, experience, weight divisions and market relevance.</p>
    <label for="zero43PromoterGender" style="display:block;color:#d6ad55;font-weight:800;margin:0 0 7px">BOXER GENDER</label>
    <select id="zero43PromoterGender" required style="display:block;width:100%;box-sizing:border-box;margin:0 0 12px;padding:14px;background:#090909;color:#fff;border:1px solid #b58b36;border-radius:5px;font-size:16px"><option value="">Choose Male or Female</option><option value="male">Male</option><option value="female">Female</option></select>
    <input id="zero43PromoterSearch" type="search" autocomplete="off" placeholder="Enter a boxer's full name or ring name" style="display:block;width:100%;box-sizing:border-box;margin:0 0 10px;padding:14px;background:#090909;color:#fff;border:1px solid #b58b36;border-radius:5px;font-size:16px">
-   <button id="zero43PromoterSearchButton" type="button" class="gold-btn" style="display:block;width:100%;white-space:normal">SEARCH BOXER &amp; BUILD MATCHUP OPTIONS</button>
+   <button id="zero43PromoterSearchButton" type="button" class="gold-btn" style="display:block;width:100%;white-space:normal">BUILD POTENTIAL MATCHUP PROPOSALS</button>
    <p id="zero43PromoterSearchStatus" class="matchmaker-help" role="status" style="margin:12px 0 0">Enter a boxer's name to begin your search.</p>
    <div id="zero43PromoterSearchResults" class="matchmaker-candidates"></div>
   </section>
@@ -4108,11 +4108,11 @@ function loadPromoterDesk(){
   const gender=genderSelect.value;
   if(!gender){status.textContent="Please choose Male or Female before searching.";genderSelect.focus();return;}
   if(q.length<2){status.textContent="Type at least two letters of the boxer's name.";search.focus();return;}
-  button.disabled=true;status.textContent="ZERO43 Intelligence is checking boxer records and opponent options...";output.innerHTML="";
+  button.disabled=true;status.textContent="ZERO43 Matchmaking Intelligence is comparing records, rankings, divisions and potential opponents...";output.innerHTML="";
   try{
    const response=await fetch(API_BASE_URL+"/api/matchmaker/search?q="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender));
    const r=await response.json();
-   if(!response.ok||!r.success)throw new Error(r.error||"Promoter Intelligence search failed.");
+   if(!response.ok||!r.success)throw new Error(r.error||"Matchmaking Intelligence search failed.");
    if(r.target){
     // Public EVENTS/Promoter Intelligence must use the same approved four-position,
     // photo-led and personalised proposal as the professional shortlist builder.
@@ -4322,7 +4322,7 @@ function buildPromoterProfessionalShortlist(target,data,results){
  const loc=f=>String(f.province||f.location||"").trim();
  const section=matchmakerEl("section","matchmaker-professional-shortlist");
  const heading=matchmakerEl("div","matchmaker-shortlist-heading");
- heading.append(matchmakerEl("h3","","MATCHMAKING SHORTLIST"));
+ heading.append(matchmakerEl("h3","","POTENTIAL MATCHUP PROPOSALS"));
  section.append(heading,matchmakerEl("div","matchmaker-shortlist-count",selected.length+" OPPONENT OPTIONS · FOURTH OPTION SHOWN AS 04"));
  if(!selected.length){section.appendChild(matchmakerEl("p","matchmaker-shortlist-warning","NO SUITABLE MATCH FOUND. Current sourced records do not show an opponent with a sufficiently comparable professional record and experience level. ZERO43 will not force a mismatch. Add or verify more boxer records to widen the search."));results.appendChild(section);return;}
  if(selected.length){
@@ -4373,13 +4373,13 @@ function buildPromoterProfessionalShortlist(target,data,results){
 }
 function renderApprovedPromoterDesk(root,notice,application){
  const shell=matchmakerEl("div","matchmaker-shell"),p=matchmakerEl("section","matchmaker-panel");
- p.append(matchmakerEl("h3","","PROMOTER INTELLIGENCE — FIND BOXERS & FIGHTS"));
+ p.append(matchmakerEl("h3","","FIND THE RIGHT FIGHT"));
  const search=matchmakerEl("input");search.type="search";search.placeholder="Enter a boxer's full name or ring name";
- const button=matchmakerEl("button","gold-btn","SEARCH BOXER & BUILD MATCHUP OPTIONS");button.type="button";
+ const button=matchmakerEl("button","gold-btn","BUILD MATCHMAKING SHORTLIST");button.type="button";
  const status=matchmakerEl("p","matchmaker-help",""),results=matchmakerEl("div","matchmaker-candidates");
  async function run(){
   const q=search.value.trim();if(q.length<2){status.textContent="Type at least two letters of the boxer's name.";return;}
-  button.disabled=true;status.textContent="ZERO43 Intelligence is checking boxer records, division and opponent options...";results.innerHTML="";
+  button.disabled=true;status.textContent="ZERO43 Matchmaking Intelligence is comparing records, rankings, divisions and potential opponents...";results.innerHTML="";
   try{
    const r=await matchmakerApi("/api/matchmaker/search?q="+encodeURIComponent(q));
    if(r.target){buildPromoterProfessionalShortlist(r.target,r,results);}
@@ -4449,7 +4449,7 @@ function showNetworkPage(page,button,fromPopState=false) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MARKET:"ZERO43 FIGHTER MARKET",MANAGER:"ZERO43 MANAGER CENTRE",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER SEARCH",STATS:"BOXING STATISTICS",EVENTS:"ZERO43 PROMOTER INTELLIGENCE DESK",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MARKET:"ZERO43 FIGHTER MARKET",MANAGER:"ZERO43 MANAGER CENTRE",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER SEARCH",STATS:"BOXING STATISTICS",EVENTS:"ZERO43 MATCHMAKING INTELLIGENCE",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
     RECORDS:"Search the public ZERO43 boxer-record reference library by full name, surname or ring name. Available career totals and sourced fight history appear only after you search. Private National Boxer Vault notes remain protected.",
     MATCHMAKER:"A professional workspace for approved matchmakers to search boxer records and review published ratings by organisation and weight division.",
@@ -4458,7 +4458,7 @@ function showNetworkPage(page,button,fromPopState=false) {
     HIGHLIGHTS:"The home of ZERO43 fight footage, interviews, press conferences, weigh-ins and behind-the-scenes boxing stories. Every video shown here comes from content published by ZERO43.",
     FIGHTERS:"Search for a South African boxer by name using ZERO43 Intelligence.",
     STATS:"Explore the ZERO43 network-wide boxing statistics dashboard, including published fighter records and documented knockout results.",
-    EVENTS:"",
+    EVENTS:"Identify, compare and shortlist potential boxing opponents using available records, rankings, experience, weight divisions and market relevance.",
     INDUSTRY:"A place for promoters, matchmakers, gyms, coaches and boxing organisations to connect with ZERO43 Media.",
     PARTNERS:"Explore meaningful opportunities to support fighters, events and the growth of boxing."
   };
