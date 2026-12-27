@@ -5547,7 +5547,7 @@ app.post("/api/admin/network/bsa-licensees/sync-official",verifySupabaseUser,req
 app.get("/api/admin/network/bsa-licensees",verifySupabaseUser,requireAdmin,async(req,res)=>{
   try {
     const q=nationalKey(req.query.q),type=String(req.query.licence_type||"").trim(),province=String(req.query.province||"").trim(),status=String(req.query.verification_status||"all").trim(),args=[],where=[];
-    if(q){args.push("%"+q+"%");where.push("(normalized_name ILIKE $"+args.length+" OR LOWER(licence_number) ILIKE $"+args.length+")");}
+    if(q){args.push("%"+q+"%");where.push("(normalized_name ILIKE $"+args.length+" OR LOWER(licence_number) ILIKE $"+args.length+" OR LOWER(licence_type) ILIKE $"+args.length+" OR LOWER(province) ILIKE $"+args.length+")");}
     if(type){args.push(type);where.push("licence_type=$"+args.length);}
     if(province){args.push(province);where.push("province=$"+args.length);}
     if(status!=="all"){args.push(status);where.push("verification_status=$"+args.length);}
