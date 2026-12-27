@@ -3073,7 +3073,7 @@ function renderApprovedMatchmakerDesk(root,notice){
  async function run(){
   const q=search.value.trim();
   const gender=genderSelect.value;
-  if(!gender){status.textContent="Please choose Male or Female before searching.";genderSelect.focus();return;}
+  if(!gender){alert("Please select a gender (Male or Female) before building potential matchup proposals.");status.textContent="Please choose Male or Female before searching.";genderSelect.focus();return;}
   if(q.length<2){status.textContent="Type at least two letters of the boxer's name.";return;}
   button.disabled=true;status.textContent="Checking BSA ratings, division and boxer records...";results.innerHTML="";
   try{
