@@ -5082,7 +5082,7 @@ async function findBsaNextOpponent(targetRank){
 app.get("/api/manager/public-division",async(req,res)=>{
   try{
     const division=String(req.query.division||"").trim().slice(0,100)
-      .replace(/[-_]+/g," ").replace(/\\s+/g," ").trim();
+      .replace(/[-_]+/g," ").replace(/\s+/g," ").trim();
     const divisionKey=division.toLowerCase().replace(/[^a-z]/g,"");
     const normalizedDivision=divisionKey==="minimumweight"||divisionKey==="miniflyweight"
       ?"Mini Flyweight"
