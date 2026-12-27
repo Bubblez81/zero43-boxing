@@ -2303,7 +2303,7 @@ const API_BASE_URL = "https://zero43-boxing.onrender.com";
 // Keep public navigation alive if the Supabase browser library is unavailable.
 const supabaseClient = window.supabase && typeof window.supabase.createClient === "function"
   ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,experimental:{passkey:true}}
     })
   : (function(){
       console.error("ZERO43: Supabase library unavailable; public navigation is continuing in limited mode.");
