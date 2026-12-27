@@ -2766,7 +2766,6 @@ function zero43RenderRoleChoice(root,notice){
  const panel=matchmakerEl("section","matchmaker-panel");panel.style.maxWidth="720px";panel.style.margin="20px auto";
  panel.append(matchmakerEl("h3","","WELCOME TO ZERO43"),matchmakerEl("p","matchmaker-help","Your account has both approved roles. Select the workspace you want to open."));
  const manager=matchmakerEl("button","gold-btn","OPEN MANAGER CENTRE");manager.type="button";manager.onclick=()=>{renderApprovedManagerDesk(root);notice.textContent="Manager access active.";};
- const promoter=matchmakerEl("button","gold-btn","OPEN PROMOTER DESK");promoter.type="button";promoter.onclick=()=>{renderApprovedMatchmakerDesk(root,notice);notice.textContent="Promoter access active.";};
  const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();renderManagerSignIn(root);};
  panel.append(manager,promoter,out);root.appendChild(panel);
 }
