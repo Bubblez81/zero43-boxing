@@ -1748,7 +1748,7 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
     </button>
     <button onclick="showNetworkPage('MANAGER',this)">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="17" height="13" rx="1.8"/><path d="M9 7V4.5h6V7M3.5 12h17M10 12v2h4v-2"/></svg>
-      <span class="nav-label">MANAGER DESK</span>
+      <span class="nav-label">MANAGER CENTRE</span>
     </button>
     <button onclick="showNetworkPage('EVENTS',this)">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M2.5 20h19M8 20v-6h8v6M8 9h.01M12 9h.01M16 9h.01"/></svg>
@@ -1950,7 +1950,7 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
     <div class="field">
       <label>PASTE VIDEO / LIVE STREAM LINK</label>
       <input id="videoLink" type="url" placeholder="Paste YouTube, Facebook, TikTok or video URL">
-      <p class="admin-note">Use this field for online video links. You can also upload a video file below. Select MANAGER ACADEMY in Category to publish a lesson inside Manager Desk.</p>
+      <p class="admin-note">Use this field for online video links. You can also upload a video file below. Select MANAGER ACADEMY in Category to publish a lesson inside Manager Centre.</p>
     </div>
     <div class="field" id="videoRightsNoticeSettings" style="padding:14px;border:1px solid #806333;background:#101010;border-radius:4px">
       <label style="display:flex;gap:10px;align-items:center;color:#f2d58b">
@@ -2765,7 +2765,7 @@ function zero43RenderRoleChoice(root,notice){
  root.innerHTML="";notice.textContent="Choose your approved ZERO43 workspace.";
  const panel=matchmakerEl("section","matchmaker-panel");panel.style.maxWidth="720px";panel.style.margin="20px auto";
  panel.append(matchmakerEl("h3","","WELCOME TO ZERO43"),matchmakerEl("p","matchmaker-help","Your account has both approved roles. Select the workspace you want to open."));
- const manager=matchmakerEl("button","gold-btn","OPEN MANAGER DESK");manager.type="button";manager.onclick=()=>{renderApprovedManagerDesk(root);notice.textContent="Manager access active.";};
+ const manager=matchmakerEl("button","gold-btn","OPEN MANAGER CENTRE");manager.type="button";manager.onclick=()=>{renderApprovedManagerDesk(root);notice.textContent="Manager access active.";};
  const promoter=matchmakerEl("button","gold-btn","OPEN PROMOTER DESK");promoter.type="button";promoter.onclick=()=>{renderApprovedMatchmakerDesk(root,notice);notice.textContent="Promoter access active.";};
  const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();renderManagerSignIn(root);};
  panel.append(manager,promoter,out);root.appendChild(panel);
@@ -2891,7 +2891,7 @@ function renderApprovedManagerDesk(root){
  const shell=matchmakerEl("div","matchmaker-shell");
  const p=matchmakerEl("section","matchmaker-panel");
  p.classList.add("manager-ranking-panel");
- p.append(matchmakerEl("h3","","MANAGER DESK — DIVISION RANKINGS"),
+ p.append(matchmakerEl("h3","","MANAGER CENTRE — DIVISION RANKINGS"),
   matchmakerEl("p","matchmaker-help","Search by weight division to view available boxers."));
  const gender=matchmakerEl("select");
  gender.innerHTML='<option value="">MEN & WOMEN — SHOW SEPARATELY</option><option value="Male">MEN</option><option value="Female">WOMEN</option>';
@@ -2960,7 +2960,7 @@ function renderApprovedManagerDesk(root){
   lessons.appendChild(matchmakerEl("p","matchmaker-help","Manager training videos and lessons will appear here when ZERO43 publishes them."));
  }
  academy.appendChild(lessons);
- // Fight opportunity and request form removed from Manager Desk.
+ // Fight opportunity and request form removed from Manager Centre.
  shell.append(p,academy);root.appendChild(shell);
 }
 
@@ -4450,7 +4450,7 @@ function showNetworkPage(page,button,fromPopState=false) {
   document.getElementById("homeSections").style.display="none";
   document.getElementById("categorySection").style.display="none";
   document.getElementById("networkSection").style.display="block";
-  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MARKET:"ZERO43 FIGHTER MARKET",MANAGER:"ZERO43 MANAGER DESK",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER SEARCH",STATS:"BOXING STATISTICS",EVENTS:"ZERO43 PROMOTER INTELLIGENCE DESK",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
+  const titles={RECORDS:"ZERO43 BOXER RECORD SEARCH",MATCHMAKER:"ZERO43 MATCHMAKER DESK",MARKET:"ZERO43 FIGHTER MARKET",MANAGER:"ZERO43 MANAGER CENTRE",HIGHLIGHTS:"BOXING HIGHLIGHTS CENTRE",FIGHTERS:"FIGHTER SEARCH",STATS:"BOXING STATISTICS",EVENTS:"ZERO43 PROMOTER INTELLIGENCE DESK",INDUSTRY:"THE BOXING INDUSTRY",PARTNERS:"SPONSORS & PARTNERS"};
   const intros={
     RECORDS:"Search the public ZERO43 boxer-record reference library by full name, surname or ring name. Available career totals and sourced fight history appear only after you search. Private National Boxer Vault notes remain protected.",
     MATCHMAKER:"A professional workspace for approved matchmakers to search boxer records and review published ratings by organisation and weight division.",
