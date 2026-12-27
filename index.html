@@ -2001,6 +2001,20 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
       <p class="admin-note">Add and publish verified fighter profiles and boxing events. Draft records remain private. Only publish information that has been checked and approved.</p>
       <p id="networkAdminStatus" role="status"></p>
 
+      <section id="managerBoxerLinksAdmin" style="padding:18px;margin:18px 0 28px;background:#101010;border:1px solid #806333;border-radius:8px">
+        <h3 style="color:var(--gold);margin-bottom:10px">MANAGER &amp; BOXER LINKS</h3>
+        <p class="admin-note">Only ZERO43 administrators can approve these associations. A linked boxer becomes available in the approved manager's Fighter Market Control Room. This does not edit the public profile or National Boxer Vault record.</p>
+        <div class="field"><label>SEARCH APPROVED MANAGER</label><input id="mblManagerSearch" type="search" placeholder="Search manager name or email" oninput="filterManagerBoxerLinkOptions()"></div>
+        <div class="field"><label>APPROVED MANAGER</label><select id="mblManager"><option value="">Loading approved managers...</option></select></div>
+        <div class="field"><label>SEARCH NATIONAL BOXER VAULT</label><input id="mblFighterSearch" type="search" placeholder="Search boxer name or division" oninput="filterManagerBoxerLinkOptions()"></div>
+        <div class="field"><label>NATIONAL BOXER VAULT FIGHTER</label><select id="mblFighter"><option value="">Loading Vault fighters...</option></select></div>
+        <button class="admin-btn" id="mblApprove" type="button" onclick="approveManagerBoxerLink()">APPROVE MANAGER ↔ BOXER LINK</button>
+        <p id="mblStatus" role="status" class="admin-note" aria-live="polite"></p>
+        <hr style="border-color:#444;margin:18px 0">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h4 style="color:var(--gold);flex:1">EXISTING MANAGER / BOXER LINKS</h4><button class="admin-btn" type="button" onclick="loadManagerBoxerLinksAdmin()">REFRESH LINKS</button></div>
+        <div id="mblList"><p class="empty-message">Loading manager and boxer links...</p></div>
+      </section>
+
       <h3 style="color:var(--gold)">PUBLIC BOXER PROFILE MANAGER</h3>
 <p class="admin-note">This is the main editor for boxer profiles shown to visitors. Search for the boxer first, press EDIT on the matching record, make your changes and save. Only use ADD NEW BOXER when the search confirms there is no existing record. Changes to published boxer details flow to the visitor-facing directory. Keep the verification status accurate and never mark a record verified without reliable evidence.</p>
 <div class="field"><label>SEARCH BOXER BY NAME</label><input id="nfSearch" oninput="searchNationalFighters()" placeholder="Type a boxer's name, e.g. Qhamani Mhlana"></div>
@@ -6312,8 +6326,59 @@ function filterNetworkAdminFighters(){
   if(!empty){empty=document.createElement("p");empty.dataset.searchEmpty="1";empty.className="admin-note";list.appendChild(empty);}
   empty.textContent=query?(shown?shown+" matching boxer profile(s).":"No boxer found with that name. Check the spelling or add a new profile only if no record exists."):"Type a boxer's name above to find the profile you want to edit.";
 }
+function filterManagerBoxerLinkOptions(){
+  const managerQuery=(document.getElementById("mblManagerSearch")?.value||"").trim().toLowerCase();
+  const fighterQuery=(document.getElementById("mblFighterSearch")?.value||"").trim().toLowerCase();
+  const manager=document.getElementById("mblManager"),fighter=document.getElementById("mblFighter");
+  if(manager)Array.from(manager.options).forEach((o,i)=>{o.hidden=i>0&&managerQuery&&!o.textContent.toLowerCase().includes(managerQuery);});
+  if(fighter)Array.from(fighter.options).forEach((o,i)=>{o.hidden=i>0&&fighterQuery&&!o.textContent.toLowerCase().includes(fighterQuery);});
+}
+async function loadManagerBoxerLinksAdmin(){
+  if(!isAdmin||!isPrivateAdminRoute())return;
+  const manager=document.getElementById("mblManager"),fighter=document.getElementById("mblFighter"),list=document.getElementById("mblList"),status=document.getElementById("mblStatus");
+  if(!manager||!fighter||!list)return;
+  list.textContent="Loading manager and boxer links...";
+  try{
+    const result=await networkAdminRequest("/api/admin/network/manager-fighter-links");
+    const managers=result.managers||[],fighters=result.fighters||[],links=result.data||[];
+    const keepManager=manager.value,keepFighter=fighter.value;
+    manager.innerHTML='<option value="">Select an approved manager</option>';
+    managers.forEach(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=m.full_name+" — "+m.email;manager.appendChild(o);});
+    fighter.innerHTML='<option value="">Select a National Boxer Vault fighter</option>';
+    fighters.forEach(f=>{const o=document.createElement("option");o.value=f.id;o.textContent=f.full_name+(f.ring_name&&f.ring_name!=="Not publicly confirmed"?" — "+f.ring_name:"")+(f.weight_division?" · "+f.weight_division:"");fighter.appendChild(o);});
+    if(keepManager)manager.value=keepManager;if(keepFighter)fighter.value=keepFighter;
+    filterManagerBoxerLinkOptions();
+    list.innerHTML="";
+    if(!links.length){list.textContent="No manager / boxer links have been approved yet.";return;}
+    links.forEach(link=>{
+      const row=document.createElement("div");row.style.cssText="padding:12px;margin:8px 0;background:#171717;border:1px solid #383838;border-radius:5px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap";
+      const info=document.createElement("div");
+      const title=document.createElement("strong");title.textContent=link.manager_name+" ↔ "+link.fighter_name;
+      const detail=document.createElement("p");detail.style.cssText="color:#aaa;font-size:12px;margin:5px 0 0";detail.textContent=[link.manager_email,link.weight_division,link.status==="approved"?"APPROVED":"REVOKED",link.linked_at?new Date(link.linked_at).toLocaleDateString("en-ZA"):""].filter(Boolean).join(" · ");
+      info.append(title,detail);row.appendChild(info);
+      if(link.status==="approved"){
+        const revoke=document.createElement("button");revoke.className="admin-btn";revoke.textContent="REVOKE LINK";
+        revoke.onclick=async()=>{if(!confirm("Revoke "+link.manager_name+" ↔ "+link.fighter_name+"? Any active Fighter Market listing for this association will be withdrawn."))return;revoke.disabled=true;try{await networkAdminRequest("/api/admin/network/manager-fighter-links/"+encodeURIComponent(link.id),{method:"DELETE"});if(status)status.textContent="Link revoked. The manager can no longer list this boxer.";await loadManagerBoxerLinksAdmin();}catch(e){revoke.disabled=false;if(status)status.textContent=e.message;}};
+        row.appendChild(revoke);
+      }else{const badge=document.createElement("span");badge.style.cssText="color:#aaa;font-size:11px";badge.textContent="REVOKED — select the same manager and boxer above to restore";row.appendChild(badge);}
+      list.appendChild(row);
+    });
+  }catch(error){list.textContent="Could not load manager / boxer links: "+error.message;}
+}
+async function approveManagerBoxerLink(){
+  const manager=document.getElementById("mblManager"),fighter=document.getElementById("mblFighter"),button=document.getElementById("mblApprove"),status=document.getElementById("mblStatus");
+  if(!manager?.value||!fighter?.value){if(status)status.textContent="Select both an approved manager and a National Boxer Vault fighter.";return;}
+  const managerName=manager.options[manager.selectedIndex]?.textContent||"this manager",fighterName=fighter.options[fighter.selectedIndex]?.textContent||"this boxer";
+  if(!confirm("Approve this official association?\n\n"+managerName+"\n↔ "+fighterName+"\n\nThe boxer will become available in this manager's Fighter Market Control Room."))return;
+  button.disabled=true;if(status)status.textContent="Saving approved association...";
+  try{const result=await networkAdminRequest("/api/admin/network/manager-fighter-links",{method:"POST",body:JSON.stringify({manager_access_id:manager.value,fighter_id:fighter.value})});if(status)status.textContent=result.message||"Manager / boxer link approved.";await loadManagerBoxerLinksAdmin();}
+  catch(error){if(status)status.textContent=error.message;}
+  finally{button.disabled=false;}
+}
+
 async function loadNetworkAdmin() {
   if(!isAdmin||!isPrivateAdminRoute()) return;
+  loadManagerBoxerLinksAdmin();
   loadBsaLicensees();
   loadNetworkSponsorsAdmin();
   loadIndustryProfilesAdmin();
