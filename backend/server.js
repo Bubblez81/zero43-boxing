@@ -4692,6 +4692,13 @@ async function requireApprovedMatchmaker(req,res,next) {
   }
 }
 
+async function requireFighterMarketPasskey(req,res,next) {
+  if (!hasRecentPasskeyAuth(req.authToken)) {
+    return sendError(res,403,"Fighter Market access requires your registered ZERO43 passkey. Sign in to Fighter Market using face, fingerprint or your device screen-lock verification.");
+  }
+  return next();
+}
+
 registerFighterMarketRoutes({ app, pool, verifySupabaseUser, requireApprovedManager, requireApprovedMatchmaker, requireFighterMarketPasskey, requireAdmin, sendError, randomUUID });
 
 app.get("/api/matchmaker/access",verifySupabaseUser,async(req,res)=>{
