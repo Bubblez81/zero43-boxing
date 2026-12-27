@@ -2804,7 +2804,7 @@ async function loadManagerDesk(){
  }catch(e){notice.textContent=e.message;managerGate(root,"MANAGER SIGN-IN REQUIRED","Sign in with your registered manager account. Only administrator-approved managers can search opponents.");}
 }
 function renderManagerSignIn(root){
- const p=managerGate(root,"REGISTERED BOXER MANAGERS ONLY","Sign in to an approved manager account, or create an account and apply for ZERO43 approval. The National Boxer Vault remains private.");
+ const p=managerGate(root,"REGISTERED BOXER MANAGERS ONLY","Sign in to an approved manager account, or create an account and apply for ZERO43 approval.");
  const email=matchmakerEl("input"),password=matchmakerEl("input"),status=matchmakerEl("p","matchmaker-help","");
  email.type="email";email.placeholder="Email address";email.autocomplete="email";password.type="password";password.placeholder="Password (minimum 8 characters)";
  const signin=matchmakerEl("button","gold-btn","SIGN IN");signin.type="button";signin.onclick=async()=>{status.textContent="Signing in...";try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await loadManagerDesk();}catch(e){status.textContent=e.message;}};
