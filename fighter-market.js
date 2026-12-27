@@ -76,45 +76,53 @@
       const part=token.split(".")[1];if(!part)return false;
       const normalized=part.replace(/-/g,"+").replace(/_/g,"/");
       const payload=JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length/4)*4,"=")));
-      const latest=Array.isArray(payload.amr)?payload.amr[0]:null;
-      const method=typeof latest==="string"?latest:latest&&latest.method;
-      return method==="passkey";
+      const methods=Array.isArray(payload.amr)?payload.amr:[];
+      return methods.some(item=>(typeof item==="string"?item:item&&item.method)==="passkey");
     }catch(_){return false;}
   }
   function marketPasskeyGate(root,role,onReady){
-    const p=panel(root,"FIGHTER MARKET — SECURE ACCESS","Passkey protection applies only to Fighter Market activities: publishing available boxers, browsing listings and sending or managing fight proposals. Your Manager Desk and Promoter Desk remain separate.");
-    const msg=el("p","z43-market-status","Verify with your device's fingerprint, face recognition or screen-lock security.");
+    const p=panel(root,"FIGHTER MARKET — SECURE ACCESS","Use the passkey already registered to your account. Your device will verify you with face recognition, fingerprint or its screen-lock PIN. No email or password is needed for normal Fighter Market sign-in.");
+    const msg=el("p","z43-market-status","Tap once to open your device's passkey verification prompt.");
     p.append(msg);
-    p.append(button("REGISTER FACE / FINGERPRINT PASSKEY",async()=>{
+    const signIn=button("SIGN IN WITH FACE / FINGERPRINT",async()=>{
+      signIn.disabled=true;
+      msg.textContent="Opening your device's passkey verification...";
       try{
-        msg.textContent="Registering your Fighter Market passkey...";
-        const {error}=await supabaseClient.auth.registerPasskey();if(error)throw error;
-        msg.textContent="Passkey registered. Please sign in using your passkey.";
-        const {error:outError}=await supabaseClient.auth.signOut();if(outError)throw outError;
-        authPanel(root,role,onReady);
-      }catch(e){msg.textContent=e.message||"Passkey registration failed.";}
-    }));
-    p.append(button("SIGN IN WITH FACE / FINGERPRINT",async()=>{
-      try{
-        msg.textContent="Verifying your passkey...";
-        if(!window.PublicKeyCredential||!navigator.credentials)throw new Error("This browser does not support passkeys.");
-        const {error}=await supabaseClient.auth.signInWithPasskey();if(error)throw error;
+        if(!window.PublicKeyCredential||!navigator.credentials)throw new Error("Passkeys are not supported by this browser. Please use an up-to-date Chrome, Edge or Safari browser.");
+        const {data,error}=await supabaseClient.auth.signInWithPasskey();
+        if(error)throw error;
+        if(!data||!data.session)throw new Error("Your device did not complete passkey sign-in. Please try again.");
+        msg.textContent="Identity verified. Opening Fighter Market...";
         await onReady();
-      }catch(e){msg.textContent=e.message||"Passkey sign-in failed.";}
-    },true));
-    p.append(button("SIGN OUT / CHANGE ACCOUNT",async()=>{
-      await supabaseClient.auth.signOut();authPanel(root,role,onReady);
-    },true));
+      }catch(e){
+        msg.textContent=e.message||"Passkey sign-in failed. Please try again.";
+        signIn.disabled=false;
+      }
+    });
+    p.append(signIn);
+    p.append(button("FIRST-TIME ACCOUNT SETUP",()=>authPanel(root,role,onReady),true));
   }
   function authPanel(root,role,onReady){
     const p=panel(root,role+" ACCOUNT","Sign in or create an account. Market access is enabled only after ZERO43 administrator approval.");
     const email=field(p,"EMAIL ADDRESS","email","","Email address"),password=field(p,"PASSWORD","password","","At least 8 characters");
     const msg=el("p","z43-market-status");p.append(msg);
     p.append(button("SIGN IN",async()=>{
-      msg.textContent="Signing in...";
+      msg.textContent="Signing in for first-time setup...";
       try{const {error}=await supabaseClient.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error)throw error;await onReady();}
       catch(e){msg.textContent=e.message;}
     }));
+    p.append(button("REGISTER PASSKEY — FIRST TIME ONLY",async()=>{
+      msg.textContent="Registering this device's passkey...";
+      try{
+        const {data,error:sessionError}=await supabaseClient.auth.getSession();
+        if(sessionError)throw sessionError;
+        if(!data.session)throw new Error("Sign in to your ZERO43 account first.");
+        const {error}=await supabaseClient.auth.registerPasskey();if(error)throw error;
+        const {error:outError}=await supabaseClient.auth.signOut();if(outError)throw outError;
+        msg.textContent="Passkey registered. From now on, use face, fingerprint or your device PIN to enter.";
+        marketPasskeyGate(root,role,onReady);
+      }catch(e){msg.textContent=e.message||"Passkey registration failed.";}
+    },true));
     p.append(button("CREATE ACCOUNT",async()=>{
       msg.textContent="Creating account...";
       try{
@@ -132,7 +140,7 @@
     const back=button("← FIGHTER MARKET HOME",()=>renderLanding(root),true);shell.append(back);
     try{
       const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
-      if(!data.session){authPanel(shell,"MANAGER",()=>renderManager(root));return;}
+      if(!data.session){marketPasskeyGate(shell,"MANAGER",()=>renderManager(root));return;}
       const access=await marketApi("/api/manager/access");
       if(!access.application){renderManagerApplication(shell);return;}
       if(access.application.status!=="approved"){
@@ -252,7 +260,7 @@
     shell.append(button("← FIGHTER MARKET HOME",()=>renderLanding(root),true));
     try{
       const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
-      if(!data.session){authPanel(shell,"PROMOTER",()=>renderPromoter(root));return;}
+      if(!data.session){marketPasskeyGate(shell,"PROMOTER",()=>renderPromoter(root));return;}
       const access=await marketApi("/api/matchmaker/access");
       if(!access.application){renderPromoterApplication(shell);return;}
       if(access.application.status!=="approved"){
