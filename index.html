@@ -2782,26 +2782,11 @@ function managerGate(root,title,description){
  root.innerHTML="";const p=matchmakerEl("section","matchmaker-panel");p.style.maxWidth="720px";p.style.margin="20px auto";
  p.append(matchmakerEl("h3","",title),matchmakerEl("p","matchmaker-help",description));root.appendChild(p);return p;
 }
-async function loadManagerDesk(){
- const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");root.innerHTML="";notice.textContent="Checking manager access...";
- try{
-  const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
-  if(!data.session){renderManagerSignIn(root);return;}
-  const access=await managerApi("/api/manager/access");
-  const promoterAccess=await matchmakerApi("/api/matchmaker/access");
-  const managerApproved=access.application&&access.application.status==="approved";
-  const promoterApproved=promoterAccess.application&&promoterAccess.application.status==="approved";
-  if(managerApproved&&promoterApproved){zero43RenderRoleChoice(root,notice);return;}
-  if(!managerApproved&&promoterApproved){renderApprovedMatchmakerDesk(root,notice);notice.textContent="Promoter access active.";return;}
-  if(!access.application){renderManagerApplication(root);return;}
-  if(access.application.status!=="approved"){
-   const p=managerGate(root,"MANAGER ACCESS "+access.application.status.toUpperCase(),"Your manager application is "+access.application.status+". An administrator must approve your account before opponent searching is enabled. The private National Boxer Vault is not accessible here.");
-   p.append(matchmakerEl("p","matchmaker-help","Account: "+access.application.email));
-   const refresh=matchmakerEl("button","gold-btn","CHECK APPROVAL STATUS");refresh.type="button";refresh.onclick=loadManagerDesk;
-   const out=matchmakerEl("button","admin-btn","SIGN OUT");out.type="button";out.onclick=async()=>{await supabaseClient.auth.signOut();loadManagerDesk();};p.append(refresh,out);return;
-  }
-  renderApprovedManagerDesk(root);notice.textContent="Approved manager access active. Search boxer rankings by weight division. Private National Boxer Vault information remains protected.";
- }catch(e){notice.textContent=e.message;managerGate(root,"MANAGER SIGN-IN REQUIRED","Sign in with your registered manager account. Only administrator-approved managers can search opponents.");}
+function loadManagerDesk(){
+ const root=document.getElementById("networkResults"),notice=document.getElementById("networkNotice");
+ root.innerHTML="";
+ renderApprovedManagerDesk(root);
+ notice.textContent="Public Manager Centre. No registration or sign-in required. The private National Boxer Vault remains protected.";
 }
 function renderManagerSignIn(root){
  const p=managerGate(root,"REGISTERED BOXER MANAGERS ONLY","Sign in to an approved manager account, or create an account and apply for ZERO43 approval.");
@@ -2891,7 +2876,7 @@ function renderApprovedManagerDesk(root){
  const p=matchmakerEl("section","matchmaker-panel");
  p.classList.add("manager-ranking-panel");
  p.append(matchmakerEl("h3","","MANAGER CENTRE — BOXER DIRECTORY"),
-  matchmakerEl("p","matchmaker-help","Search by weight division to find boxers."));
+  matchmakerEl("p","matchmaker-help","Browse published Boxing South Africa rankings by weight division."));
  const gender=matchmakerEl("select");
  gender.innerHTML='<option value="">MEN & WOMEN — SHOW SEPARATELY</option><option value="Male">MEN</option><option value="Female">WOMEN</option>';
  const divisionSearch=matchmakerEl("input");divisionSearch.type="search";divisionSearch.placeholder="Weight division (e.g. Lightweight)";divisionSearch.autocomplete="off";
@@ -2923,10 +2908,10 @@ function renderApprovedManagerDesk(root){
   if(q.length<3){status.textContent="Enter at least three letters of a weight division.";return;}
   button.disabled=true;status.textContent="Finding boxers in "+q+"...";
   try{
-   const r=await managerApi("/api/manager/division?division="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender.value));
+   const response=await fetch(API_BASE_URL+"/api/manager/public-division?division="+encodeURIComponent(q)+"&gender="+encodeURIComponent(gender.value));
+   const r=await response.json();if(!response.ok||!r.success)throw new Error(r.error||"Unable to load public rankings.");
    const grouped={};
    (r.ranked||[]).forEach(row=>{(grouped[row.gender||"Gender not confirmed"]??=[]).push(row);});
-   (r.unranked||[]).forEach(row=>{const key=row.gender||"Gender not confirmed";(grouped[key]??=[]).push({...row,designation:"unranked",rank_position:null});});
    Object.entries(grouped).forEach(([category,rows])=>{
     rows.sort((a,b)=>{
      const priority=row=>row.designation==="international"?0:row.designation==="champion"?1:Number.isFinite(Number(row.rank_position))?2+Number(row.rank_position):999;
