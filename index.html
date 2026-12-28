@@ -1697,6 +1697,20 @@ footer{border-top:1px solid var(--z43-stroke)!important;background:#080808!impor
 .video-thumb img{display:none!important;visibility:hidden!important;}
 .matchmaker-face-frame{background:#111!important;}
 </style>
+<style id="zero43-video-controls-refinement">
+#player.zero43-immersive-player #playerFrame .zero43-fullscreen-button{
+  position:absolute!important;top:calc(16px + env(safe-area-inset-top,0px))!important;right:calc(16px + env(safe-area-inset-right,0px))!important;z-index:2147483002!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  padding:0!important;margin:0!important;border:1px solid rgba(214,173,85,.8)!important;border-radius:9px!important;
+  background:rgba(8,8,8,.82)!important;color:#f0d58e!important;font-size:25px!important;line-height:1!important;cursor:pointer!important;
+}
+#player.zero43-immersive-player #playerFrame .open-original{
+  position:absolute!important;right:calc(16px + env(safe-area-inset-right,0px))!important;bottom:calc(16px + env(safe-area-inset-bottom,0px))!important;z-index:2147483002!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;width:auto!important;min-width:0!important;min-height:0!important;
+  margin:0!important;padding:6px 10px!important;border-radius:5px!important;font-size:10px!important;line-height:1.2!important;letter-spacing:.02em!important;
+  white-space:nowrap!important;box-shadow:0 3px 12px rgba(0,0,0,.4)!important;
+}
+</style>
 </head>
 
 <body>
@@ -5385,6 +5399,33 @@ function openPlayer(video,fromPopState=false) {
     } else {
       frame.insertBefore(iframe,loading.nextSibling);
     }
+  }
+
+  // Add a compact, user-controlled full-screen action for the selected video.
+  const fullscreenMedia = frame.querySelector("video, iframe");
+  if(fullscreenMedia) {
+    const fullscreenButton = document.createElement("button");
+    fullscreenButton.type = "button";
+    fullscreenButton.className = "zero43-fullscreen-button";
+    fullscreenButton.textContent = "⛶";
+    fullscreenButton.setAttribute("aria-label","Make video full screen");
+    fullscreenButton.title = "Make video full screen";
+    fullscreenButton.addEventListener("click",async function() {
+      try {
+        if(fullscreenMedia.tagName === "VIDEO" && typeof fullscreenMedia.webkitEnterFullscreen === "function" && !fullscreenMedia.requestFullscreen) {
+          fullscreenMedia.webkitEnterFullscreen();
+        } else if(document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else if(fullscreenMedia.requestFullscreen) {
+          await fullscreenMedia.requestFullscreen();
+        } else if(frame.requestFullscreen) {
+          await frame.requestFullscreen();
+        }
+      } catch(error) {
+        console.warn("ZERO43 full-screen request was not accepted by this video host.",error);
+      }
+    });
+    frame.appendChild(fullscreenButton);
   }
 
   if(video.link && !isHighlightVideo && !requiresOfficialPlatform) {
